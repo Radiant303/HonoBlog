@@ -1,0 +1,89 @@
+.signature-editor {
+  margin-top: 20px;
+  max-width: 680px;
+}
+.signature-editor [hidden] {
+  display: none !important;
+}
+.signature-modes {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  background: rgb(var(--color-muted));
+  border-radius: var(--admin-radius);
+}
+.signature-modes button {
+  flex: 1 0 auto;
+  padding: 5px clamp(7px, 2vw, 16px);
+  border-radius: var(--admin-radius-md);
+  color: rgb(var(--color-text-secondary));
+  font-size: 13px;
+  transition: color 150ms, background-color 150ms;
+}
+.signature-modes button:hover,
+.signature-modes button[aria-pressed='true'] {
+  color: rgb(var(--color-text-primary));
+}
+.signature-modes button[aria-pressed='true'] {
+  background: rgb(var(--color-bg-primary));
+  box-shadow: 0 1px 3px #0001;
+}
+.signature-actions,
+.signature-preview-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.signature-actions span,
+.signature-preview-bar {
+  color: rgb(var(--color-text-secondary));
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.signature-preview-bar {
+  justify-content: space-between;
+  margin: 14px 0 6px;
+}
+.signature-preview-bar button:hover {
+  color: rgb(var(--color-text-primary));
+}
+#signature-board,
+#signature-preview {
+  width: 100%;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--admin-radius);
+  background: rgb(var(--color-bg-primary));
+}
+#signature-board {
+  display: block;
+  margin-top: 12px;
+  aspect-ratio: 640 / 180;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+#signature-preview {
+  display: grid;
+  place-items: center;
+  height: 90px;
+}
+#signature-preview:empty::before {
+  content: attr(data-placeholder);
+  color: rgb(var(--color-text-secondary));
+  font-size: 13px;
+}
+.signature-editor button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .signature-modes button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #signature-board {
+    aspect-ratio: 2 / 1;
+  }
+}

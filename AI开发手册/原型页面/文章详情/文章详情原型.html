@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown 示例 - 个人博客</title>
+  <meta name="author" content="Hanbing">
+  <meta name="description" content="这是一篇 Markdown 文章的示例。展示了 Markdown 的语法和渲染效果。">
+  <link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp">
+  <link rel="stylesheet" href="../shared/site/comments.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  <script src="../shared/site/theme.js"></script>
+  <link rel="stylesheet" href="../shared/site/theme.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" id="blog-chat-style" href="../shared/site/chat.css">
+</head>
+<body data-post-url="https://blog.example.com/posts/markdown" data-post-title="Markdown 示例">
+  <header class="site-header"><div class="header-blur"></div><div class="header-grid"><div class="header-cell"><button class="circle-button menu-trigger" type="button" aria-label="Open menu"><i class="iconfont icon-menu"></i></button><a class="logo" href="../首页/首页原型.html" title="Nav to home"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="Site owner avatar"></a></div><div class="header-cell header-center"><a class="logo mobile-logo" href="../首页/首页原型.html" title="Nav to home" style="display:none"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="Site owner avatar"></a><nav class="main-nav " aria-label="主导航"><div class="nav-light"></div><div class="nav-items"><a class="nav-link " href="../首页/首页原型.html"><div><span>首页</span></div></a><a class="nav-link " href="../归档/归档原型.html"><div><span>归档</span></div></a><a class="nav-link " href="../项目/项目原型.html"><div><span>项目</span></div></a><a class="nav-link " href="../关于/关于原型.html"><div><span>关于</span></div></a><a class="nav-link " href="../朋友们/朋友们原型.html"><div><span>友链</span></div></a></div></nav><div class="header-meta"><div class="meta-left"><div class="meta-description">例子 / Markdown</div><h2 class="meta-title">Markdown 示例</h2></div><div class="meta-right"><div class="meta-slug">/posts/markdown</div><div class="meta-site">个人博客</div></div></div></div><div class="header-cell"><button class="circle-button search-trigger" type="button" aria-label="Search"><i class="iconfont icon-search"></i></button></div></div></header><div class="accessible-nav"><nav class="main-nav pill" aria-label="主导航"><div class="nav-light"></div><div class="nav-items"><a class="nav-link " href="../首页/首页原型.html"><div><span>首页</span></div></a><a class="nav-link " href="../归档/归档原型.html"><div><span>归档</span></div></a><a class="nav-link " href="../项目/项目原型.html"><div><span>项目</span></div></a><a class="nav-link " href="../关于/关于原型.html"><div><span>关于</span></div></a><a class="nav-link " href="../朋友们/朋友们原型.html"><div><span>友链</span></div></a></div></nav></div><div class="drawer-root" aria-hidden="true"><div class="drawer-overlay"></div><nav class="drawer-panel" aria-label="移动端导航"><ul><li><a href="../首页/首页原型.html"><i class="iconfont icon-pantone"></i><span>首页</span></a></li><li><a href="../归档/归档原型.html"><i class="iconfont icon-archive"></i><span>归档</span></a></li><li><a href="../项目/项目原型.html"><i class="iconfont icon-flask"></i><span>项目</span></a></li><li><a href="../关于/关于原型.html"><i class="iconfont icon-ghost"></i><span>关于</span></a></li><li><a href="../朋友们/朋友们原型.html"><i class="iconfont icon-hearts"></i><span>友链</span></a></li></ul></nav></div>
+  <main><div class="page-enter"><div class="head-gradient"></div><div class="article-layout"><div class="article-header"><header><h1>Markdown 示例</h1><div style="margin-top:16px"><div class="post-meta" style="justify-content:center;flex-grow:0"><div><i class="iconfont icon-calendar"></i><span>24 年 4 月 1 日 星期一</span></div><div><i class="iconfont icon-file-list"></i><span>785 字</span></div><div><i class="iconfont icon-timer"></i><span>4 分钟</span></div></div></div><div class="archive-info"><div><i class="iconfont icon-folder"></i><a href="../分类详情/分类详情原型.html?category=例子">例子</a></div><div><i class="iconfont icon-hashtag"></i><a href="../标签详情/标签详情原型.html?tag=markdown">Markdown</a></div></div><div class="outdate"><span>这篇文章最后修改于 24 年 4 月 1 日 星期一，部分内容可能已经不适用，如有疑问可联系作者。</span></div></header></div><div class="article-main"><article id="markdown-wrapper" class="markdown"><p>下面是在 Astro 中编写 Markdown 内容时，可以使用的一些基本 Markdown 语法示例。</p>
+<h2 id="标题" class="heading">标题<a class="heading-anchor" href="#标题" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>你应该避免在 Markdown 正文中重复创建文章标题，因为文章标题会根据 <code>frontmatter</code> 中 <code>title</code> 自动生成。</p>
+<blockquote><p>避免标题层级过深，一般到三级标题就够了。</p></blockquote>
+<h1 id="一级" class="heading">一级<a class="heading-anchor" href="#一级" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h1>
+<h2 id="二级" class="heading">二级<a class="heading-anchor" href="#二级" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<h3 id="三级-inline-code" class="heading">三级 <code>inline code</code><a class="heading-anchor" href="#三级-inline-code" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<h4 id="四级" class="heading">四级<a class="heading-anchor" href="#四级" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<h5 id="五级" class="heading">五级<a class="heading-anchor" href="#五级" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h5>
+<h6 id="六级" class="heading">六级<a class="heading-anchor" href="#六级" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h6>
+<h2 id="段落" class="heading">段落<a class="heading-anchor" href="#段落" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>Xerum, quo qui aut unt expliquam qui dolut labo. Aque venitatiusda cum, voluptionse latur sitiae dolessi aut parist aut dollo enim qui voluptate ma dolestendit peritin re plis aut quas inctum laceat est volestemque commosa as cus endigna tectur, offic to cor sequas etum rerum idem sintibus eiur? Quianimin porecus evelectur, cum que nis nust voloribus ratem aut omnimi, sitatur? Quiatem. Nam, omnis sum am facea corem alique molestrunt et eos evelece arcillit ut aut eos eos nus, sin conecerem erum fuga. Ri oditatquam, ad quibus unda veliamenimin cusam et facea ipsamus es exerum sitate dolores editium rerore eost, temped molorro ratiae volorro te reribus dolorer sperchicium faceata tiustia prat.</p>
+<p>使用行尾使用两个空格进行段落内的换行</p>
+<p>All work and no play makes Jack a dull boy.<br>All work and no play makes Jack a dull boy.</p>
+<h2 id="图片" class="heading">图片<a class="heading-anchor" href="#图片" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>小尺寸的图片</p>
+<figure><img src="https://picsum.photos/seed/picsum/250/400" alt="图片描述" loading="lazy"></figure>
+<p>大尺寸的图片</p>
+<figure><img src="https://picsum.photos/seed/picsum/1200/900" alt="图片描述" loading="lazy"></figure>
+<p>带标题的图片</p>
+<figure><img src="https://picsum.photos/seed/picsum/400/300" alt="图片描述" title="图片标题" loading="lazy"><figcaption>图片标题</figcaption></figure>
+<h2 id="强调" class="heading">强调<a class="heading-anchor" href="#强调" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>这是<strong>重要内容</strong>，这是<em>次要内容</em></p>
+<h2 id="删除线" class="heading">删除线<a class="heading-anchor" href="#删除线" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p><del>这是一段被删除的文本。</del></p>
+<h2 id="引用" class="heading">引用<a class="heading-anchor" href="#引用" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>The blockquote element represents content that is quoted from another source, optionally with a citation which must be within a <code>footer</code> or <code>cite</code> element, and optionally with in-line changes such as annotations and abbreviations.</p>
+<blockquote><p>Tiam, ad mint andaepu dandae nostion secatur sequo quae.<br><strong>Note</strong> that you can use <em>Markdown syntax</em> within a blockquote.</p></blockquote>
+<p>嵌套的引用</p>
+<blockquote><p>引用</p><blockquote><p>嵌套的引用</p></blockquote></blockquote>
+<p>带脚标的引用</p>
+<blockquote><p>Don't communicate by sharing memory, share memory by communicating.<br>— <cite>Rob Pike<sup><a href="#footnote-1" id="footnote-ref-1" aria-label="参考">1</a></sup></cite></p></blockquote>
+<h2 id="分割线" class="heading">分割线<a class="heading-anchor" href="#分割线" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<hr>
+<h2 id="链接" class="heading">链接<a class="heading-anchor" href="#链接" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>这是内部链接 <a href="../文章详情/文章详情原型.html?post=guide">博客使用指南</a></p>
+<p>这是外部连接 <a href="https://zh-hans.react.dev/" target="_blank" rel="noopener noreferrer">React <strong>中文</strong>文档</a><i class="iconfont icon-external-link"></i></p>
+<p>自动渲染成连接 <a href="https://github.com" target="_blank" rel="noopener noreferrer">https://github.com</a><i class="iconfont icon-external-link"></i></p>
+<p>邮箱地址 <a href="mailto:mail@example.com">mail@example.com</a></p>
+<h2 id="表格" class="heading">表格<a class="heading-anchor" href="#表格" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>设置单元格对齐</p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align:left">Name</th><th style="text-align:center">Age</th><th style="text-align:right">Fruit</th></tr></thead><tbody><tr><td style="text-align:left">Bob</td><td style="text-align:center">27</td><td style="text-align:right">Apple</td></tr><tr><td style="text-align:left">Alice</td><td style="text-align:center">23</td><td style="text-align:right">Banana</td></tr><tr><td style="text-align:left">John</td><td style="text-align:center">28</td><td style="text-align:right">Orange</td></tr></tbody></table></div>
+<p>支持行内 Markdown</p>
+<div class="table-wrapper"><table><thead><tr><th>Italics</th><th>Bold</th><th>Code</th></tr></thead><tbody><tr><td><em>italics</em></td><td><strong>bold</strong></td><td><code>code</code></td></tr></tbody></table></div>
+<p>表格溢出</p>
+<div class="table-wrapper"><table><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead><tbody><tr><td>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</td><td>Phasellus ultricies, sapien non euismod aliquam, dui ligula tincidunt odio, at accumsan nulla sapien eget ex.</td><td>Proin eleifend dictum ipsum, non euismod ipsum pulvinar et. Vivamus sollicitudin, quam in pulvinar aliquam, metus elit pretium purus</td><td>Proin sit amet velit nec enim imperdiet vehicula.</td><td>Ut bibendum vestibulum quam, eu egestas turpis gravida nec</td><td>Sed scelerisque nec turpis vel viverra. Vivamus vitae pretium sapien</td></tr></tbody></table></div>
+<h2 id="代码块" class="heading">代码块<a class="heading-anchor" href="#代码块" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<h3 id="syntax" class="heading">Syntax<a class="heading-anchor" href="#syntax" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<p>we can use 3 backticks <code>```</code> in new line and write snippet and close with 3 backticks on new line and to highlight language specific syntac, write one word of language name after first 3 backticks, for eg. html, javascript, css, markdown, typescript, txt, bash</p>
+<div class="code-block"><span class="lang-tag">html</span><pre><code class="code-plain language-html">&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8" /&gt;
+    &lt;title&gt;Example HTML5 Document&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;p&gt;Test&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<div class="code-block"><span class="lang-tag">text</span><pre><code class="code-plain language-text">const var text = "hello world"</code></pre></div>
+<h2 id="katex-公式" class="heading">KaTeX 公式<a class="heading-anchor" href="#katex-公式" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>使用 <code>$</code> 符号包裹公式生成行内公式，例如：<span class="math-tex">\(E = mc^2\)</span>。</p>
+<p>使用 <code>$$</code> 符号包裹公式来生成独立公式。例如：</p>
+<div class="math-tex">$$e^{i\pi} + 1 = 0$$</div>
+<p>也可以使用代码块（<code>```math</code>）的方式：</p>
+<div class="math-tex">$$\oint_{\partial V} \mathbf{E} \cdot d\mathbf{A} = \frac{Q}{\epsilon_0}$$</div>
+<h2 id="list-types" class="heading">List Types<a class="heading-anchor" href="#list-types" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<h3 id="ordered-list" class="heading">Ordered List<a class="heading-anchor" href="#ordered-list" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<h4 id="syntax" class="heading">Syntax<a class="heading-anchor" href="#syntax" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<div class="code-block"><span class="lang-tag">markdown</span><pre><code class="code-plain language-markdown">1. First item
+2. Second item
+3. Third item</code></pre></div>
+<h4 id="output" class="heading">Output<a class="heading-anchor" href="#output" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<ol><li>First item</li><li>Second item</li><li>Third item</li></ol>
+<h3 id="unordered-list" class="heading">Unordered List<a class="heading-anchor" href="#unordered-list" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<h4 id="syntax" class="heading">Syntax<a class="heading-anchor" href="#syntax" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<div class="code-block"><span class="lang-tag">markdown</span><pre><code class="code-plain language-markdown">- List item
+- Another item
+- And another item</code></pre></div>
+<h4 id="output" class="heading">Output<a class="heading-anchor" href="#output" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<ul><li>List item</li><li>Another item</li><li>And another item</li></ul>
+<h3 id="nested-list" class="heading">Nested list<a class="heading-anchor" href="#nested-list" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<h4 id="syntax" class="heading">Syntax<a class="heading-anchor" href="#syntax" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<div class="code-block"><span class="lang-tag">markdown</span><pre><code class="code-plain language-markdown">- Fruit
+  - Apple
+  - Orange
+  - Banana
+- Dairy
+  - Milk
+  - Cheese</code></pre></div>
+<h4 id="output" class="heading">Output<a class="heading-anchor" href="#output" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<ul><li>Fruit<ul><li>Apple</li><li>Orange</li><li>Banana</li></ul></li><li>Dairy<ul><li>Milk</li><li>Cheese</li></ul></li></ul>
+<h2 id="other-elements-abbr-sub-sup-kbd-mark" class="heading">Other Elements — abbr, sub, sup, kbd, mark<a class="heading-anchor" href="#other-elements-abbr-sub-sup-kbd-mark" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<h3 id="syntax" class="heading">Syntax<a class="heading-anchor" href="#syntax" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<div class="code-block"><span class="lang-tag">markdown</span><pre><code class="code-plain language-markdown">&lt;abbr title="Graphics Interchange Format"&gt;GIF&lt;/abbr&gt; is a bitmap image format.
+
+H&lt;sub&gt;2&lt;/sub&gt;O
+
+X&lt;sup&gt;n&lt;/sup&gt; + Y&lt;sup&gt;n&lt;/sup&gt; = Z&lt;sup&gt;n&lt;/sup&gt;
+
+Press &lt;kbd&gt;&lt;kbd&gt;CTRL&lt;/kbd&gt;+&lt;kbd&gt;ALT&lt;/kbd&gt;+&lt;kbd&gt;Delete&lt;/kbd&gt;&lt;/kbd&gt; to end the session.
+
+Most &lt;mark&gt;salamanders&lt;/mark&gt; are nocturnal, and hunt for insects, worms, and other small creatures.</code></pre></div>
+<h4 id="output" class="heading">Output<a class="heading-anchor" href="#output" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h4>
+<p><abbr title="Graphics Interchange Format">GIF</abbr> is a bitmap image format.</p><p>H<sub>2</sub>O</p><p>X<sup>n</sup> + Y<sup>n</sup> = Z<sup>n</sup></p><p>Press <kbd><kbd>CTRL</kbd>+<kbd>ALT</kbd>+<kbd>Delete</kbd></kbd> to end the session.</p><p>Most <mark>salamanders</mark> are nocturnal, and hunt for insects, worms, and other small creatures.</p>
+<h2 id="spoiler" class="heading">Spoiler<a class="heading-anchor" href="#spoiler" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<div class="code-block"><span class="lang-tag">md</span><pre><code class="code-plain language-md">||hide content||</code></pre></div>
+<p>正常情况下，该内容会隐藏 <span class="spoiler" title="你知道的太多了">hide content</span>，鼠标悬浮时才会显示。</p>
+<section class="footnote-section" data-footnotes><h2 id="footnote-label" class="heading">参考<a class="heading-anchor" href="#footnote-label" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2><ol><li id="footnote-1">The above quote is excerpted from Rob Pike's <a href="https://www.youtube.com/watch?v=PAAkCSZUG1c" target="_blank" rel="noopener noreferrer">talk</a><i class="iconfont icon-external-link"></i> during Gopherfest, November 18, 2015. <a href="#footnote-ref-1" aria-label="返回正文">↩</a></li></ol></section></article></div><aside class="article-aside"><div class="article-sticky"><section><div class="section-title toc-title">目录</div><ul class="toc"><li data-target="标题"><span class="toc-marker" style="width:20px"></span><a href="#标题">标题</a></li><li data-target="一级"><span class="toc-marker" style="width:24px"></span><a href="#一级">一级</a></li><li data-target="二级"><span class="toc-marker" style="width:20px"></span><a href="#二级">二级</a></li><li data-target="三级-inline-code"><span class="toc-marker" style="width:16px"></span><a href="#三级-inline-code">三级 inline code</a></li><li data-target="四级"><span class="toc-marker" style="width:12px"></span><a href="#四级">四级</a></li><li data-target="五级"><span class="toc-marker" style="width:8px"></span><a href="#五级">五级</a></li><li data-target="六级"><span class="toc-marker" style="width:4px"></span><a href="#六级">六级</a></li><li data-target="段落"><span class="toc-marker" style="width:20px"></span><a href="#段落">段落</a></li><li data-target="图片"><span class="toc-marker" style="width:20px"></span><a href="#图片">图片</a></li><li data-target="强调"><span class="toc-marker" style="width:20px"></span><a href="#强调">强调</a></li><li data-target="删除线"><span class="toc-marker" style="width:20px"></span><a href="#删除线">删除线</a></li><li data-target="引用"><span class="toc-marker" style="width:20px"></span><a href="#引用">引用</a></li><li data-target="分割线"><span class="toc-marker" style="width:20px"></span><a href="#分割线">分割线</a></li><li data-target="链接"><span class="toc-marker" style="width:20px"></span><a href="#链接">链接</a></li><li data-target="表格"><span class="toc-marker" style="width:20px"></span><a href="#表格">表格</a></li><li data-target="代码块"><span class="toc-marker" style="width:20px"></span><a href="#代码块">代码块</a></li><li data-target="syntax"><span class="toc-marker" style="width:16px"></span><a href="#syntax">Syntax</a></li><li data-target="katex-公式"><span class="toc-marker" style="width:20px"></span><a href="#katex-公式">KaTeX 公式</a></li><li data-target="list-types"><span class="toc-marker" style="width:20px"></span><a href="#list-types">List Types</a></li><li data-target="ordered-list"><span class="toc-marker" style="width:16px"></span><a href="#ordered-list">Ordered List</a></li><li data-target="syntax"><span class="toc-marker" style="width:12px"></span><a href="#syntax">Syntax</a></li><li data-target="output"><span class="toc-marker" style="width:12px"></span><a href="#output">Output</a></li><li data-target="unordered-list"><span class="toc-marker" style="width:16px"></span><a href="#unordered-list">Unordered List</a></li><li data-target="syntax"><span class="toc-marker" style="width:12px"></span><a href="#syntax">Syntax</a></li><li data-target="output"><span class="toc-marker" style="width:12px"></span><a href="#output">Output</a></li><li data-target="nested-list"><span class="toc-marker" style="width:16px"></span><a href="#nested-list">Nested list</a></li><li data-target="syntax"><span class="toc-marker" style="width:12px"></span><a href="#syntax">Syntax</a></li><li data-target="output"><span class="toc-marker" style="width:12px"></span><a href="#output">Output</a></li><li data-target="other-elements-abbr-sub-sup-kbd-mark"><span class="toc-marker" style="width:20px"></span><a href="#other-elements-abbr-sub-sup-kbd-mark">Other Elements — abbr, sub, sup, kbd, mark</a></li><li data-target="syntax"><span class="toc-marker" style="width:16px"></span><a href="#syntax">Syntax</a></li><li data-target="output"><span class="toc-marker" style="width:12px"></span><a href="#output">Output</a></li><li data-target="spoiler"><span class="toc-marker" style="width:20px"></span><a href="#spoiler">Spoiler</a></li><li data-target="footnote-label"><span class="toc-marker" style="width:20px"></span><a href="#footnote-label">参考</a></li></ul><hr class="toc-separator"><div class="reading-progress">进度 <span>0</span>%</div></section><div class="action-aside"><button type="button" aria-label="Share this post" data-action="share"><i class="iconfont icon-share"></i></button><button type="button" aria-label="Donate to author" data-action="donate"><i class="iconfont icon-user-heart"></i></button></div></div></aside><div class="article-bottom"><section><section class="copyright"><p>文章标题：Markdown 示例</p><p>文章作者：<span data-blog-author>Hanbing</span></p><p><span>文章链接：https://blog.example.com/posts/markdown</span> <span role="button" tabindex="0" class="copyright-url" data-copy-post="https://blog.example.com/posts/markdown">[复制]</span></p><p>最后修改时间：2024 年 04 月 01 日 08:00</p><hr><div><div class="signature-box">Hanbing</div><p>商业转载请联系站长获得授权，非商业转载请注明本文出处及文章链接，您可以自由地在任何媒体以任何形式复制和分发作品，也可以修改和创作，但是分发衍生作品时必须采用相同的许可协议。<br>本文采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> 进行许可。</p></div></section><nav class="post-nav" aria-label="文章导航"><div><a href="../文章详情/文章详情原型.html?post=embed"><i class="iconfont icon-arrow-left"></i><span>在文章中嵌入视频和代码</span></a></div><div></div></nav><section id="comments" class="comments" data-pagefind-ignore data-comment-path="/posts/markdown" aria-label="评论区"><noscript>启用 JavaScript 后可查看和发表本站评论。</noscript></section></section></div></div><template id="share-qr"><svg height="180" width="180" viewBox="0 0 29 29"><path fill="#FFFFFF" d="M0,0 h29v29H0z" shape-rendering="crispEdges"></path><path fill="#000000" d="M0 0h7v1H0zM12 0h2v1H12zM16 0h5v1H16zM22,0 h7v1H22zM0 1h1v1H0zM6 1h1v1H6zM10 1h1v1H10zM13 1h3v1H13zM17 1h1v1H17zM20 1h1v1H20zM22 1h1v1H22zM28,1 h1v1H28zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM8 2h2v1H8zM11 2h1v1H11zM14 2h3v1H14zM19 2h1v1H19zM22 2h1v1H22zM24 2h3v1H24zM28,2 h1v1H28zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h1v1H8zM10 3h2v1H10zM13 3h3v1H13zM17 3h1v1H17zM22 3h1v1H22zM24 3h3v1H24zM28,3 h1v1H28zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM8 4h2v1H8zM12 4h1v1H12zM14 4h1v1H14zM16 4h5v1H16zM22 4h1v1H22zM24 4h3v1H24zM28,4 h1v1H28zM0 5h1v1H0zM6 5h1v1H6zM8 5h2v1H8zM11 5h1v1H11zM13 5h4v1H13zM22 5h1v1H22zM28,5 h1v1H28zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22,6 h7v1H22zM8 7h1v1H8zM10 7h2v1H10zM14 7h1v1H14zM19 7h2v1H19zM0 8h1v1H0zM2 8h5v1H2zM9 8h6v1H9zM17 8h3v1H17zM22 8h5v1H22zM0 9h1v1H0zM4 9h1v1H4zM11 9h1v1H11zM13 9h1v1H13zM16 9h4v1H16zM21 9h2v1H21zM24 9h1v1H24zM28,9 h1v1H28zM0 10h2v1H0zM4 10h5v1H4zM10 10h6v1H10zM17 10h1v1H17zM20 10h1v1H20zM22 10h2v1H22zM0 11h1v1H0zM2 11h1v1H2zM5 11h1v1H5zM7 11h1v1H7zM9 11h4v1H9zM20 11h6v1H20zM27 11h1v1H27zM0 12h3v1H0zM5 12h2v1H5zM11 12h1v1H11zM15 12h3v1H15zM25 12h2v1H25zM0 13h1v1H0zM5 13h1v1H5zM11 13h3v1H11zM16 13h1v1H16zM19 13h6v1H19zM28,13 h1v1H28zM2 14h1v1H2zM4 14h1v1H4zM6 14h1v1H6zM8 14h2v1H8zM12 14h5v1H12zM18 14h1v1H18zM23 14h1v1H23zM25 14h2v1H25zM0 15h1v1H0zM2 15h1v1H2zM5 15h1v1H5zM8 15h1v1H8zM10 15h4v1H10zM15 15h1v1H15zM18 15h1v1H18zM20 15h1v1H20zM23 15h1v1H23zM27 15h1v1H27zM1 16h7v1H1zM9 16h1v1H9zM14 16h2v1H14zM17 16h1v1H17zM19 16h1v1H19zM25 16h2v1H25zM0 17h2v1H0zM3 17h1v1H3zM5 17h1v1H5zM7 17h1v1H7zM9 17h1v1H9zM16 17h5v1H16zM22 17h3v1H22zM26 17h1v1H26zM28,17 h1v1H28zM0 18h1v1H0zM3 18h1v1H3zM6 18h2v1H6zM15 18h3v1H15zM21 18h2v1H21zM24 18h1v1H24zM26 18h1v1H26zM0 19h1v1H0zM2 19h1v1H2zM4 19h2v1H4zM7 19h3v1H7zM12 19h1v1H12zM14 19h3v1H14zM21 19h1v1H21zM23 19h1v1H23zM27 19h1v1H27zM0 20h1v1H0zM2 20h1v1H2zM4 20h1v1H4zM6 20h1v1H6zM10 20h1v1H10zM12 20h1v1H12zM17 20h1v1H17zM20 20h5v1H20zM26,20 h3v1H26zM8 21h1v1H8zM12 21h3v1H12zM16 21h1v1H16zM19 21h2v1H19zM24,21 h5v1H24zM0 22h7v1H0zM9 22h12v1H9zM22 22h1v1H22zM24 22h3v1H24zM0 23h1v1H0zM6 23h1v1H6zM8 23h2v1H8zM11 23h3v1H11zM16 23h1v1H16zM19 23h2v1H19zM24 23h1v1H24zM28,23 h1v1H28zM0 24h1v1H0zM2 24h3v1H2zM6 24h1v1H6zM8 24h1v1H8zM10 24h2v1H10zM14 24h1v1H14zM17 24h1v1H17zM20 24h5v1H20zM26 24h1v1H26zM0 25h1v1H0zM2 25h3v1H2zM6 25h1v1H6zM8 25h1v1H8zM10 25h3v1H10zM19 25h1v1H19zM25,25 h4v1H25zM0 26h1v1H0zM2 26h3v1H2zM6 26h1v1H6zM8 26h1v1H8zM10 26h2v1H10zM13 26h4v1H13zM19 26h9v1H19zM0 27h1v1H0zM6 27h1v1H6zM12 27h2v1H12zM18 27h1v1H18zM20 27h2v1H20zM25 27h1v1H25zM27 27h1v1H27zM0 28h7v1H0zM8 28h2v1H8zM12 28h2v1H12zM15 28h3v1H15zM19 28h1v1H19zM24 28h1v1H24zM26 28h1v1H26z" shape-rendering="crispEdges"></path></svg></template><template id="donate-image"><img src="https://object.lxchapu.com/bed%2F2024%2F0507_6e3e8f73df2d4e6d.webp" alt="微信赞赏码" loading="lazy"></template></div></main>
+  <footer class="site-footer"><div class="footer-lines"><div>Powered by <a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Astro</a> &amp; Designed by <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></div><div class="footer-line-links"><span>©2024 - 2026 <a href="../首页/首页原型.html" data-blog-author>Hanbing</a>.</span><a href="../shared/site/rss.xml"><i class="iconfont icon-rss"></i> RSS</a><a href="../shared/site/sitemap-index.xml"><i class="iconfont icon-map"></i> 站点地图</a></div><div><span class="running-days">已经运行了 0 天</span><span class="running-separator">|</span><span>共嘚嘚了 2.2k 字</span></div></div><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></footer>
+  <div class="back-top-wrap"><button class="circle-button back-top" type="button" aria-label="Back to top"><i class="iconfont icon-rocket"></i></button></div><div class="modal-root" aria-hidden="true"><div class="modal-overlay"></div><div class="modal-content" role="dialog" aria-modal="true"></div></div><div class="blog-chat" data-pagefind-ignore>
+  <button class="bc-launch" type="button" aria-label="打开 AI 对话" aria-expanded="false" aria-controls="bc-panel" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H8a6 6 0 0 0-6 6v4a6 6 0 0 0 4 5.66V22l5-3h5a6 6 0 0 0 6-6v-1"/><path d="M18 1c.6 3.7 1.3 4.4 5 5-3.7.6-4.4 1.3-5 5-.6-3.7-1.3-4.4-5-5 3.7-.6 4.4-1.3 5-5Z"/><path d="M7 11v1m5-1v1"/></svg>
+  </button>
+  <section id="bc-panel" class="bc-panel" role="dialog" aria-labelledby="bc-title" hidden>
+    <div class="bc-head">
+      <svg class="bc-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c1.2 7.3 2.7 8.8 10 10-7.3 1.2-8.8 2.7-10 10C8.8 15.7 7.3 14.2 0 13 7.3 11.8 8.8 10.3 10 3Z"/><path d="M19 0v7m-3.5-3.5h7"/></svg>
+      <h2 id="bc-title">博客助手</h2>
+      <button type="button" class="bc-icon bc-new" aria-label="新对话" title="新对话" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/><path d="m16.5 4.5 3 3M10 14l.8-3.8L18 3a2.1 2.1 0 0 1 3 3l-7.2 7.2Z"/></svg>
+      </button>
+      <button type="button" class="bc-icon bc-close" aria-label="关闭 AI 对话" title="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="bc-thread">
+      <div class="bc-intro">
+        <svg class="bc-art" viewBox="0 0 84 68" aria-hidden="true">
+          <path class="bc-tint" d="M17 45c0-16 11-27 27-27s29 10 29 26c0 11-9 16-28 16S17 55 17 45Z"/>
+          <path d="M11 41C10 32 15 20 26 16q2-5 9-4 5-4 11 0 7-1 9 4c10 4 16 15 15 25-1 9-11 13-30 13S12 50 11 41Z"/>
+          <path d="M26 16q-3 3-3 8m12-12q-4 4-4 9m15-9q4 4 4 9m5-5q3 3 3 8M30 34v3m21-3v3m-14 1q3.5 4 7 0"/>
+          <path class="bc-glint" d="M68 3c.8 6 2 7.2 8 8-6 .8-7.2 2-8 8-.8-6-2-7.2-8-8 6-.8 7.2-2 8-8ZM8 17v8m-4-4h8m58 32v9m-4.5-4.5h9"/>
+        </svg>
+        <h3>想了解些什么？</h3>
+      </div>
+      <div class="bc-log" role="log" aria-label="对话记录" aria-live="polite" aria-relevant="additions"></div>
+    </div>
+    <div class="bc-foot">
+      <div class="bc-note" role="status"></div>
+      <form class="bc-composer">
+        <textarea aria-label="输入消息" rows="1" maxlength="2000" placeholder="输入消息…"></textarea>
+        <button class="bc-send" type="submit" aria-label="发送消息" title="发送消息" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+      </form>
+      <p>AI 回答仅供参考，请勿输入敏感信息</p>
+    </div>
+  </section>
+</div>
+<div class="toast-stack" aria-live="polite"></div>
+  <script src="../shared/site/search-icons.js"></script>
+  <script src="../shared/signature.js"></script>
+<script src="../shared/site/chat.js"></script>
+<template id="post-guide" data-url="https://blog.example.com/posts/guide" data-date="24 年 4 月 1 日 星期一" data-modified="2024 年 08 月 10 日 11:58" data-words="751" data-minutes="4">
+<div class="archive-info"><div><i class="iconfont icon-folder"></i><a href="../分类详情/分类详情原型.html?category=教程">教程</a></div><div><i class="iconfont icon-hashtag"></i><a href="../标签详情/标签详情原型.html?tag=astro">Astro</a> <a href="../标签详情/标签详情原型.html?tag=blog">Blog</a></div></div>
+<article><h2 id="前置条件" class="heading">前置条件<a class="heading-anchor" href="#前置条件" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<ul>
+<li>node 版本 >= 18.18.0</li>
+<li>pnpm 版本 > 8.1.0</li>
+</ul>
+<h2 id="安装" class="heading">安装<a class="heading-anchor" href="#安装" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<h3 id="克隆仓库" class="heading">克隆仓库<a class="heading-anchor" href="#克隆仓库" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<p>登录 GitHub，打开博客主题的代码仓库，点击右上角的 Fork 按钮，将仓库复制到自己的账号下。</p>
+<p>复制这个仓库的地址，打开终端，使用 <code>git clone &#x3C;仓库地址> my-blog</code> 将仓库克隆到本地。</p>
+<blockquote>
+<p>本项目推荐使用 pnpm 作为你的包管理器，如果你还没有安装 pnpm，请先安装 pnpm。</p>
+</blockquote>
+<h3 id="安装依赖" class="heading">安装依赖<a class="heading-anchor" href="#安装依赖" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<div class="code-block"><span class="lang-tag">sh</span><pre><code class="code-plain language-sh">cd my-blog
+pnpm install
+</code></pre></div>
+<h3 id="命令介绍" class="heading">命令介绍<a class="heading-anchor" href="#命令介绍" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<p>本地运行</p>
+<div class="code-block"><span class="lang-tag">sh</span><pre><code class="code-plain language-sh">pnpm dev
+</code></pre></div>
+<p>打包静态文件</p>
+<div class="code-block"><span class="lang-tag">sh</span><pre><code class="code-plain language-sh">pnpm build
+</code></pre></div>
+<p>本地预览</p>
+<div class="code-block"><span class="lang-tag">sh</span><pre><code class="code-plain language-sh">pnpm preview
+</code></pre></div>
+<h3 id="配置项" class="heading">配置项<a class="heading-anchor" href="#配置项" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<p>本项目中的绝大部分配置都定义在 <code>src/config.json</code> 文件中。</p>
+<p>你应该首先将 <code>site.url</code> 修改成自己的域名，避免导航错误。</p>
+<p>以下是配置项的说明：</p>
+<div class="code-block"><span class="lang-tag">json</span><pre><code class="code-plain language-json">{
+  "site": {
+    "url": "", // 网站地址
+    "title": "", // 网站标题
+    "description": "", // 通用的网站描述 SEO
+    "keywords": "", // 通用的网站关键词 SEO
+    "lang": "zh-CN", // 网站的语言
+    "favicon": "", // 浏览器图标，存放在 public 目录下
+    "appleTouchIcon": "" // 苹果设备图标，存放在 public 目录下
+  },
+  "author": {
+    "name": "", // 作者名称
+    "twitterId": "", // 推特账号 ID，以 @ 开头，用于 Open Graph
+    "avatar": "" // 作者头像地址
+  },
+  // 首页 Hero 组件
+  "hero": {
+    "name": "", // 显示的名称
+    "bio": "", // 一句话介绍
+    "description": "", // 补充描述
+    // 社交账号
+    "socials": [
+      {
+        "name": "", // 社交平台类型
+        "icon": "", // 社交平台图标
+        "url": "", // 链接
+        "color": "" // 图标颜色
+      }
+    ],
+    "yiyan": "" // 显示一言
+  },
+  "color": {
+    // 强调色，请填写 16 进制颜色值。每次会从中随机取出一组
+    "accent": [{ "light": "", "dark": "" }],
+    // 背景色
+    "bg": {
+      "primary": { "light": "", "dark": "" },
+      "secondary": { "light": "", "dark": "" }
+    },
+    // 文字颜色
+    "text": {
+      "primary": { "light": "", "dark": "" },
+      "secondary": { "light": "", "dark": "" }
+    },
+    // 边框颜色
+    "border": {
+      "primary": { "light": "", "dark": "" }
+    }
+  },
+  // 顶部导航栏
+  "menus": [
+    {
+      "name": "首页",
+      "link": "/",
+      "icon": "icon-pantone"
+    }
+  ],
+  "posts": {
+    "perPage": 10 // 每一页显示的文章数量
+  },
+  "footer": {
+    "startTime": "" // 博客网站开始时间 请使用 ISO 格式
+  },
+  // 站内评论，登录由 GitHub 授权，点赞无需登录
+  "comments": {
+    "requireLogin": true
+  },
+  // 赞助
+  "sponsor": {
+    "wechat": "" // 微信赞赏码图片地址
+  },
+  // 如果需要使用网站数据统计，将 enable 修改为 true，并填写对应的配置
+  "analytics": {
+    "enable": false,
+    // https://analytics.google.com
+    "google": {
+      "measurementId": ""
+    },
+    // https://umami.is/docs
+    "umami": {
+      "serverUrl": "",
+      "websiteId": ""
+    },
+    // https://clarity.microsoft.com/
+    "microsoftClarity": {
+      "projectId": ""
+    }
+  }
+}
+</code></pre></div>
+<h2 id="部署" class="heading">部署<a class="heading-anchor" href="#部署" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<blockquote>
+<p>这里只介绍了 Vercel，你当然可以选择其他平台例如：Cloudflare Pages 或你自己的服务器。<br>
+部署之前，确保你已经修改 <code>site.url</code>。</p>
+</blockquote>
+<h3 id="部署到-vercel" class="heading">部署到 Vercel<a class="heading-anchor" href="#部署到-vercel" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h3>
+<p>登录 Vercel 账号，点击右上角的 Add new… 选择 Project。然后在 Import Git Repository 中选择刚刚 Fork 的仓库，点击 Import 按钮。</p>
+<p>进入项目配置页面，直接点击 Deploy 按钮，静静等待部署完成就 👌 了。</p>
+<p>Vercel 会为你分配一个域名，你可以在项目设置中设置自定义域名，更多操作请参考 Vercel 文档。</p></article>
+<ul class="toc"><li data-target="前置条件"><span class="toc-marker" style="width:24px"></span><a href="#前置条件">前置条件</a></li><li data-target="安装"><span class="toc-marker" style="width:24px"></span><a href="#安装">安装</a></li><li data-target="克隆仓库"><span class="toc-marker" style="width:28px"></span><a href="#克隆仓库">克隆仓库</a></li><li data-target="安装依赖"><span class="toc-marker" style="width:28px"></span><a href="#安装依赖">安装依赖</a></li><li data-target="命令介绍"><span class="toc-marker" style="width:28px"></span><a href="#命令介绍">命令介绍</a></li><li data-target="配置项"><span class="toc-marker" style="width:28px"></span><a href="#配置项">配置项</a></li><li data-target="部署"><span class="toc-marker" style="width:24px"></span><a href="#部署">部署</a></li><li data-target="部署到-vercel"><span class="toc-marker" style="width:28px"></span><a href="#部署到-vercel">部署到 Vercel</a></li></ul>
+<svg height="180" width="180" viewBox="0 0 29 29"><path fill="#FFFFFF" d="M0,0 h29v29H0z" shape-rendering="crispEdges"></path><path fill="#000000" d="M0 0h7v1H0zM9 0h3v1H9zM13 0h1v1H13zM15 0h1v1H15zM17 0h4v1H17zM22,0 h7v1H22zM0 1h1v1H0zM6 1h1v1H6zM9 1h1v1H9zM13 1h5v1H13zM20 1h1v1H20zM22 1h1v1H22zM28,1 h1v1H28zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM8 2h6v1H8zM15 2h2v1H15zM19 2h1v1H19zM22 2h1v1H22zM24 2h3v1H24zM28,2 h1v1H28zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h2v1H8zM11 3h2v1H11zM14 3h2v1H14zM17 3h1v1H17zM22 3h1v1H22zM24 3h3v1H24zM28,3 h1v1H28zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM8 4h1v1H8zM10 4h1v1H10zM16 4h5v1H16zM22 4h1v1H22zM24 4h3v1H24zM28,4 h1v1H28zM0 5h1v1H0zM6 5h1v1H6zM8 5h2v1H8zM12 5h1v1H12zM15 5h1v1H15zM22 5h1v1H22zM28,5 h1v1H28zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22,6 h7v1H22zM8 7h1v1H8zM10 7h1v1H10zM14 7h3v1H14zM19 7h2v1H19zM0 8h1v1H0zM2 8h5v1H2zM10 8h2v1H10zM15 8h1v1H15zM17 8h3v1H17zM22 8h5v1H22zM0 9h1v1H0zM2 9h2v1H2zM5 9h1v1H5zM8 9h1v1H8zM11 9h1v1H11zM13 9h2v1H13zM16 9h4v1H16zM21 9h2v1H21zM24 9h1v1H24zM28,9 h1v1H28zM6 10h2v1H6zM11 10h1v1H11zM13 10h5v1H13zM20 10h1v1H20zM22 10h2v1H22zM0 11h4v1H0zM7 11h3v1H7zM11 11h1v1H11zM13 11h1v1H13zM15 11h1v1H15zM20 11h6v1H20zM27 11h1v1H27zM0 12h1v1H0zM5 12h3v1H5zM10 12h1v1H10zM12 12h1v1H12zM14 12h1v1H14zM17 12h1v1H17zM25 12h2v1H25zM1 13h1v1H1zM5 13h1v1H5zM7 13h1v1H7zM9 13h1v1H9zM11 13h1v1H11zM16 13h1v1H16zM19 13h6v1H19zM28,13 h1v1H28zM1 14h2v1H1zM6 14h2v1H6zM9 14h1v1H9zM12 14h1v1H12zM15 14h2v1H15zM18 14h1v1H18zM23 14h1v1H23zM25 14h2v1H25zM3 15h3v1H3zM7 15h1v1H7zM14 15h3v1H14zM18 15h1v1H18zM20 15h1v1H20zM23 15h1v1H23zM27 15h1v1H27zM0 16h1v1H0zM5 16h3v1H5zM10 16h1v1H10zM12 16h1v1H12zM15 16h3v1H15zM19 16h1v1H19zM25 16h2v1H25zM0 17h5v1H0zM7 17h1v1H7zM9 17h2v1H9zM12 17h3v1H12zM16 17h5v1H16zM22 17h3v1H22zM26 17h1v1H26zM28,17 h1v1H28zM0 18h1v1H0zM2 18h1v1H2zM5 18h2v1H5zM9 18h1v1H9zM13 18h5v1H13zM21 18h2v1H21zM24 18h1v1H24zM26 18h1v1H26zM0 19h1v1H0zM3 19h3v1H3zM7 19h2v1H7zM11 19h3v1H11zM16 19h1v1H16zM21 19h1v1H21zM23 19h1v1H23zM27 19h1v1H27zM0 20h1v1H0zM2 20h1v1H2zM4 20h3v1H4zM8 20h2v1H8zM12 20h1v1H12zM14 20h2v1H14zM17 20h1v1H17zM20 20h5v1H20zM26,20 h3v1H26zM8 21h5v1H8zM16 21h1v1H16zM19 21h2v1H19zM24,21 h5v1H24zM0 22h7v1H0zM11 22h2v1H11zM15 22h6v1H15zM22 22h1v1H22zM24 22h3v1H24zM0 23h1v1H0zM6 23h1v1H6zM8 23h3v1H8zM12 23h1v1H12zM14 23h1v1H14zM16 23h1v1H16zM19 23h2v1H19zM24 23h1v1H24zM27 23h1v1H27zM0 24h1v1H0zM2 24h3v1H2zM6 24h1v1H6zM8 24h2v1H8zM12 24h1v1H12zM17 24h1v1H17zM20 24h5v1H20zM26 24h1v1H26zM0 25h1v1H0zM2 25h3v1H2zM6 25h1v1H6zM8 25h4v1H8zM13 25h2v1H13zM19 25h1v1H19zM25,25 h4v1H25zM0 26h1v1H0zM2 26h3v1H2zM6 26h1v1H6zM8 26h1v1H8zM10 26h4v1H10zM15 26h2v1H15zM19 26h9v1H19zM0 27h1v1H0zM6 27h1v1H6zM11 27h3v1H11zM18 27h1v1H18zM20 27h2v1H20zM25 27h1v1H25zM27 27h1v1H27zM0 28h7v1H0zM8 28h1v1H8zM10 28h1v1H10zM13 28h1v1H13zM15 28h3v1H15zM19 28h1v1H19zM24 28h1v1H24zM26 28h1v1H26z" shape-rendering="crispEdges"></path></svg>
+</template>
+<template id="post-how-to-use-icons" data-url="https://blog.example.com/posts/how-to-use-icons" data-date="24 年 5 月 8 日 星期三" data-modified="2024 年 05 月 08 日 18:54" data-words="672" data-minutes="4">
+<div class="archive-info"><div><i class="iconfont icon-folder"></i><a href="../分类详情/分类详情原型.html?category=教程">教程</a></div><div><i class="iconfont icon-hashtag"></i><a href="../标签详情/标签详情原型.html?tag=icon">Icon</a></div></div>
+<article><p>本站通过 font-class 引用图标。这些图标大部分来源于 <a href="https://remixicon.com/" target="_blank" rel="noopener noreferrer">Remix Icons</a><i class="iconfont icon-external-link"></i>，并且在 <a href="https://www.iconfont.cn/" target="_blank" rel="noopener noreferrer">iconfont</a><i class="iconfont icon-external-link"></i> 上进行管理和导出。</p>
+<p>下图展示了项目中的所有图标：</p>
+<p><img src="https://s2.loli.net/2024/05/08/mbdT5HqYMEajyRG.webp" alt="所有图标"></p>
+<p>当你在添加首页显示的社交账号时，你可能会想要使用这些图标。在对应的配置项中填写图标下面有 <code>icon-</code> 前缀的名称即可。</p>
+<p>如果是在组件中使用图标，可以按照如下方式：</p>
+<div class="code-block"><span class="lang-tag">jsx</span><pre><code class="code-plain language-jsx">&#x3C;i className="iconfont icon-xxx">&#x3C;/i>
+</code></pre></div>
+<h2 id="为什么不是-svg-图标" class="heading">为什么不是 SVG 图标？<a class="heading-anchor" href="#为什么不是-svg-图标" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>你可能看到很多的项目在使用 <a href="https://iconify.design/" target="_blank" rel="noopener noreferrer">iconify</a><i class="iconfont icon-external-link"></i>。iconify 是一个开源图标集，包含超过 20 万个图标，提供了多种框架的引入方式。Astro 中也有对应的插件 astro-icon 可以使用（如果对此感兴趣，可以查看他们的<a href="https://github.com/natemoo-re/astro-icon" target="_blank" rel="noopener noreferrer">文档</a><i class="iconfont icon-external-link"></i>）。</p>
+<p>我在项目中也尝试使用过 iconify，但是出于以下几个原因，我最终还是转向了 font-class 的方式：</p>
+<ul>
+<li>由于项目中同时使用了 Astro 和 React，而在 Astro 组件和 React 组件中使用 iconify 图标的方式是不同的，这会导致代码中不得不存在两种使用方式。</li>
+<li>iconify 在加载时需要请求它的服务器，<del>我会担心请求失败</del>，虽然这种担心是多余的。</li>
+<li>有一个功能是我会在渲染文章时往 markdown 中注入一些图标，例如外部链接尾部的图标，iconify 想要做到这一点并不方便。</li>
+<li>在 HTML 中直接嵌入 SVG icon 的方式并不优雅，使用 font-class 只需要对应的类名，感觉相较而言最终的 HTML 体积小一点，页面加载会快点。我还没有做过具体的测试，但是至少我会尽量避免页面中出现大量的 SVG 仅仅只是作为图标使用。</li>
+<li>该项目中用到的图标并不多，主要是一些常用的社交账号的图标，供自定义联系方式时使用。我希望所有图标集中在一起管理，这样更方便一点。</li>
+</ul>
+<p>我必须要承认，目前的图标方案并不优雅，每当图标集合发生修改时我都需要更新对应的字体文件和 CSS 文件。而且其他人想要管理图标集合也变得困难。</p>
+<p>也许我会在未来尝试其他方式，例如 <a href="https://github.com/iconify/iconify/tree/main/plugins/tailwind" target="_blank" rel="noopener noreferrer">@iconify/tailwind</a><i class="iconfont icon-external-link"></i>，如果你有更好的方案，也欢迎给我留言。</p>
+<h2 id="自定义图标" class="heading">自定义图标<a class="heading-anchor" href="#自定义图标" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<p>如果你想要替换 iconfont 的图标，请修改以下文件：</p>
+<div class="code-block"><span class="lang-tag">text</span><pre><code class="code-plain language-text">public/fonts/iconfont.ttf
+public/fonts/iconfont.woff
+public/fonts/iconfont.woff2
+src/styles/iconfont.css
+</code></pre></div>
+<p>注意，这将会替换掉项目中使用的所有图标，所以请确保你知道自己在做什么。</p></article>
+<ul class="toc"><li data-target="为什么不是-svg-图标"><span class="toc-marker" style="width:24px"></span><a href="#为什么不是-svg-图标">为什么不是 SVG 图标？</a></li><li data-target="自定义图标"><span class="toc-marker" style="width:24px"></span><a href="#自定义图标">自定义图标</a></li></ul>
+<svg height="180" width="180" viewBox="0 0 29 29"><path fill="#FFFFFF" d="M0,0 h29v29H0z" shape-rendering="crispEdges"></path><path fill="#000000" d="M0 0h7v1H0zM9 0h1v1H9zM13 0h1v1H13zM16 0h5v1H16zM22,0 h7v1H22zM0 1h1v1H0zM6 1h1v1H6zM8 1h2v1H8zM11 1h5v1H11zM17 1h1v1H17zM20 1h1v1H20zM22 1h1v1H22zM28,1 h1v1H28zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM9 2h3v1H9zM14 2h3v1H14zM19 2h1v1H19zM22 2h1v1H22zM24 2h3v1H24zM28,2 h1v1H28zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h2v1H8zM11 3h1v1H11zM13 3h1v1H13zM15 3h3v1H15zM22 3h1v1H22zM24 3h3v1H24zM28,3 h1v1H28zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM10 4h1v1H10zM12 4h2v1H12zM16 4h5v1H16zM22 4h1v1H22zM24 4h3v1H24zM28,4 h1v1H28zM0 5h1v1H0zM6 5h1v1H6zM8 5h1v1H8zM10 5h1v1H10zM14 5h3v1H14zM22 5h1v1H22zM28,5 h1v1H28zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22,6 h7v1H22zM12 7h1v1H12zM14 7h3v1H14zM19 7h2v1H19zM0 8h5v1H0zM6 8h5v1H6zM12 8h3v1H12zM17 8h3v1H17zM21 8h1v1H21zM23 8h1v1H23zM25 8h1v1H25zM27 8h1v1H27zM0 9h1v1H0zM3 9h2v1H3zM9 9h1v1H9zM14 9h1v1H14zM17 9h3v1H17zM21 9h2v1H21zM24 9h1v1H24zM28,9 h1v1H28zM0 10h1v1H0zM2 10h5v1H2zM8 10h2v1H8zM11 10h2v1H11zM14 10h4v1H14zM20 10h1v1H20zM22 10h2v1H22zM0 11h1v1H0zM2 11h2v1H2zM7 11h5v1H7zM14 11h1v1H14zM16 11h1v1H16zM20 11h6v1H20zM27 11h1v1H27zM0 12h3v1H0zM5 12h3v1H5zM9 12h1v1H9zM11 12h7v1H11zM25 12h2v1H25zM0 13h1v1H0zM2 13h4v1H2zM7 13h2v1H7zM10 13h1v1H10zM12 13h1v1H12zM14 13h1v1H14zM16 13h1v1H16zM19 13h6v1H19zM28,13 h1v1H28zM0 14h4v1H0zM6 14h2v1H6zM9 14h1v1H9zM13 14h1v1H13zM15 14h2v1H15zM18 14h1v1H18zM23 14h1v1H23zM25 14h2v1H25zM0 15h2v1H0zM4 15h1v1H4zM7 15h2v1H7zM10 15h3v1H10zM14 15h1v1H14zM16 15h1v1H16zM18 15h1v1H18zM20 15h1v1H20zM23 15h1v1H23zM27 15h1v1H27zM2 16h1v1H2zM5 16h3v1H5zM13 16h2v1H13zM17 16h1v1H17zM19 16h1v1H19zM25 16h2v1H25zM0 17h1v1H0zM3 17h1v1H3zM7 17h5v1H7zM16 17h5v1H16zM22 17h3v1H22zM26 17h1v1H26zM28,17 h1v1H28zM0 18h1v1H0zM2 18h5v1H2zM8 18h1v1H8zM10 18h1v1H10zM12 18h1v1H12zM14 18h2v1H14zM17 18h1v1H17zM21 18h2v1H21zM24 18h1v1H24zM26 18h1v1H26zM0 19h1v1H0zM11 19h1v1H11zM14 19h2v1H14zM21 19h1v1H21zM23 19h1v1H23zM27 19h1v1H27zM0 20h1v1H0zM4 20h1v1H4zM6 20h4v1H6zM11 20h3v1H11zM17 20h1v1H17zM20 20h5v1H20zM26,20 h3v1H26zM8 21h1v1H8zM10 21h2v1H10zM13 21h1v1H13zM16 21h1v1H16zM19 21h2v1H19zM24,21 h5v1H24zM0 22h7v1H0zM8 22h1v1H8zM14 22h7v1H14zM22 22h1v1H22zM24 22h3v1H24zM0 23h1v1H0zM6 23h1v1H6zM10 23h2v1H10zM14 23h1v1H14zM16 23h1v1H16zM19 23h2v1H19zM24 23h1v1H24zM28,23 h1v1H28zM0 24h1v1H0zM2 24h3v1H2zM6 24h1v1H6zM8 24h1v1H8zM10 24h5v1H10zM17 24h1v1H17zM20 24h5v1H20zM26 24h1v1H26zM28,24 h1v1H28zM0 25h1v1H0zM2 25h3v1H2zM6 25h1v1H6zM8 25h2v1H8zM11 25h1v1H11zM13 25h1v1H13zM19 25h1v1H19zM25,25 h4v1H25zM0 26h1v1H0zM2 26h3v1H2zM6 26h1v1H6zM8 26h1v1H8zM10 26h1v1H10zM15 26h2v1H15zM19 26h9v1H19zM0 27h1v1H0zM6 27h1v1H6zM8 27h1v1H8zM10 27h3v1H10zM14 27h1v1H14zM18 27h1v1H18zM20 27h2v1H20zM25 27h1v1H25zM27 27h1v1H27zM0 28h7v1H0zM8 28h1v1H8zM12 28h6v1H12zM19 28h1v1H19zM24 28h1v1H24zM26 28h1v1H26z" shape-rendering="crispEdges"></path></svg>
+</template>
+<template id="post-embed" data-url="https://blog.example.com/posts/embed" data-date="24 年 4 月 4 日 星期四" data-modified="2024 年 05 月 18 日 15:29" data-words="2" data-minutes="1">
+<div class="archive-info"><div><i class="iconfont icon-folder"></i><a href="../分类详情/分类详情原型.html?category=例子">例子</a></div><div><i class="iconfont icon-hashtag"></i><a href="../标签详情/标签详情原型.html?tag=video">Video</a> <a href="../标签详情/标签详情原型.html?tag=markdown">Markdown</a></div></div>
+<article><h2 id="codepen" class="heading">Codepen<a class="heading-anchor" href="#codepen" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<div class="code-block"><span class="lang-tag">md</span><pre><code class="code-plain language-md">::codepen{#gOyLepE author="lxchapu"}
+</code></pre></div>
+<iframe src="https://codepen.io/lxchapu/embed/gOyLepE" loading="lazy" title="codepen" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe>
+<h2 id="youtube" class="heading">YouTube<a class="heading-anchor" href="#youtube" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<div class="code-block"><span class="lang-tag">md</span><pre><code class="code-plain language-md">::youtube{#BuKft9LpL_0}
+</code></pre></div>
+<iframe src="https://www.youtube.com/embed/BuKft9LpL_0" loading="lazy" title="youtube" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe>
+<h2 id="bilibili" class="heading">Bilibili<a class="heading-anchor" href="#bilibili" aria-label="Heading Anchor"><i class="iconfont icon-link"></i></a></h2>
+<div class="code-block"><span class="lang-tag">md</span><pre><code class="code-plain language-md">::bilibili{#BV1Mx4y1Y7pJ}
+</code></pre></div>
+<iframe src="https://player.bilibili.com/player.html?bvid=BV1Mx4y1Y7pJ&autoplay=0" loading="lazy" title="bilibili" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe></article>
+<ul class="toc"><li data-target="codepen"><span class="toc-marker" style="width:24px"></span><a href="#codepen">Codepen</a></li><li data-target="youtube"><span class="toc-marker" style="width:24px"></span><a href="#youtube">YouTube</a></li><li data-target="bilibili"><span class="toc-marker" style="width:24px"></span><a href="#bilibili">Bilibili</a></li></ul>
+<svg height="180" width="180" viewBox="0 0 29 29"><path fill="#FFFFFF" d="M0,0 h29v29H0z" shape-rendering="crispEdges"></path><path fill="#000000" d="M0 0h7v1H0zM9 0h5v1H9zM15 0h1v1H15zM17 0h4v1H17zM22,0 h7v1H22zM0 1h1v1H0zM6 1h1v1H6zM9 1h1v1H9zM13 1h3v1H13zM17 1h1v1H17zM20 1h1v1H20zM22 1h1v1H22zM28,1 h1v1H28zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM8 2h2v1H8zM11 2h3v1H11zM15 2h2v1H15zM19 2h1v1H19zM22 2h1v1H22zM24 2h3v1H24zM28,2 h1v1H28zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h3v1H8zM14 3h2v1H14zM17 3h1v1H17zM22 3h1v1H22zM24 3h3v1H24zM28,3 h1v1H28zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM8 4h1v1H8zM10 4h1v1H10zM16 4h5v1H16zM22 4h1v1H22zM24 4h3v1H24zM28,4 h1v1H28zM0 5h1v1H0zM6 5h1v1H6zM8 5h4v1H8zM15 5h2v1H15zM22 5h1v1H22zM28,5 h1v1H28zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22,6 h7v1H22zM8 7h1v1H8zM11 7h2v1H11zM14 7h3v1H14zM19 7h2v1H19zM0 8h1v1H0zM2 8h5v1H2zM9 8h2v1H9zM15 8h1v1H15zM17 8h3v1H17zM22 8h5v1H22zM1 9h3v1H1zM5 9h1v1H5zM7 9h1v1H7zM9 9h2v1H9zM13 9h2v1H13zM16 9h4v1H16zM21 9h2v1H21zM24 9h1v1H24zM28,9 h1v1H28zM1 10h1v1H1zM5 10h6v1H5zM12 10h4v1H12zM17 10h1v1H17zM20 10h1v1H20zM22 10h2v1H22zM0 11h1v1H0zM2 11h1v1H2zM7 11h1v1H7zM11 11h3v1H11zM20 11h6v1H20zM27 11h1v1H27zM0 12h1v1H0zM3 12h2v1H3zM6 12h3v1H6zM11 12h1v1H11zM14 12h2v1H14zM17 12h1v1H17zM25 12h2v1H25zM0 13h2v1H0zM10 13h2v1H10zM16 13h1v1H16zM19 13h6v1H19zM28,13 h1v1H28zM0 14h3v1H0zM5 14h2v1H5zM8 14h3v1H8zM12 14h1v1H12zM15 14h2v1H15zM18 14h1v1H18zM23 14h1v1H23zM25 14h2v1H25zM0 15h3v1H0zM5 15h1v1H5zM8 15h1v1H8zM11 15h2v1H11zM14 15h3v1H14zM18 15h1v1H18zM20 15h1v1H20zM23 15h1v1H23zM27 15h1v1H27zM4 16h9v1H4zM17 16h1v1H17zM19 16h1v1H19zM25 16h2v1H25zM0 17h4v1H0zM5 17h1v1H5zM8 17h3v1H8zM12 17h3v1H12zM16 17h5v1H16zM22 17h3v1H22zM26 17h1v1H26zM28,17 h1v1H28zM0 18h1v1H0zM5 18h4v1H5zM10 18h1v1H10zM12 18h6v1H12zM21 18h2v1H21zM24 18h1v1H24zM26 18h1v1H26zM0 19h1v1H0zM4 19h1v1H4zM11 19h1v1H11zM13 19h1v1H13zM15 19h2v1H15zM21 19h1v1H21zM23 19h1v1H23zM27 19h1v1H27zM0 20h1v1H0zM2 20h1v1H2zM6 20h4v1H6zM14 20h2v1H14zM17 20h1v1H17zM20 20h5v1H20zM26,20 h3v1H26zM8 21h5v1H8zM16 21h1v1H16zM19 21h2v1H19zM24,21 h5v1H24zM0 22h7v1H0zM15 22h6v1H15zM22 22h1v1H22zM24 22h3v1H24zM0 23h1v1H0zM6 23h1v1H6zM8 23h1v1H8zM10 23h1v1H10zM12 23h1v1H12zM14 23h1v1H14zM16 23h1v1H16zM19 23h2v1H19zM24 23h1v1H24zM27 23h1v1H27zM0 24h1v1H0zM2 24h3v1H2zM6 24h1v1H6zM8 24h1v1H8zM10 24h1v1H10zM12 24h1v1H12zM17 24h1v1H17zM20 24h5v1H20zM26 24h1v1H26zM0 25h1v1H0zM2 25h3v1H2zM6 25h1v1H6zM8 25h1v1H8zM11 25h4v1H11zM19 25h1v1H19zM25,25 h4v1H25zM0 26h1v1H0zM2 26h3v1H2zM6 26h1v1H6zM8 26h1v1H8zM12 26h1v1H12zM15 26h2v1H15zM19 26h9v1H19zM0 27h1v1H0zM6 27h1v1H6zM10 27h1v1H10zM12 27h1v1H12zM18 27h1v1H18zM20 27h2v1H20zM25 27h1v1H25zM27 27h1v1H27zM0 28h7v1H0zM8 28h1v1H8zM10 28h3v1H10zM14 28h4v1H14zM19 28h1v1H19zM24 28h1v1H24zM26 28h1v1H26z" shape-rendering="crispEdges"></path></svg>
+</template>
+<script src="../shared/site/detail.js"></script>
+<script src="../shared/site/site.js"></script>
+  <script defer src="../shared/comment-store.js"></script>
+  <script defer src="../shared/site/comments.js"></script>
+  <script defer src="../shared/site/content.js"></script>
+</body>
+</html>

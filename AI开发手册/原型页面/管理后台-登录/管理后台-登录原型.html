@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>登录 - 博客管理后台</title><meta name="description" content="博客内容管理后台原型"><link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp"><script src="../shared/admin/theme.js"></script><link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/admin/base.css">
+<style>
+.reference-login-page{min-height:100vh;min-width:320px;display:flex;align-items:center;justify-content:center;background-color:#eee;background-image:url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/assets/images/login_bg.svg');background-size:cover;background-position:center;padding:3vh 0}.reference-login-box{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:space-around;width:96.5%;height:94vh;min-height:550px;padding:0 50px;background:rgb(255 255 255/.8);border-radius:10px;overflow:hidden}[data-theme=dark] .reference-login-box{background:rgb(28 28 30/.86)}.reference-login-theme{position:absolute;top:13px;right:18px;z-index:3}.reference-login-theme .theme-wrap{margin:0}.reference-login-left{width:800px;max-width:58%;margin-right:10px;display:flex;align-items:center}.reference-login-left img{width:100%;height:auto}.reference-login-form{width:420px;max-width:100%;padding:50px 40px 45px;background:rgb(var(--color-bg-primary));border-radius:10px;box-shadow:0 2px 10px 2px rgb(0 0 0/.1);flex:none}.reference-login-logo{display:flex;align-items:center;justify-content:center;margin-bottom:45px}.reference-login-logo img{width:58px;height:58px;border-radius:18px;object-fit:cover}.reference-login-logo h2{margin:0;padding-left:20px;font-size:38px;line-height:1.1;font-weight:700;color:#34495e;white-space:nowrap}[data-theme=dark] .reference-login-logo h2{color:rgb(var(--color-text-primary))}.reference-login-form .form-group{margin-bottom:36px}.reference-input{position:relative}.reference-input>.input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#a8abb2;pointer-events:none}.reference-input .form-control{height:48px;padding-left:44px;padding-right:42px;border-radius:5px;font-size:14px;background:rgb(var(--color-bg-primary))}.reference-input .password-toggle{position:absolute;right:5px;top:7px;width:34px;height:34px;color:#a8abb2}.reference-login-buttons{display:flex;justify-content:space-between;gap:20px;margin-top:40px;white-space:nowrap}.reference-login-buttons .btn{width:185px;height:44px;border-radius:999px;font-size:14px}.reference-login-note{margin:20px 0 0;text-align:center;color:rgb(var(--color-text-secondary));font-size:11px;line-height:1.7}.reference-login-page .spin{display:inline-block}@media(max-width:1250px){.reference-login-left{display:none}.reference-login-box{justify-content:center}}@media(max-width:600px){.reference-login-page{padding:12px 0}.reference-login-box{padding:0 12px;height:auto;min-height:calc(100vh - 24px)}.reference-login-form{width:97%;padding:42px 22px 32px}.reference-login-logo{margin-bottom:34px}.reference-login-logo h2{font-size:30px;padding-left:12px}.reference-login-logo img{width:48px;height:48px;border-radius:15px}.reference-login-buttons{gap:12px}.reference-login-buttons .btn{width:50%}.reference-login-theme{right:12px}.reference-login-form .form-group{margin-bottom:28px}}
+</style><link rel="stylesheet" href="../shared/admin/controls.css"></head>
+<body class="admin-body"><div class="reference-login-page"><div class="reference-login-box"><div class="reference-login-theme"><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></div><div class="reference-login-left"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/assets/images/login_left.png" alt="内容管理插画"></div><section class="reference-login-form" aria-labelledby="login-title"><div class="reference-login-logo"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="站长头像"><h2 id="login-title">Blog Admin</h2></div><form id="admin-login-form" data-success="../管理后台-概览/管理后台-概览原型.html"><div class="form-group"><div class="reference-input"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.4 3.6-7 8-7s7.2 2.6 8 7" stroke-linecap="round"/></svg><input class="form-control" id="login-email" type="email" placeholder="管理员邮箱：admin@example.com" autocomplete="username" aria-label="管理员邮箱" required></div></div><div class="form-group"><div class="reference-input"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" stroke-linecap="round"/></svg><input class="form-control" id="login-password" type="password" placeholder="密码：123456" minlength="6" autocomplete="current-password" aria-label="登录密码" required><button class="password-toggle" type="button" data-password-toggle="#login-password" aria-label="显示或隐藏密码"><i class="iconfont icon-ghost"></i></button></div></div><div class="reference-login-buttons"><button class="btn" type="button" onclick="document.getElementById('admin-login-form').reset()"><i class="iconfont icon-close"></i>重置</button><button class="btn btn-primary" type="submit"><i class="iconfont icon-user-heart"></i>登录</button></div></form></section></div></div><div class="admin-modal-root" aria-hidden="true"><div class="admin-modal-overlay"></div><div class="admin-modal-content" role="dialog" aria-modal="true"></div></div><div class="admin-toasts" aria-live="polite"></div></body>
+<script src="../shared/admin/core.js"></script>
+<script>
+;(function () {
+  const { $, toast } = BlogAdmin
+  var passwordToggle = $('[data-password-toggle]')
+  if (passwordToggle)
+    passwordToggle.addEventListener('click', function () {
+      var input = document.querySelector(passwordToggle.dataset.passwordToggle)
+      input.type = input.type === 'password' ? 'text' : 'password'
+      passwordToggle.innerHTML =
+        '<i class="iconfont ' + (input.type === 'password' ? 'icon-ghost' : 'icon-check') + '"></i>'
+    })
+  var login = $('#admin-login-form')
+  if (login)
+    login.addEventListener('submit', function (e) {
+      e.preventDefault()
+      if (!login.reportValidity()) return
+      var button = $('button[type=submit]', login)
+      button.disabled = true
+      button.innerHTML = '<i class="iconfont icon-loader spin"></i> 正在验证'
+      setTimeout(function () {
+        button.disabled = false
+        button.innerHTML = '登录管理后台'
+        toast('验证通过，正在进入管理概览')
+        setTimeout(function () {
+          window.location.href = login.dataset.success
+        }, 450)
+      }, 650)
+    })
+})()
+</script>
+</html>

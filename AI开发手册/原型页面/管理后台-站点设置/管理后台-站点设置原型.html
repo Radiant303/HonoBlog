@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>站点设置 - 博客管理后台</title><meta name="description" content="博客内容管理后台原型"><link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp"><script src="../shared/admin/theme.js"></script><link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/admin/base.css">
+<link rel="stylesheet" href="../shared/admin/layout.css">
+<link rel="stylesheet" href="../shared/admin/forms.css">
+<style>
+.settings-nav{display:grid;gap:4px;padding:0;border:0;background:transparent;box-shadow:none}.settings-nav button{height:32px;min-height:32px;padding:0 8px;gap:8px;border-radius:var(--admin-radius-md);font-size:14px;color:rgb(var(--color-text-secondary));transition:color .2s,background .2s}.settings-nav button .iconfont{font-size:16px;flex:none}.settings-nav button:hover{color:rgb(var(--color-text-primary));background:rgb(var(--color-bg-secondary))}.settings-nav button.active{color:rgb(var(--color-accent));background:rgb(var(--color-accent)/.12);font-weight:500}.settings-nav button:focus-visible{outline:2px solid rgb(var(--color-accent)/.35);outline-offset:2px}@media(max-width:639px){.settings-nav{display:flex;gap:4px;padding:0 0 4px}.settings-nav button{width:auto;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.settings-nav button{transition:none!important}}
+</style><style>
+.dtf{position:relative}
+.dtf-trigger{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 12px;border:1px solid var(--color-border-default);border-radius:var(--admin-radius);background:rgb(var(--color-bg-primary));color:rgb(var(--color-text-primary));font-size:14px;font-variant-numeric:tabular-nums;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.dtf-trigger .iconfont{font-size:16px;color:rgb(var(--color-text-secondary));flex:none}
+.dtf-trigger:focus-visible,.dtf-trigger[aria-expanded=true]{border-color:rgb(var(--color-accent));box-shadow:0 0 0 3px rgb(var(--color-accent)/.12);outline:none}
+.dtf-trigger.is-empty{color:rgb(var(--color-text-secondary))}
+.dtf-pop{display:none;position:fixed;z-index:950;top:0;left:0;width:460px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;padding:14px;border:1px solid var(--color-border-default);border-radius:var(--admin-radius);background:rgb(var(--color-bg-primary));box-shadow:0 12px 32px rgb(0 0 0/.14)}
+.dtf-pop.open{display:block;animation:dtfIn .12s ease}
+@keyframes dtfIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.dtf-quick{display:flex;gap:8px;margin-bottom:10px}
+.dtf-quick button{height:28px;padding:0 14px;border:0;border-radius:8px;background:rgb(var(--color-bg-secondary));color:rgb(var(--color-text-secondary));font-size:12px;font-weight:500;cursor:pointer}
+.dtf-quick button:hover{color:rgb(var(--color-text-primary));background:color-mix(in srgb,rgb(var(--color-bg-secondary)) 70%,rgb(var(--color-text-primary)) 8%)}
+.dtf-body{display:flex;gap:18px}
+.dtf-cal{flex:1;min-width:0}
+.dtf-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.dtf-month{font-size:14px;font-weight:600}
+.dtf-nav{display:flex;gap:2px}
+.dtf-nav button{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:rgb(var(--color-text-secondary));display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dtf-nav button:hover{background:rgb(var(--color-bg-secondary));color:rgb(var(--color-text-primary))}
+.dtf-nav svg{width:16px;height:16px}
+.dtf-week{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:2px}
+.dtf-week span{text-align:center;font-size:11px;color:rgb(var(--color-text-secondary))}
+.dtf-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dtf-day{height:32px;border:1px solid transparent;border-radius:6px;background:transparent;color:rgb(var(--color-text-primary));font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.dtf-day:hover{background:rgb(var(--color-bg-secondary))}
+.dtf-day.muted{color:rgb(var(--color-text-secondary));opacity:.45}
+.dtf-day.today{border-color:rgb(var(--color-accent)/.55)}
+.dtf-day.selected{background:rgb(var(--color-accent));color:#fff}
+.dtf-time{display:flex;gap:6px;flex:none}
+.dtf-col{width:52px;display:flex;flex-direction:column}
+.dtf-col-head{text-align:center;font-size:11px;color:rgb(var(--color-text-secondary));margin-bottom:4px}
+.dtf-col-list{height:222px;overflow-y:auto;padding:0 2px;scrollbar-width:thin}
+.dtf-time-item{display:block;width:100%;height:28px;border:0;border-radius:6px;background:transparent;color:rgb(var(--color-text-primary));font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.dtf-time-item:hover{background:rgb(var(--color-bg-secondary))}
+.dtf-time-item.selected{background:rgb(var(--color-accent));color:#fff}
+.dtf-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--color-border-default)}
+.dtf-clear{border:0;background:transparent;color:rgb(var(--color-text-secondary));font-size:13px;padding:4px 6px;cursor:pointer}
+.dtf-clear:hover{color:rgb(var(--color-accent))}
+.dtf-ok{min-height:32px;padding:0 16px;border-radius:8px;font-size:13px}
+@media(max-width:639px){.dtf-pop{width:calc(100vw - 24px);padding:12px}.dtf-body{flex-wrap:wrap;gap:12px}.dtf-time{flex:1 1 100%;justify-content:center}.dtf-col{width:58px}.dtf-col-list{height:150px}.dtf-quick button{flex:1}}
+</style><link rel="stylesheet" href="../shared/admin/controls.css">
+<link rel="stylesheet" href="../shared/admin/signature.css"><style>
+.model-settings .form-group{min-width:0;margin:0}
+.model-settings .settings-section{display:grid;gap:16px}
+.model-settings .settings-section h2{margin:0}
+.model-line{display:flex;align-items:center;gap:10px}
+.model-settings button:focus-visible:not(.admin-select-trigger,.select-option){outline:2px solid var(--color-ring);outline-offset:2px}
+.model-settings .form-control{min-width:0;padding-block:0}
+.model-settings .form-help{font-size:12px}
+.model-settings .field-error,.model-settings [aria-invalid=true]{color:rgb(var(--color-danger))}
+.model-settings [aria-invalid=true]{border-color:currentColor}
+.model-settings .field-error:empty{display:none}
+.model-settings .password-box button,.token-unit{position:absolute;right:5px;top:0;height:32px;display:flex;align-items:center;justify-content:center;color:rgb(var(--color-text-secondary))}
+.model-settings .password-box button:hover{color:rgb(var(--color-text-primary))}
+#api-key{padding-right:40px}
+#api-key::-ms-reveal{display:none}
+#reveal-key[aria-pressed=false] .eye-slash{display:none}
+.token-field{position:relative}
+.token-unit{right:12px;font-size:12px;pointer-events:none}
+#context-length{padding-right:64px;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+#context-length::-webkit-inner-spin-button,#context-length::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.model-line>.admin-select{flex:1;min-width:0}
+#fetch-models{height:32px;min-height:32px;padding:0 12px;flex:none}
+#fetch-models[aria-busy=true] svg{animation:spin .8s linear infinite}
+.model-settings button:disabled,#save-model:disabled{cursor:not-allowed;opacity:.55}
+.model-settings .admin-select-trigger.placeholder{color:rgb(var(--color-text-secondary))}
+.model-settings .admin-select-menu{min-width:0;max-width:calc(100vw - 16px);overflow:hidden}
+.model-settings .admin-select-menu.open,.model-settings .admin-select-menu.closing{display:flex;flex-direction:column}
+.model-settings .admin-select-menu.closing{pointer-events:none}
+.model-settings .select-options{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.model-settings .select-option{padding:5px 30px 5px 9px;display:block;overflow:hidden;text-overflow:ellipsis}
+.model-settings .select-option:focus{outline:none;background:rgb(var(--color-muted))}
+.model-search{position:relative;flex:none;padding:4px 4px 8px}
+.model-search svg{position:absolute;top:12px;left:14px;color:rgb(var(--color-text-secondary))}
+.model-search input.form-control{padding-left:32px;background:rgb(var(--color-muted))}
+.model-empty{padding:14px 10px;text-align:center;color:rgb(var(--color-text-secondary))}
+@media(max-width:1023px){.admin-main{transition:none}}
+@media(max-width:639px){
+  .model-settings .settings-section{padding:16px}
+  .model-settings .form-grid{grid-template-columns:minmax(0,1fr)}
+  .model-line{gap:8px}
+  #fetch-models{font-size:13px;padding:0 10px;gap:5px}
+}
+@media(max-width:359px){#fetch-models:not([aria-busy=true]) svg{display:none}}
+@media(prefers-reduced-motion:reduce){.model-settings *,.model-settings *:after{animation:none!important;transition:none!important}}
+
+.settings-layout>.admin-card,.settings-nav{min-width:0}
+.settings-nav button svg{flex:none}
+@media(max-width:639px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:12px}.settings-nav button{flex:none}}
+@media(prefers-reduced-motion:reduce){#settings-ai.active{animation:none}}
+</style></head>
+<body class="admin-body"><div class="admin-sidebar-overlay"></div><aside class="admin-sidebar" aria-label="后台导航"><nav class="admin-nav"><div class="admin-nav-label">内容管理</div><a class="" href="../管理后台-概览/管理后台-概览原型.html"><i class="iconfont icon-pantone"></i><span>管理概览</span></a><a class="" href="../管理后台-文章管理/管理后台-文章管理原型.html"><i class="iconfont icon-file-list"></i><span>文章管理</span></a><a class="" href="../管理后台-评论管理/管理后台-评论管理原型.html"><i class="iconfont icon-contacts-book"></i><span>评论管理</span><span class="nav-count">3</span></a><div class="admin-nav-label admin-nav-label-spaced">内容设置</div><a class="" href="../管理后台-友链管理/管理后台-友链管理原型.html"><i class="iconfont icon-hearts"></i><span>友链管理</span></a><a class="" href="../管理后台-项目管理/管理后台-项目管理原型.html"><i class="iconfont icon-flask"></i><span>项目管理</span></a><a class="" href="../管理后台-关于管理/管理后台-关于管理原型.html"><i class="iconfont icon-ghost"></i><span>关于内容</span></a><a class="active" href="../管理后台-站点设置/管理后台-站点设置原型.html"><i class="iconfont icon-t-box"></i><span>站点设置</span></a></nav><div class="admin-sidebar-bottom"><a class="back-blog" href="../首页/首页原型.html" target="_blank" rel="noopener noreferrer"><i class="iconfont icon-arrow-left-up"></i><span>返回博客</span><i class="iconfont icon-external-link"></i></a><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></div></aside><header class="admin-topbar"><div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起后台导航" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="admin-topbar-brand" href="../管理后台-概览/管理后台-概览原型.html"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="站长头像"><strong>Blog Admin</strong></a></div><div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能"><i class="iconfont icon-search"></i></button><a class="admin-avatar-link" href="../管理后台-站点设置/管理后台-站点设置原型.html" aria-label="管理员设置"><img class="admin-avatar" src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="管理员头像"></a></div></header><main class="admin-main"><div class="admin-page-head"><div><h1>站点设置</h1></div><div class="admin-page-actions"><button class="btn btn-primary" type="submit" form="settings-form"><i class="iconfont icon-check"></i>保存全部设置</button><button class="btn btn-primary hidden" id="save-model" type="submit" form="model-form"><i class="iconfont icon-check" aria-hidden="true"></i>保存模型设置</button></div></div><div class="admin-content"><div class="settings-layout"><nav class="admin-card settings-nav" data-settings-tabs aria-label="设置分类"><button type="button" class="active" data-target="settings-basic"><i class="iconfont icon-text"></i>基础信息</button><button type="button" data-target="settings-hero"><i class="iconfont icon-pantone"></i>首页 Hero</button><button type="button" data-target="settings-appearance"><i class="iconfont icon-sun"></i>外观主题</button><button type="button" data-target="settings-services"><i class="iconfont icon-link"></i>外部服务</button><button type="button" data-target="settings-ai"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>AI 模型</button></nav>
+<div class="admin-card">
+<form id="settings-form" data-demo-submit="站点设置已保存（原型演示）"><section class="settings-panel active" id="settings-basic"><div class="settings-section"><h2>站点信息</h2><div class="form-grid"><div class="form-group"><label class="form-label">站点名称</label><input class="form-control" value="个人博客"></div><div class="form-group"><label class="form-label">站点地址</label><input class="form-control" type="url" value="https://blog.example.com"></div><div class="form-group span-2"><label class="form-label">站点描述</label><textarea class="form-textarea">这是一个使用 Astro 和 React 开发的博客主题。</textarea></div><div class="form-group"><label class="form-label">语言</label><select class="form-select" style="width:100%"><option>zh-CN</option><option>en-US</option></select></div><div class="form-group"><label class="form-label">每页文章数</label><input class="form-control" type="number" min="1" value="10"></div></div></div><div class="settings-section"><h2>作者信息</h2><div class="form-grid"><div class="form-group"><label class="form-label" for="author-name">作者名称</label><input id="author-name" class="form-control" maxlength="40" value="Hanbing"></div><div class="form-group"><label class="form-label">Twitter ID</label><input class="form-control" value="@lxchapu"></div><div class="form-group span-2"><label class="form-label">作者头像 URL</label><input class="form-control" value="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" data-cover-input="#settings-avatar-preview"></div></div><div class="cover-preview" id="settings-avatar-preview" style="aspect-ratio:auto;max-width:100px;height:100px;border-radius:50%"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="作者头像预览" style="border-radius:50%"></div>
+<div class="signature-editor">
+  <span id="signature-label" class="form-label">作者签名</span>
+  <div class="signature-modes" role="group" aria-labelledby="signature-label">
+    <button type="button" data-signature-mode="auto" aria-pressed="true">自动生成</button>
+    <button type="button" data-signature-mode="draw" aria-pressed="false">手写签名</button>
+    <button type="button" data-signature-mode="upload" aria-pressed="false">上传 SVG</button>
+  </div>
+  <div id="signature-draw" hidden>
+    <svg id="signature-board" viewBox="0 0 640 180" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" tabindex="0" aria-label="手写签名板"></svg>
+    <div class="signature-actions">
+      <button type="button" class="btn" id="signature-undo">撤销</button>
+      <button type="button" class="btn" id="signature-clear">清空</button>
+    </div>
+  </div>
+  <div class="signature-actions" id="signature-upload" hidden>
+    <input id="signature-file" type="file" accept=".svg,image/svg+xml" hidden>
+    <button type="button" class="btn" id="signature-choose">选择文件</button>
+    <span id="signature-filename">仅支持路径型 SVG，最大 128 KB</span>
+  </div>
+  <div class="signature-preview-bar">
+    <span>签名预览</span>
+    <button type="button" id="signature-replay">播放动画</button>
+  </div>
+  <div id="signature-preview"></div>
+</div>
+</div></section><section class="settings-panel" id="settings-hero"><div class="settings-section"><h2>首页 Hero</h2><div class="form-group"><label class="form-label">显示名称</label><input class="form-control" value="lxchapu"></div><div class="form-group"><label class="form-label">一句话介绍</label><textarea class="form-textarea">A static blog template built with Astro and React.</textarea></div><div class="form-group"><label class="form-label">补充描述</label><input class="form-control" value="Clean, Cute, Fast."></div><div class="form-group"><label class="form-label">一言</label><textarea class="form-textarea">当第一颗卫星飞向大气层外，我们便以为自己终有一日会征服宇宙。</textarea></div></div><div class="settings-section"><h2>社交入口</h2><div class="form-grid"><div><label class="form-label">Github 图标</label><input class="form-control" value="icon-github"></div><div><label class="form-label">链接</label><input class="form-control" value="https://github.com/lxchapu"></div><div><label class="form-label">X 图标</label><input class="form-control" value="icon-x"></div><div><label class="form-label">链接</label><input class="form-control" value="https://twitter.com/lxchapu"></div></div></div></section><section class="settings-panel" id="settings-appearance"><div class="settings-section"><h2>强调色</h2><div class="color-swatches"><button class="color-swatch active" type="button" style="background:#F55555" data-color="245 85 85" aria-label="红色"></button><button class="color-swatch" type="button" style="background:#0396FF" data-color="3 150 255" aria-label="蓝色"></button><button class="color-swatch" type="button" style="background:#fb7287" data-color="251 114 135" aria-label="玫红色"></button><button class="color-swatch" type="button" style="background:#F072B6" data-color="240 114 182" aria-label="粉色"></button><button class="color-swatch" type="button" style="background:#9F44D3" data-color="159 68 211" aria-label="紫色"></button><button class="color-swatch" type="button" style="background:#32CCBC" data-color="50 204 188" aria-label="青绿色"></button></div><div class="switch-field"><div><strong>特殊日期灰度</strong></div><label class="switch"><input type="checkbox" checked><span class="switch-track"></span></label></div><div class="switch-field"><div><strong>减少动态效果</strong></div><label class="switch"><input type="checkbox" checked><span class="switch-track"></span></label></div></div><div class="settings-section"><h2>页脚与分页</h2><div class="form-grid"><div><label class="form-label">运行起始时间</label><div class="dtf" data-dtf data-dtf-value="2024-04-14T00:00:00Z"><button class="form-control dtf-trigger" type="button" data-dtf-trigger aria-haspopup="dialog" aria-expanded="false"><i class="iconfont icon-calendar"></i><span data-dtf-label>2024-04-14 00:00:00</span></button><div class="dtf-pop" role="dialog" aria-label="选择运行起始时间" data-dtf-pop><div class="dtf-quick"><button type="button" data-dtf-now>现在</button><button type="button" data-dtf-today>今天</button></div><div class="dtf-body"><div class="dtf-cal"><div class="dtf-cal-head"><span class="dtf-month" data-dtf-month>2024年4月</span><div class="dtf-nav"><button type="button" data-dtf-prev aria-label="上个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-dtf-next aria-label="下个月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div><div class="dtf-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="dtf-days" data-dtf-days></div></div><div class="dtf-time"><div class="dtf-col"><div class="dtf-col-head">时</div><div class="dtf-col-list" data-dtf-hours></div></div><div class="dtf-col"><div class="dtf-col-head">分</div><div class="dtf-col-list" data-dtf-minutes></div></div><div class="dtf-col"><div class="dtf-col-head">秒</div><div class="dtf-col-list" data-dtf-seconds></div></div></div></div><div class="dtf-foot"><button class="dtf-clear" type="button" data-dtf-clear>清除</button><button class="btn btn-primary dtf-ok" type="button" data-dtf-ok>确定</button></div></div></div></div><div><label class="form-label">首页每页文章数</label><input class="form-control" type="number" min="1" value="10"></div></div></div></section><section class="settings-panel" id="settings-services"><div class="settings-section"><h2>评论服务</h2><div class="form-grid"><div><label class="form-label" for="github-client-id">GitHub OAuth Client ID</label><input class="form-control" id="github-client-id" placeholder="填写 GitHub OAuth Client ID"></div><div><label class="form-label" for="github-client-secret">GitHub OAuth Client Secret</label><input class="form-control" id="github-client-secret" type="password" placeholder="填写 GitHub OAuth Client Secret" autocomplete="new-password"></div><div class="span-2"><label class="form-label" for="github-callback">回调地址</label><input class="form-control" id="github-callback" type="url" value="https://blog.example.com/api/auth/github/callback"></div></div><div class="switch-field"><div><strong>强制登录后评论</strong></div><label class="switch"><input type="checkbox" checked id="comment-require-login" aria-label="强制登录后评论"><span class="switch-track"></span></label></div></div><div class="settings-section"><h2>赞赏</h2><div class="form-group"><label class="form-label">微信赞赏码 URL</label><input class="form-control" type="url" value="https://object.lxchapu.com/bed%2F2024%2F0507_6e3e8f73df2d4e6d.webp"></div></div></section></form>
+<section class="settings-panel" id="settings-ai" aria-label="AI 模型">
+  <form class="model-settings" id="model-form" autocomplete="off" novalidate>
+      <section class="settings-section" aria-labelledby="api-heading">
+        <h2 id="api-heading">API 接入</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="api-protocol">API 协议</label>
+            <select id="api-protocol" class="form-select">
+              <option value="openai">OpenAI</option>
+              <option value="openai-responses">OpenAI Responses</option>
+              <option value="anthropic">Anthropic Messages</option>
+              <option value="gemini">Google Gemini</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="base-url">Base URL</label>
+            <input id="base-url" class="form-control" type="url" required spellcheck="false" autocapitalize="off" aria-describedby="url-error" placeholder="https://api.openai.com/v1">
+            <span class="form-help field-error" id="url-error" role="alert"></span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="api-key">API Key</label>
+          <div class="password-box">
+            <input class="form-control" id="api-key" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="请输入 API Key" aria-describedby="key-error" required>
+            <button id="reveal-key" type="button" aria-controls="api-key" aria-label="显示 API Key" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <span class="form-help field-error" id="key-error" role="alert"></span>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="model-heading">
+        <h2 id="model-heading">模型配置</h2>
+        <div class="form-group">
+          <label class="form-label" for="model-id">选择模型</label>
+          <div class="model-line">
+            <button class="btn" type="button" id="fetch-models" aria-busy="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8m0-5v5h-5M21 12a9 9 0 0 1-15 6.7L3 16m5 0H3v5"/></svg>
+              <span>获取模型列表</span>
+            </button>
+            <select id="model-id" class="form-select" aria-describedby="model-error" required disabled><option value="">请先获取模型列表</option></select>
+          </div>
+          <span class="form-help field-error" id="model-error" role="alert"></span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="reasoning">思考等级</label>
+            <select class="form-select" id="reasoning">
+              <option value="auto">跟随模型默认值</option>
+              <option value="low">低</option><option value="medium">中</option><option value="high">高</option>
+            </select>
+            <span class="form-help">仅对支持调节思考等级的模型生效。</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="context-length">上下文长度</label>
+            <div class="token-field">
+              <input class="form-control" id="context-length" type="number" inputmode="numeric" min="1" step="1" required value="32768" aria-describedby="context-error context-hint">
+              <span class="token-unit">Tokens</span>
+            </div>
+            <span class="form-help field-error" id="context-error" role="alert"></span>
+            <span class="form-help" id="context-hint">单次请求可使用的上下文上限。</span>
+          </div>
+        </div>
+      </section>
+  </form>
+</section>
+</div></div></div></main><div class="admin-modal-root" aria-hidden="true"><div class="admin-modal-overlay"></div><div class="admin-modal-content" role="dialog" aria-modal="true"></div></div><div class="admin-toasts" aria-live="polite"></div><script>
+(function(){
+  var root=document.querySelector('[data-dtf]');if(!root)return;
+  var trigger=root.querySelector('[data-dtf-trigger]'),pop=root.querySelector('[data-dtf-pop]'),label=root.querySelector('[data-dtf-label]');
+  var monthEl=root.querySelector('[data-dtf-month]'),daysEl=root.querySelector('[data-dtf-days]');
+  var hoursEl=root.querySelector('[data-dtf-hours]'),minutesEl=root.querySelector('[data-dtf-minutes]'),secondsEl=root.querySelector('[data-dtf-seconds]');
+  var state=null;
+  var raw=root.getAttribute('data-dtf-value')||'';
+  if(raw){
+    var dPart=raw.slice(0,10).split('-'),tPart=(raw.split('T')[1]||'00:00:00').replace('Z','').split(':');
+    state=new Date(+dPart[0],+dPart[1]-1,+dPart[2],+tPart[0],+tPart[1],+tPart[2]);
+  }
+  var view={y:state?state.getFullYear():new Date().getFullYear(),m:state?state.getMonth():new Date().getMonth()};
+  function pad(n){return n<10?'0'+n:String(n)}
+  function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function fmtLabel(d){return fmtDate(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+  function updateLabel(){if(state){label.textContent=fmtLabel(state);trigger.classList.remove('is-empty')}else{label.textContent='选择时间';trigger.classList.add('is-empty')}}
+  function renderCalendar(){
+    monthEl.textContent=view.y+'年'+(view.m+1)+'月';
+    var first=new Date(view.y,view.m,1),offset=(first.getDay()+6)%7;
+    var start=new Date(view.y,view.m,1-offset);
+    var today=new Date();today.setHours(0,0,0,0);
+    daysEl.innerHTML='';
+    for(var i=0;i<42;i++){
+      var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+      var b=document.createElement('button');b.type='button';b.className='dtf-day';b.textContent=d.getDate();b.dataset.date=fmtDate(d);
+      if(d.getMonth()!==view.m)b.classList.add('muted');
+      if(d.getTime()===today.getTime())b.classList.add('today');
+      if(state&&d.getFullYear()===state.getFullYear()&&d.getMonth()===state.getMonth()&&d.getDate()===state.getDate())b.classList.add('selected');
+      daysEl.appendChild(b);
+    }
+  }
+  function fillHours(el){for(var i=0;i<24;i++){var b=document.createElement('button');b.type='button';b.className='dtf-time-item';b.dataset.unit='h';b.dataset.value=i;b.textContent=pad(i);el.appendChild(b)}}
+  function fill60(el,unit){for(var i=0;i<60;i++){var b=document.createElement('button');b.type='button';b.className='dtf-time-item';b.dataset.unit=unit;b.dataset.value=i;b.textContent=pad(i);el.appendChild(b)}}
+  function renderTime(){
+    var h=state?state.getHours():0,mi=state?state.getMinutes():0,se=state?state.getSeconds():0;
+    Array.prototype.forEach.call(pop.querySelectorAll('.dtf-time-item'),function(b){var v=+b.dataset.value,u=b.dataset.unit;b.classList.toggle('selected',(u==='h'&&v===h)||(u==='m'&&v===mi)||(u==='s'&&v===se))});
+  }
+  function scrollTimes(){[hoursEl,minutesEl,secondsEl].forEach(function(list){var sel=list.querySelector('.selected');if(sel)list.scrollTop=sel.offsetTop-list.clientHeight/2+sel.offsetHeight/2})}
+  function render(){renderCalendar();renderTime();updateLabel()}
+  function open(){
+    render();
+    pop.classList.add('open');
+    trigger.setAttribute('aria-expanded','true');
+    var tr=trigger.getBoundingClientRect();
+    pop.style.width=Math.min(460,window.innerWidth-24)+'px';
+    pop.style.maxHeight='none';
+    var pw=pop.offsetWidth,ph=pop.offsetHeight;
+    var left=Math.max(12,Math.min(tr.left,window.innerWidth-pw-12));
+    var top=tr.bottom+6,below=window.innerHeight-top-12,above=tr.top-72;
+    if(below<ph&&above>below){
+      pop.style.top='auto';
+      pop.style.bottom=(window.innerHeight-tr.top+6)+'px';
+      pop.style.maxHeight=Math.max(160,above)+'px';
+    }else{
+      pop.style.top=top+'px';
+      pop.style.bottom='auto';
+      pop.style.maxHeight=Math.max(160,below)+'px';
+    }
+    pop.style.left=left+'px';
+    scrollTimes();
+  }
+  function close(){pop.classList.remove('open');trigger.setAttribute('aria-expanded','false')}
+  trigger.addEventListener('click',function(){pop.classList.contains('open')?close():open()});
+  root.querySelector('[data-dtf-prev]').addEventListener('click',function(){view.m--;if(view.m<0){view.m=11;view.y--}renderCalendar()});
+  root.querySelector('[data-dtf-next]').addEventListener('click',function(){view.m++;if(view.m>11){view.m=0;view.y++}renderCalendar()});
+  daysEl.addEventListener('click',function(e){var b=e.target.closest('.dtf-day');if(!b)return;var p=b.dataset.date.split('-').map(Number);state=new Date(p[0],p[1]-1,p[2],state?state.getHours():0,state?state.getMinutes():0,state?state.getSeconds():0);render()});
+  pop.querySelector('.dtf-time').addEventListener('click',function(e){var b=e.target.closest('.dtf-time-item');if(!b)return;var v=+b.dataset.value;if(!state)state=new Date();var nd=new Date(state);if(b.dataset.unit==='h')nd.setHours(v);else if(b.dataset.unit==='m')nd.setMinutes(v);else nd.setSeconds(v);state=nd;render()});
+  root.querySelector('[data-dtf-now]').addEventListener('click',function(){state=new Date();view={y:state.getFullYear(),m:state.getMonth()};render();close()});
+  root.querySelector('[data-dtf-today]').addEventListener('click',function(){state=new Date();state.setHours(0,0,0,0);view={y:state.getFullYear(),m:state.getMonth()};render();close()});
+  root.querySelector('[data-dtf-clear]').addEventListener('click',function(){state=null;render();close()});
+  root.querySelector('[data-dtf-ok]').addEventListener('click',close);
+  document.addEventListener('click',function(e){if(pop.classList.contains('open')&&!root.contains(e.target))close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});window.addEventListener('resize',close);window.addEventListener('scroll',close,{passive:true});var mainScroll=document.querySelector('.admin-main');if(mainScroll)mainScroll.addEventListener('scroll',close,{passive:true});
+  fillHours(hoursEl);fill60(minutesEl,'m');fill60(secondsEl,'s');
+  render();
+})();
+</script>
+<script src="../shared/admin/core.js"></script>
+<script src="../shared/admin/forms.js"></script>
+<script src="../shared/signature.js"></script>
+<script src="../shared/admin/signature.js"></script>
+<script>
+;(function () {
+  const { $, $$, toast } = BlogAdmin
+  const { closePopovers } = initAdminForm($('#settings-form'))
+  $$('[data-cover-input]').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var box = document.querySelector(input.dataset.coverInput)
+      if (!box) return
+      box.innerHTML = ''
+      if (input.value.trim()) {
+        var img = document.createElement('img')
+        img.src = input.value.trim()
+        img.alt = '封面预览'
+        img.onerror = function () {
+          box.textContent = '图片加载失败，请检查地址'
+        }
+        box.appendChild(img)
+      } else box.textContent = '输入图片地址后显示预览'
+    })
+  })
+  const settingsNav = $('[data-settings-tabs]')
+  const tabs = $$('button[data-target]', settingsNav)
+  const generalSave = $('button[form="settings-form"]')
+  const modelSave = $('#save-model')
+  function showSettings(target) {
+    closePopovers()
+    const selected = tabs.find((tab) => tab.dataset.target === target) || tabs[0]
+    const isModel = selected.dataset.target === 'settings-ai'
+    tabs.forEach((tab) => {
+      const active = tab === selected
+      tab.classList.toggle('active', active)
+      tab.setAttribute('aria-pressed', String(active))
+      document.getElementById(tab.dataset.target).classList.toggle('active', active)
+    })
+    generalSave.classList.toggle('hidden', isModel)
+    modelSave.classList.toggle('hidden', !isModel)
+    settingsNav.closest('.admin-content').scrollTop = 0
+    if (settingsNav.scrollWidth > settingsNav.clientWidth)
+      selected.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }
+  tabs.forEach((tab) => {
+    tab.setAttribute('aria-controls', tab.dataset.target)
+    tab.addEventListener('click', () => showSettings(tab.dataset.target))
+  })
+  showSettings(location.hash.slice(1))
+  window.addEventListener('hashchange', () => showSettings(location.hash.slice(1)))
+  $$('.color-swatch').forEach(function (button) {
+    button.addEventListener('click', function () {
+      $$('.color-swatch').forEach(function (b) {
+        b.classList.remove('active')
+      })
+      button.classList.add('active')
+      var color = button.dataset.color
+      toast('已选择前台强调色；保存后应用于全站')
+    })
+  })
+})()
+</script>
+<script>
+(function(){
+  const byId = id => document.getElementById(id);
+  const form = byId('model-form');
+  const protocol = byId('api-protocol'), base = byId('base-url'), key = byId('api-key');
+  const reveal = byId('reveal-key');
+  const fetchButton = byId('fetch-models'), saveButton = byId('save-model');
+  const model = byId('model-id'), reasoning = byId('reasoning'), context = byId('context-length');
+  const baseUrls = {
+    openai: 'https://api.openai.com/v1',
+    anthropic: 'https://api.anthropic.com/v1',
+    gemini: 'https://generativelanguage.googleapis.com/v1beta'
+  };
+
+  let closeMenu = () => {};
+  function enhanceSelect(select){
+    const label = select.labels[0];
+    const wrap = document.createElement('div');
+    wrap.className = 'admin-select';
+    select.before(wrap);
+    wrap.innerHTML = `<button type="button" class="form-select admin-select-trigger" aria-expanded="false">
+        <span class="select-current"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+      </button><div class="popover-menu admin-select-menu" inert>
+        ${select === model ? '<div class="model-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input class="form-control" type="search" aria-label="搜索模型" placeholder="搜索模型…" autocomplete="off" spellcheck="false"></div>' : ''}
+        <div class="select-options" role="listbox"></div>
+        ${select === model ? '<div class="model-empty" role="status" hidden>没有匹配的模型</div>' : ''}
+      </div>`;
+    const trigger = wrap.querySelector('button'), menu = wrap.querySelector('.popover-menu');
+    const current = wrap.querySelector('.select-current'), list = wrap.querySelector('.select-options');
+    const search = wrap.querySelector('input'), empty = wrap.querySelector('.model-empty');
+    select.classList.add('admin-select-native');
+    wrap.append(select);
+    trigger.id = label.htmlFor = select.id + '-trigger';
+    trigger.setAttribute('aria-label',label.textContent);
+    if(select.hasAttribute('aria-describedby')) trigger.setAttribute('aria-describedby',select.getAttribute('aria-describedby'));
+    list.setAttribute('aria-label',label.textContent);
+    if(search){menu.setAttribute('role','dialog');menu.setAttribute('aria-label',label.textContent)}
+    trigger.setAttribute('aria-haspopup',search ? 'dialog' : 'listbox');
+    (search ? menu : list).id = select.id + '-popup';
+    trigger.setAttribute('aria-controls',select.id + '-popup');
+    function sync(){
+      trigger.disabled = select.disabled;
+      trigger.classList.toggle('placeholder',!select.value);
+      current.textContent = select.selectedOptions[0]?.textContent || '';
+      trigger.title = select.value ? current.textContent : '';
+    }
+    function render(){
+      list.replaceChildren();
+      const query = search?.value.trim().toLowerCase() || '';
+      for(const option of select.options){
+        if(!option.value || !option.textContent.toLowerCase().includes(query)) continue;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'select-option';
+        item.tabIndex = -1;
+        item.setAttribute('role','option');
+        item.setAttribute('aria-selected',String(option.selected));
+        item.title = item.textContent = option.textContent;
+        item.insertAdjacentHTML('beforeend','<svg class="select-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>');
+        item.addEventListener('click',()=>{
+          select.value = option.value;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+          close(true);
+        });
+        list.append(item);
+      }
+      if(empty) empty.hidden = list.childElementCount > 0;
+    }
+    let timer;
+    function close(restore = false){
+      if(menu.inert) return;
+      trigger.setAttribute('aria-expanded','false');
+      if(restore) trigger.focus({preventScroll:true});
+      menu.inert = true;
+      menu.classList.replace('open','closing');
+      timer = setTimeout(()=>menu.classList.remove('closing'),100);
+    }
+    function open(){
+      closeMenu();
+      clearTimeout(timer);
+      closeMenu = close;
+      if(search) search.value = '';
+      render();
+      trigger.setAttribute('aria-expanded','true');
+      menu.inert = false;
+      menu.classList.remove('closing');
+      menu.classList.add('open');
+      const r = trigger.getBoundingClientRect();
+      menu.style.width = Math.min(innerWidth-16,Math.max(r.width,search ? 240 : 188))+'px';
+      menu.style.left = Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';
+      menu.style.maxHeight = '320px';
+      const below = innerHeight-r.bottom-12, above = r.top-12;
+      const up = menu.offsetHeight>below && above>below;
+      menu.style.maxHeight = Math.min(320,up?above:below)+'px';
+      menu.style.top = up?'auto':r.bottom+4+'px';
+      menu.style.bottom = up?innerHeight-r.top+4+'px':'auto';
+      menu.style.setProperty('--popover-shift',up?'8px':'-8px');
+      menu.style.transformOrigin = up?'bottom':'top';
+      const selected = list.querySelector('[aria-selected=true]') || list.firstElementChild;
+      (search || selected)?.focus({preventScroll:true});
+      list.scrollTop = selected ? selected.offsetTop - list.offsetTop : 0;
+    }
+    trigger.addEventListener('click',()=>menu.inert ? open() : close());
+    search?.addEventListener('input',render);
+    wrap.addEventListener('keydown',e=>{
+      if(e.isComposing) return;
+      if(menu.inert){
+        if(e.key==='ArrowDown' || e.key==='ArrowUp'){e.preventDefault();open()}
+        return;
+      }
+      const item = e.target.closest('.select-option');
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true)}
+      if(e.key==='Enter' && e.target===search){e.preventDefault();list.firstElementChild?.click()}
+      if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+        e.preventDefault();
+        const next = e.key==='ArrowDown' ? item?.nextElementSibling || list.firstElementChild : item?.previousElementSibling || (item && search) || list.lastElementChild;
+        next?.focus();
+      }
+    });
+    wrap.addEventListener('focusout',e=>{if(!wrap.contains(e.relatedTarget)) close()});
+    select.addEventListener('change',sync);
+    sync();
+    return {trigger,sync};
+  }
+  enhanceSelect(protocol);
+  const modelSelect = enhanceSelect(model);
+  enhanceSelect(reasoning);
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.admin-select')) closeMenu()});
+  window.addEventListener('resize',()=>closeMenu());
+  form.closest('.admin-content').addEventListener('scroll',()=>closeMenu());
+  function hideModelDetails(){
+    closeMenu();
+    showKey(false);
+  }
+  document.querySelector('[data-settings-tabs]').addEventListener('click',hideModelDetails);
+  window.addEventListener('hashchange',hideModelDetails);
+
+  const errors = new Map([[base,'url-error'],[key,'key-error'],[model,'model-error'],[context,'context-error']]);
+  function error(field,message=''){
+    byId(errors.get(field)).textContent = message;
+    const control = field===model ? modelSelect.trigger : field;
+    if(!message){control.removeAttribute('aria-invalid');return}
+    control.setAttribute('aria-invalid','true');
+    if(form.closest('.settings-panel').classList.contains('active')) (control.disabled ? fetchButton : control).focus();
+  }
+  function showKey(visible){
+    key.type = visible ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed',String(visible));
+    reveal.setAttribute('aria-label',visible?'隐藏 API Key':'显示 API Key');
+  }
+  reveal.addEventListener('click',()=>showKey(key.type==='password'));
+  let request = null;
+  let limits = new Map();
+  function busy(loading){
+    fetchButton.disabled = saveButton.disabled = loading;
+    fetchButton.setAttribute('aria-busy',String(loading));
+    fetchButton.querySelector('span').textContent = loading?'正在获取…':'获取模型列表';
+    model.disabled = loading || !limits.size;
+    modelSelect.sync();
+  }
+  function updateLimit(){
+    const limit = limits.get(model.value);
+    context.max = limit ? String(limit) : '';
+    byId('context-hint').textContent = limit ? `当前模型上限：${limit.toLocaleString('zh-CN')} Tokens` : '单次请求可使用的上下文上限。';
+    error(context);
+    error(model);
+  }
+  function invalidate(){
+    request?.abort();
+    request = null;
+    limits.clear();
+    model.replaceChildren(new Option('请先获取模型列表',''));
+    updateLimit();
+    busy(false);
+  }
+  function resetKey(){
+    key.value = '';
+    showKey(false);
+    error(key);
+    invalidate();
+  }
+  function providerName(){
+    return protocol.value === 'openai-responses' ? 'openai' : protocol.value;
+  }
+  function switchProvider(){
+    base.value = base.placeholder = baseUrls[providerName()];
+    error(base);
+    resetKey();
+  }
+  protocol.addEventListener('change',switchProvider);
+  base.addEventListener('input',()=>{
+    error(base);
+    resetKey();
+  });
+  key.addEventListener('input',()=>{error(key);invalidate()});
+  model.addEventListener('change',updateLimit);
+  context.addEventListener('input',()=>error(context));
+  switchProvider();
+
+  function endpoint(){
+    let url;
+    try{url = new URL(base.value.trim())}catch{}
+    const local = url?.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+    if(!url || (url.protocol!=='https:' && !local) || url.username || url.password || /[?#]/.test(base.value)){
+      error(base,'请输入不含账号、查询参数或片段的 HTTPS 地址，本机可使用 HTTP。');
+      return;
+    }
+    if(!key.value.trim()){error(key,'请输入 API Key。');return}
+    url.pathname = url.pathname.replace(/\/+$/,'').replace(/\/models$/,'') + '/models';
+    return url;
+  }
+  async function loadModels(url,signal){
+    const kind = providerName();
+    const value = key.value.trim();
+    const headers = kind==='openai' ? {Authorization:'Bearer '+value} : kind==='anthropic' ? {'x-api-key':value,'anthropic-version':'2023-06-01'} : {'x-goog-api-key':value};
+    const result = new Map();
+    const seen = new Set();
+    for(;;){
+      const response = await fetch(url,{headers,signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+      if(!response.ok){
+        const message = {401:'请检查 API Key。',403:'当前密钥无权访问模型列表。',404:'未找到模型列表，请检查 API 协议和 Base URL。',429:'请求过于频繁，请稍后重试。'};
+        throw new Error(message[response.status] || `获取失败（HTTP ${response.status}），请稍后重试。`);
+      }
+      const data = await response.json();
+      const rows = kind==='gemini' ? data?.models : data?.data;
+      if(!Array.isArray(rows)) throw new Error('返回格式与 API 协议不符，请检查接入设置。');
+      for(const row of rows){
+        if(kind==='gemini' && row?.supportedGenerationMethods && !row.supportedGenerationMethods.includes('generateContent')) continue;
+        const name = kind==='gemini' ? row?.name : row?.id;
+        if(typeof name!=='string') continue;
+        const id = kind==='gemini' ? name.replace(/^models\//,'').trim() : name.trim();
+        const max = row.context_length ?? row.inputTokenLimit ?? row.max_input_tokens;
+        if(id) result.set(id,Number.isSafeInteger(max) && max>0 ? max : null);
+      }
+      const next = kind==='gemini' ? data.nextPageToken : kind==='anthropic' && data.has_more ? data.last_id : null;
+      if(!next) return result;
+      if(seen.has(next)) throw new Error('模型列表分页重复，请检查服务地址。');
+      seen.add(next);
+      url.searchParams.set(kind==='gemini'?'pageToken':'after_id',next);
+    }
+  }
+  fetchButton.addEventListener('click',async()=>{
+    const url = endpoint();
+    if(!url || request) return;
+    const active = request = new AbortController();
+    const timer = setTimeout(()=>active.abort(),15000);
+    error(model);
+    busy(true);
+    try{
+      const rows = await loadModels(url,active.signal);
+      if(request!==active) return;
+      const selected = model.value;
+      limits = rows;
+      model.replaceChildren(new Option(rows.size?'请选择模型':'暂无可用模型',''));
+      for(const id of rows.keys()) model.add(new Option(id,id));
+      if(rows.has(selected)) model.value = selected;
+      updateLimit();
+      if(!rows.size){error(model,'未获取到可用模型，请检查接入设置后重试。');return}
+      adminToast(`已获取 ${rows.size} 个模型`);
+    }catch(err){
+      if(request!==active) return;
+      const message = active.signal.aborted ? '获取超时，请重试。' : err instanceof TypeError ? '无法连接，请检查地址、网络及服务是否允许浏览器跨域访问。' : err instanceof SyntaxError ? '未收到有效的模型列表，请检查 API 协议和 Base URL。' : err.message;
+      error(model,message);
+    }finally{
+      clearTimeout(timer);
+      if(request===active){request=null;busy(false)}
+    }
+  });
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(request || !endpoint()) return;
+    if(!limits.size) return error(model,'请先获取模型列表。');
+    if(!limits.has(model.value)) return error(model,'请选择一个模型。');
+    const length = context.valueAsNumber;
+    if(!/^\d+$/.test(context.value) || !Number.isSafeInteger(length) || length<1) return error(context,'上下文长度必须是正整数。');
+    if(context.validity.rangeOverflow) return error(context,`上下文长度不能超过 ${context.max} Tokens。`);
+    error(context);
+    showKey(false);
+    form.dataset.modelConfig = JSON.stringify({protocol:protocol.value,baseUrl:base.value.trim(),model:model.value,reasoning:reasoning.value,contextLength:length});
+    adminToast('模型设置已保存，仅在本页有效');
+  });
+  window.addEventListener('pagehide',()=>{key.value='';invalidate()});
+  window.addEventListener('pageshow',e=>{if(e.persisted) resetKey()});
+})();
+</script>
+</body></html>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>个人博客</title><link>https://blog.example.com/</link><description>最新发布的文章</description>
+  <item><title>博客使用指南</title><link>https://blog.example.com/posts/guide</link><guid>https://blog.example.com/posts/guide</guid></item>
+  <item><title>如何在博客中使用图标？</title><link>https://blog.example.com/posts/how-to-use-icons</link><guid>https://blog.example.com/posts/how-to-use-icons</guid></item>
+  <item><title>在文章中嵌入视频和代码</title><link>https://blog.example.com/posts/embed</link><guid>https://blog.example.com/posts/embed</guid></item>
+  <item><title>Markdown 示例</title><link>https://blog.example.com/posts/markdown</link><guid>https://blog.example.com/posts/markdown</guid></item>
+</channel></rss>

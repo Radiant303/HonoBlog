@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>管理概览 - 博客管理后台</title><meta name="description" content="博客内容管理后台原型"><link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp"><script src="../shared/admin/theme.js"></script><link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/admin/base.css">
+<style>
+.ref-dashboard{max-width:1440px;margin:auto}.ref-overview-card{padding:25px 40px 36px;background:rgb(var(--color-bg-primary));border:1px solid var(--color-border-default);border-radius:10px}.ref-card-header{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--color-border-default);margin-bottom:24px}.ref-card-title{font-size:18px;font-weight:700;padding-bottom:16px;white-space:nowrap}.ref-time-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}.ref-time-tabs::-webkit-scrollbar{display:none}.ref-time-tab{position:relative;padding:12px 14px 17px;color:rgb(var(--color-text-secondary));font-size:13px;white-space:nowrap;transition:color .2s}.ref-time-tab:after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:transparent}.ref-time-tab:hover,.ref-time-tab.active{color:rgb(var(--color-accent))}.ref-time-tab.active:after{background:rgb(var(--color-accent))}.ref-top-grid{display:grid;grid-template-columns:3fr 4fr 5fr;gap:24px;align-items:stretch}.ref-main-stat{min-height:430px;padding:36px 0 30px 30px;overflow:hidden;color:#fff;background-color:#5275e8;background-image:url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/book-bg.png');background-position:center;background-size:cover;border-radius:20px;display:flex;flex-direction:column;align-items:flex-start}.ref-main-title{font-size:20px;font-weight:500}.ref-main-icon{width:90px;height:90px;margin:40px 0 20px;background:#fff;border-radius:20px;box-shadow:0 10px 20px rgb(0 0 0/.14);display:flex;align-items:center;justify-content:center}.ref-main-icon img{width:60px;height:65px;object-fit:contain}.ref-main-number{font-family:Atkinson,sans-serif;font-size:54px;line-height:1.1;font-weight:700;letter-spacing:-.02em}.ref-main-caption{font-size:12px;opacity:.82;margin-top:12px}.ref-traffic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;min-height:430px}.ref-traffic-card{padding:20px;border-radius:26px;display:flex;flex-direction:column;justify-content:center;transition:transform .2s}.ref-traffic-card:hover{transform:translateY(-2px)}.ref-traffic-card:nth-child(1){background:#e8faea url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/1-bg.png') center/100% 100%}.ref-traffic-card:nth-child(2){background:#e7e1fb url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/2-bg.png') center/100% 100%}.ref-traffic-card:nth-child(3){background:#fdf3e9 url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/3-bg.png') center/100% 100%}.ref-traffic-card:nth-child(4){background:#f0f5fb url('https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/4-bg.png') center/100% 100%}.ref-traffic-icon{width:62px;height:62px;margin-bottom:10px;background:#fff;border-radius:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 14px rgb(0 0 0/.04)}.ref-traffic-icon img{width:33px;height:33px;object-fit:contain}.ref-traffic-value{font-family:Atkinson,sans-serif;font-size:28px;line-height:1.2;font-weight:700;color:#1a1a37;margin-bottom:4px}.ref-traffic-name{font-size:13px;color:#1a1a37;white-space:nowrap}.ref-ratio-card{height:430px;border:1px solid var(--color-border-default);border-radius:25px;overflow:hidden;display:flex;flex-direction:column}.ref-ratio-title{padding:15px 20px;font-size:17px;font-weight:700;border-bottom:1px solid var(--color-border-default)}.ref-ratio-chart{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.ref-ratio-chart svg{width:100%;height:100%;max-height:330px}.ref-ratio-segment{transition:stroke-width .2s;cursor:pointer}.ref-ratio-segment:hover{stroke-width:34}.ref-source-card{position:relative;margin-top:16px;background:rgb(var(--color-bg-primary));border:1px solid var(--color-border-default);border-radius:10px;padding:12px 0 0}.ref-source-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:0 36px}.ref-source-title{font-size:18px;font-weight:700;padding-top:14px;white-space:nowrap}.ref-source-chart{height:360px;padding:10px 32px 20px;overflow-x:auto}.ref-source-chart svg{width:100%;min-width:850px;height:340px;overflow:visible}.ref-bar{fill:#c5d8ff;transform-box:fill-box;transform-origin:center bottom;animation:refBarIn .65s ease both;transition:fill .2s}.ref-bar:hover{fill:#6b9dfe}.ref-axis{stroke:var(--color-border-default);stroke-width:1}.ref-axis-label{fill:rgb(var(--color-text-secondary));font-size:12px}.ref-demo-note{margin-top:12px;color:rgb(var(--color-text-secondary));font-size:11px}@keyframes refBarIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}@media(max-width:1199px){.ref-top-grid{grid-template-columns:3fr 4fr}.ref-ratio-card{grid-column:1/-1;height:400px}.ref-main-stat,.ref-traffic-grid{min-height:400px}.ref-main-stat{padding-top:30px}.ref-main-icon{margin-top:32px}.ref-ratio-chart svg{max-height:310px}}@media(max-width:767px){.ref-overview-card{padding:20px 16px 24px}.ref-card-header{display:block}.ref-card-title{padding-bottom:8px}.ref-time-tabs{margin-right:-16px}.ref-time-tab{padding:10px 12px 14px}.ref-top-grid{grid-template-columns:1fr;gap:16px}.ref-main-stat{min-height:340px;padding:30px 24px}.ref-main-number{font-size:48px}.ref-main-icon{margin:28px 0 16px}.ref-traffic-grid{min-height:400px;gap:10px}.ref-traffic-card{border-radius:20px;padding:16px}.ref-traffic-icon{width:54px;height:54px;border-radius:15px}.ref-traffic-value{font-size:25px}.ref-ratio-card{height:370px}.ref-source-head{display:block;padding:0 16px}.ref-source-title{padding-bottom:8px}.ref-source-chart{padding:10px 10px 16px;height:340px}.ref-source-chart svg{height:320px}.ref-demo-note{padding:0 4px}}@media(prefers-reduced-motion:reduce){.ref-bar{animation:none}.ref-traffic-card,.ref-ratio-segment{transition:none}}
+</style>
+<link rel="stylesheet" href="../shared/admin/layout.css">
+<link rel="stylesheet" href="../shared/admin/forms.css">
+<style>
+.ref-dashboard{width:100%;max-width:none;margin:0}.ref-overview-card{padding:0;border:0;background:transparent;border-radius:0}.ref-dashboard-toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}.ref-time-tabs{display:inline-flex;align-items:center;gap:2px;height:32px;padding:3px;overflow-x:auto;overflow-y:hidden;border:1px solid var(--color-border-default);border-radius:var(--admin-radius);background:color-mix(in srgb,rgb(var(--color-bg-secondary)) 65%,rgb(var(--color-bg-primary)));scrollbar-width:none}.ref-time-tabs::-webkit-scrollbar{display:none}.ref-time-tab{position:relative;display:inline-flex;align-items:center;flex:none;height:24px;padding:0 8px;border:1px solid transparent;border-radius:var(--admin-radius-md);background:transparent;color:rgb(var(--color-text-secondary));font-size:12px;font-weight:500;white-space:nowrap;transition:color .15s,background .15s,box-shadow .15s}.ref-time-tab:after{display:none}.ref-time-tab:hover{color:rgb(var(--color-text-primary))}.ref-time-tab.active{border-color:rgb(var(--color-border-primary)/.6);background:rgb(var(--color-bg-primary));color:rgb(var(--color-text-primary));box-shadow:0 1px 3px rgb(0 0 0/.1),0 1px 2px -1px rgb(0 0 0/.1)}.ref-time-tab:focus-visible{outline:2px solid rgb(var(--color-accent)/.35);outline-offset:1px}.ref-top-grid{gap:16px}.ref-main-stat,.ref-traffic-card,.ref-ratio-card,.ref-source-card{border-radius:var(--admin-radius)}.ref-source-card{overflow:hidden;padding:0}.ref-source-head{min-height:56px;padding:0 16px;align-items:center;border-bottom:1px solid var(--color-border-default)}.ref-source-title{padding:0;font-size:16px;font-weight:600}.ref-source-chart{padding:16px}@media(max-width:767px){.ref-dashboard-toolbar{justify-content:flex-start;margin-bottom:12px}.ref-time-tabs{max-width:100%;margin-right:0}.ref-source-head{display:flex;padding:8px 16px;gap:12px}.ref-source-title{padding:0;white-space:nowrap}.ref-source-chart{padding:12px 10px 16px}}@media(prefers-reduced-motion:reduce){.ref-time-tab{transition:none}}
+</style><style>
+.ref-source-head{align-items:center;min-height:64px}.ref-source-chart{padding:8px;height:340px}.ref-source-heading{display:flex;align-items:baseline;gap:10px;min-width:0}.ref-source-total{font-size:12px;font-weight:400;color:rgb(var(--color-text-secondary));white-space:nowrap}
+.ref-source-title{padding-top:0}
+.ref-chart-toggle{display:inline-flex;align-items:center;gap:2px;height:32px;padding:2px;border:1px solid var(--color-border-default);border-radius:var(--admin-radius);background:color-mix(in srgb,rgb(var(--color-bg-secondary)) 65%,rgb(var(--color-bg-primary)));flex:none}
+.ref-chart-tab{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid transparent;border-radius:var(--admin-radius-md);background:transparent;color:rgb(var(--color-text-secondary));font-size:12px;font-weight:500;white-space:nowrap;transition:color .15s,background .15s,box-shadow .15s}
+.ref-chart-tab svg{width:14px;height:14px;flex:none}
+.ref-chart-tab:hover{color:rgb(var(--color-text-primary))}
+.ref-chart-tab.active{background:rgb(var(--color-bg-primary));color:rgb(var(--color-text-primary));border-color:var(--color-border-default);box-shadow:0 1px 2px rgb(0 0 0/.05)}
+.ref-visitor-line{fill:none;stroke:#6b9dfe;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:refAreaIn .5s ease both}
+.ref-visitor-area{fill:#6b9dfe;fill-opacity:.08;animation:refAreaIn .5s ease both}
+.ref-visitor-hit{fill:transparent;stroke:none;cursor:pointer}
+.ref-visitor-hit:hover{fill:rgb(107 157 254/.12);stroke:#6b9dfe;stroke-width:1.5}
+@keyframes refAreaIn{from{opacity:0}to{opacity:1}}
+@media(max-width:639px){.ref-source-head{min-height:56px;padding:0 16px}.ref-chart-tab{padding:0 8px}.ref-chart-tab span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ref-visitor-line,.ref-visitor-area{animation:none}}
+</style><style>
+@media(min-width:768px){
+.ref-top-grid{gap:16px}
+.ref-main-stat{min-height:200px;padding:14px 0 12px 16px;background-position:center 35%;background-size:cover}
+.ref-main-title{font-size:14px}
+.ref-main-icon{width:44px;height:44px;margin:14px 0 8px;border-radius:12px;box-shadow:0 5px 12px rgb(0 0 0/.12)}
+.ref-main-icon img{width:30px;height:32px}
+.ref-main-number{font-size:28px}
+.ref-traffic-grid{min-height:200px;gap:8px}
+.ref-traffic-card{padding:10px;border-radius:14px}
+.ref-traffic-icon{width:30px;height:30px;margin-bottom:4px;border-radius:9px}
+.ref-traffic-icon img{width:16px;height:16px}
+.ref-traffic-value{font-size:18px;margin-bottom:1px}
+.ref-traffic-name{font-size:11px}
+.ref-ratio-card{height:200px}
+.ref-ratio-title{padding:8px 14px;font-size:13px}
+.ref-source-chart{height:340px}
+.ref-source-chart svg{height:320px}
+}
+.ref-ratio-chart{position:relative}
+.ref-ratio-legend{position:absolute;left:16px;top:12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:rgb(var(--color-text-secondary));pointer-events:none;white-space:nowrap}
+.ref-ratio-legend span{display:flex;align-items:center;gap:7px}
+.ref-ratio-legend i{width:9px;height:9px;border-radius:50%;flex:none}
+.ref-ratio-legend .dot-orange{background:#fe8b4c}
+.ref-ratio-legend .dot-purple{background:#8347fd}
+</style><link rel="stylesheet" href="../shared/admin/controls.css">
+<style>
+.admin-body .ref-ratio-card,.admin-body .ref-source-card{background:rgb(var(--color-bg-primary))}
+</style></head>
+<body class="admin-body"><div class="admin-sidebar-overlay"></div><aside class="admin-sidebar" aria-label="后台导航"><nav class="admin-nav"><div class="admin-nav-label">内容管理</div><a class="active" href="../管理后台-概览/管理后台-概览原型.html"><i class="iconfont icon-pantone"></i><span>管理概览</span></a><a class="" href="../管理后台-文章管理/管理后台-文章管理原型.html"><i class="iconfont icon-file-list"></i><span>文章管理</span></a><a class="" href="../管理后台-评论管理/管理后台-评论管理原型.html"><i class="iconfont icon-contacts-book"></i><span>评论管理</span><span class="nav-count">3</span></a><div class="admin-nav-label admin-nav-label-spaced">内容设置</div><a class="" href="../管理后台-友链管理/管理后台-友链管理原型.html"><i class="iconfont icon-hearts"></i><span>友链管理</span></a><a class="" href="../管理后台-项目管理/管理后台-项目管理原型.html"><i class="iconfont icon-flask"></i><span>项目管理</span></a><a class="" href="../管理后台-关于管理/管理后台-关于管理原型.html"><i class="iconfont icon-ghost"></i><span>关于内容</span></a><a class="" href="../管理后台-站点设置/管理后台-站点设置原型.html"><i class="iconfont icon-t-box"></i><span>站点设置</span></a></nav><div class="admin-sidebar-bottom"><a class="back-blog" href="../首页/首页原型.html" target="_blank" rel="noopener noreferrer"><i class="iconfont icon-arrow-left-up"></i><span>返回博客</span><i class="iconfont icon-external-link"></i></a><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></div></aside><header class="admin-topbar"><div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起后台导航" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="admin-topbar-brand" href="../管理后台-概览/管理后台-概览原型.html"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="站长头像"><strong>Blog Admin</strong></a></div><div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能"><i class="iconfont icon-search"></i></button><a class="admin-avatar-link" href="../管理后台-站点设置/管理后台-站点设置原型.html" aria-label="管理员设置"><img class="admin-avatar" src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="管理员头像"></a></div></header><main class="admin-main"><div class="admin-page-head"><div><h1>管理概览</h1></div><div class="admin-page-actions"><a class="btn btn-primary" href="../管理后台-文章编辑/管理后台-文章编辑原型.html"><i class="iconfont icon-pen"></i>撰写文章</a></div></div><div class="admin-content"><div class="ref-dashboard"><section class="ref-overview-card"><div class="ref-dashboard-toolbar"><div class="ref-time-tabs" role="tablist" aria-label="数据时间范围"><button class="ref-time-tab " type="button" role="tab" data-range="week" aria-selected="false">近七日</button><button class="ref-time-tab active" type="button" role="tab" data-range="month" aria-selected="true">近一月</button><button class="ref-time-tab " type="button" role="tab" data-range="quarter" aria-selected="false">近三月</button><button class="ref-time-tab " type="button" role="tab" data-range="half" aria-selected="false">近半年</button><button class="ref-time-tab " type="button" role="tab" data-range="year" aria-selected="false">近一年</button></div></div><div class="ref-top-grid"><article class="ref-main-stat"><span class="ref-main-title">累计内容阅读</span><div class="ref-main-icon"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/book_sum.png" alt="阅读统计图标"></div><span class="ref-main-number" data-base-number="84813">84,813</span></article><div class="ref-traffic-grid"><article class="ref-traffic-card"><div class="ref-traffic-icon"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/add_person.png" alt="文章阅读"></div><span class="ref-traffic-value" data-base-number="2222">2,222</span><span class="ref-traffic-name">文章阅读</span></article><article class="ref-traffic-card"><div class="ref-traffic-icon"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/add_team.png" alt="评论互动"></div><span class="ref-traffic-value" data-base-number="222">222</span><span class="ref-traffic-name">评论互动</span></article><article class="ref-traffic-card"><div class="ref-traffic-icon"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/today.png" alt="今日访问"></div><span class="ref-traffic-value" data-base-number="4567">4,567</span><span class="ref-traffic-name">今日访问</span></article><article class="ref-traffic-card"><div class="ref-traffic-icon"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/views/dashboard/dataVisualize/images/book_sum.png" alt="昨日访问"></div><span class="ref-traffic-value" data-base-number="1234">1,234</span><span class="ref-traffic-name">昨日访问</span></article></div><section class="ref-ratio-card"><div class="ref-ratio-title">阅读 / 评论互动占比</div><div class="ref-ratio-chart"><svg viewBox="0 0 340 280" role="img" aria-label="阅读与评论互动占比环图"><defs><linearGradient id="ratioOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#feb791"/><stop offset="1" stop-color="#fe8b4c"/></linearGradient><linearGradient id="ratioPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b898fd"/><stop offset="1" stop-color="#8347fd"/></linearGradient></defs><circle cx="205" cy="150" r="72" fill="none" stroke="rgb(var(--color-bg-secondary))" stroke-width="30"/><circle class="ref-ratio-segment" cx="205" cy="150" r="72" fill="none" stroke="url(#ratioOrange)" stroke-width="30" stroke-dasharray="285 167" transform="rotate(-90 205 150)"><title>内容阅读 65%</title></circle><circle class="ref-ratio-segment" cx="205" cy="150" r="72" fill="none" stroke="url(#ratioPurple)" stroke-width="30" stroke-dasharray="158 294" stroke-dashoffset="-285" transform="rotate(-90 205 150)"><title>评论互动 35%</title></circle><text x="205" y="145" text-anchor="middle" fill="rgb(var(--color-text-primary))" font-size="17" font-weight="600">阅读 / 评论</text><text x="205" y="168" text-anchor="middle" fill="rgb(var(--color-text-secondary))" font-size="13">互动占比</text><text x="205" y="51" text-anchor="middle" fill="rgb(var(--color-text-secondary))" font-size="15">65%</text><text x="205" y="257" text-anchor="middle" fill="rgb(var(--color-text-secondary))" font-size="15">35%</text></svg><div class="ref-ratio-legend" aria-label="图例"><span><i class="dot-orange"></i>内容阅读 84,813</span><span><i class="dot-purple"></i>评论互动 222</span></div></div></section></div></section><section class="ref-source-card"><div class="ref-source-head"><div class="ref-source-heading"><div class="ref-source-title">访客统计</div><span class="ref-source-total" data-visitor-total>总计：0</span></div><div class="ref-chart-toggle" role="group" aria-label="图表类型"><button class="ref-chart-tab" type="button" data-chart="bar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>柱状图</span></button><button class="ref-chart-tab active" type="button" data-chart="area" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9v10H4z" fill="currentColor" fill-opacity=".14"/><path d="M4 18l5-6 4 3 7-9"/></svg><span>面积图</span></button></div></div><div class="ref-source-chart"><svg viewBox="0 0 1000 340" role="img" aria-label="访客统计图" data-visitor-chart></svg></div></section></div></div></main><div class="admin-modal-root" aria-hidden="true"><div class="admin-modal-overlay"></div><div class="admin-modal-content" role="dialog" aria-modal="true"></div></div><div class="admin-toasts" aria-live="polite"></div><script>
+(function(){
+  var RANGE_NAMES={week:'近七日',month:'近一月',quarter:'近三月',half:'近半年',year:'近一年'};
+  var DATA={
+    week:{labels:['12/05','12/06','12/07','12/08','12/09','12/10','12/11'],values:[132,168,141,205,246,318,263],step:1},
+    month:{labels:['11/12','11/13','11/14','11/15','11/16','11/17','11/18','11/19','11/20','11/21','11/22','11/23','11/24','11/25','11/26','11/27','11/28','11/29','11/30','12/01','12/02','12/03','12/04','12/05','12/06','12/07','12/08','12/09','12/10','12/11'],values:[96,112,88,130,145,121,99,118,162,138,108,126,170,155,131,143,188,176,149,167,204,192,158,181,215,236,198,221,248,263],step:5},
+    quarter:{labels:['09/14','09/21','09/28','10/05','10/12','10/19','10/26','11/02','11/09','11/16','11/23','11/30','12/07'],values:[420,468,512,455,530,610,588,640,702,668,745,790,836],step:2},
+    half:{labels:['7月','8月','9月','10月','11月','12月'],values:[1520,1780,1650,1940,2210,2460],step:1},
+    year:{labels:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],values:[820,910,880,1020,1150,1090,1240,1380,1310,1490,1620,1780],step:1}
+  };
+  var currentRange='month',currentMode='area';
+  var svg=document.querySelector('[data-visitor-chart]');
+  if(!svg)return;
+  function esc(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function fmt(v){return v.toLocaleString('en-US')}
+  function smoothLine(pts){
+    var n=pts.length;
+    if(n<2)return '';
+    var dx=[],dy=[],m=[],i;
+    for(i=0;i<n-1;i++){dx[i]=pts[i+1][0]-pts[i][0];dy[i]=pts[i+1][1]-pts[i][1];m[i]=dx[i]?dy[i]/dx[i]:0}
+    var t=[];
+    t[0]=m[0];t[n-1]=m[n-2];
+    for(i=1;i<n-1;i++){t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2}
+    for(i=0;i<n-1;i++){
+      if(m[i]===0){t[i]=0;t[i+1]=0;continue}
+      var a=t[i]/m[i],b=t[i+1]/m[i],ss=a*a+b*b;
+      if(ss>9){var k=3/Math.sqrt(ss);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}
+    }
+    var d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+    for(i=0;i<n-1;i++){
+      var h=dx[i],c1x=pts[i][0]+h/3,c1y=pts[i][1]+t[i]*h/3,c2x=pts[i+1][0]-h/3,c2y=pts[i+1][1]-t[i+1]*h/3;
+      d+='C'+c1x.toFixed(1)+' '+c1y.toFixed(1)+' '+c2x.toFixed(1)+' '+c2y.toFixed(1)+' '+pts[i+1][0].toFixed(1)+' '+pts[i+1][1].toFixed(1);
+    }
+    return d;
+  }
+  function render(){
+    var d=DATA[currentRange],n=d.values.length;
+    var max=Math.max.apply(null,d.values);
+    var scale=Math.ceil(max/4/10)*10*4;
+    var H=svg.clientHeight||320;
+    var W=Math.max(720,Math.round((svg.clientWidth||1000)*340/H));
+    svg.setAttribute('viewBox','0 0 '+W+' 340');
+    var left=56,right=W-30,top=36,bottom=300,plotW=right-left,plotH=bottom-top;
+    var parts=['<defs><linearGradient id="refVisitorFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b9dfe" stop-opacity=".22"/><stop offset="1" stop-color="#6b9dfe" stop-opacity="0"/></linearGradient></defs>'];
+    for(var t=0;t<=4;t++){
+      var val=scale/4*t,y=bottom-(val/scale)*plotH;
+      parts.push('<line class="ref-axis" x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'"/><text class="ref-axis-label" x="'+(left-18)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+fmt(val)+'</text>');
+    }
+    var slot=plotW/n;
+    var labelStep=Math.max(1,Math.ceil(n*42/plotW));
+    if(currentMode==='bar'){
+      var barW=Math.min(46,slot*.34);
+      d.values.forEach(function(v,i){
+        var h=(v/scale)*plotH,x=left+slot*i+(slot-barW)/2,y=bottom-h;
+        parts.push('<rect class="ref-bar" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+Math.max(h,2).toFixed(1)+'" rx="'+Math.min(4,barW/2).toFixed(1)+'"><title>'+esc(d.labels[i])+'：'+fmt(v)+'</title></rect>');
+      });
+    }else{
+      var pts=d.values.map(function(v,i){return [left+slot*i+slot/2,bottom-(v/scale)*plotH]});
+      var line=smoothLine(pts);
+      var area=line+' L'+pts[n-1][0].toFixed(1)+' '+bottom+' L'+pts[0][0].toFixed(1)+' '+bottom+' Z';
+      parts.push('<path class="ref-visitor-area" d="'+area+'"/><path class="ref-visitor-line" d="'+line+'"/>');
+      pts.forEach(function(p,i){parts.push('<circle class="ref-visitor-hit" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="8"><title>'+esc(d.labels[i])+'：'+fmt(d.values[i])+'</title></circle>')});
+    }
+    for(var i=0;i<n;i++){
+      var show=i%labelStep===0;
+      if(!show&&i===n-1){var prev=Math.floor((n-1)/labelStep)*labelStep;if(i-prev>=2)show=true}
+      if(show)parts.push('<text class="ref-axis-label" x="'+(left+slot*i+slot/2).toFixed(1)+'" y="326" text-anchor="middle">'+esc(d.labels[i])+'</text>');
+    }
+    svg.innerHTML=parts.join('');
+    var totalEl=document.querySelector('[data-visitor-total]');if(totalEl)totalEl.textContent='总计：'+fmt(d.values.reduce(function(a,b){return a+b},0));
+    svg.setAttribute('aria-label','访客统计，'+RANGE_NAMES[currentRange]+'，'+(currentMode==='bar'?'柱状图':'面积图'));
+  }
+  document.querySelectorAll('.ref-time-tab').forEach(function(tab){tab.addEventListener('click',function(){currentRange=tab.dataset.range;render()})});
+  document.querySelectorAll('.ref-chart-tab').forEach(function(btn){btn.addEventListener('click',function(){
+    currentMode=btn.dataset.chart;
+    document.querySelectorAll('.ref-chart-tab').forEach(function(b){var active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
+    render();
+  })});
+  var resizeTimer;
+  window.addEventListener('resize',function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(render,120)});
+  render();
+})();
+</script></body>
+<script src="../shared/admin/core.js"></script>
+<script>(function(){var factors={week:.35,month:1,quarter:2.4,half:4.6,year:8.2};var tabs=Array.from(document.querySelectorAll('.ref-time-tab'));tabs.forEach(function(tab){tab.addEventListener('click',function(){var range=tab.dataset.range,factor=factors[range];tabs.forEach(function(item){var active=item.dataset.range===range;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false')});document.querySelectorAll('[data-base-number]').forEach(function(el){var value=Math.round(Number(el.dataset.baseNumber)*factor);el.textContent=value.toLocaleString('en-US')});document.querySelectorAll('.ref-bar').forEach(function(bar){var value=Math.min(100,Math.round(Number(bar.dataset.value)*factor));var height=value*2.4;bar.setAttribute('height',height);bar.setAttribute('y',300-height);bar.style.animation='none';void bar.getBoundingClientRect();bar.style.animation='';});adminToast('已切换至'+tab.textContent+'数据（演示）')})});})();</script></html>

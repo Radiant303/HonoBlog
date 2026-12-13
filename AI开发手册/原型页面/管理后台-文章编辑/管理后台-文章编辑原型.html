@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>文章编辑 - 博客管理后台</title><meta name="description" content="博客内容管理后台原型"><link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp"><script src="../shared/admin/theme.js"></script><link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/admin/base.css">
+<link rel="stylesheet" href="../shared/admin/layout.css">
+<link rel="stylesheet" href="../shared/admin/forms.css"><link rel="stylesheet" href="../shared/admin/controls.css">
+<style>
+.admin-body .markdown-input{font-family:"JetBrains Mono","Fira Code",Consolas,monospace}
+</style><style>
+.category-select-menu{width:240px;max-width:calc(100vw - 2rem);max-height:min(360px,calc(100dvh - 16px));padding:4px;overflow:hidden}
+.category-select-menu.open{display:flex;flex-direction:column}
+.category-search{position:relative;flex:none;padding:4px 4px 6px}
+.category-search .iconfont{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;color:rgb(var(--color-text-secondary));pointer-events:none}
+.category-search .form-control{height:32px;padding:0 10px 0 30px;background:rgb(var(--color-bg-secondary));border-color:var(--color-border-default);font-size:14px}
+.category-search .form-control:focus{border-color:var(--color-ring);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--color-ring) 50%,transparent)}
+.category-select-menu .select-options{flex:1 1 auto;min-height:0;max-height:216px;display:flex;flex-direction:column;gap:1px;overflow-y:auto}
+.category-select-menu .select-option{flex:none}
+.category-add{display:flex;align-items:center;gap:6px;flex:none;width:100%;margin-top:4px;padding:7px 8px;border-top:1px solid var(--color-border-default);border-radius:0 0 var(--admin-radius-md) var(--admin-radius-md);color:rgb(var(--color-accent));font-size:13px;text-align:left}
+.category-add:hover{background:rgb(var(--color-bg-secondary))}
+.category-add svg{width:16px;height:16px;flex:none}
+.category-add span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.category-add[hidden]{display:none}
+.category-empty{padding:8px;color:rgb(var(--color-text-secondary));font-size:13px;text-align:center}
+</style></head>
+<body class="admin-body"><div class="admin-sidebar-overlay"></div><aside class="admin-sidebar" aria-label="后台导航"><nav class="admin-nav"><div class="admin-nav-label">内容管理</div><a class="" href="../管理后台-概览/管理后台-概览原型.html"><i class="iconfont icon-pantone"></i><span>管理概览</span></a><a class="active" href="../管理后台-文章管理/管理后台-文章管理原型.html"><i class="iconfont icon-file-list"></i><span>文章管理</span></a><a class="" href="../管理后台-评论管理/管理后台-评论管理原型.html"><i class="iconfont icon-contacts-book"></i><span>评论管理</span><span class="nav-count">3</span></a><div class="admin-nav-label admin-nav-label-spaced">内容设置</div><a class="" href="../管理后台-友链管理/管理后台-友链管理原型.html"><i class="iconfont icon-hearts"></i><span>友链管理</span></a><a class="" href="../管理后台-项目管理/管理后台-项目管理原型.html"><i class="iconfont icon-flask"></i><span>项目管理</span></a><a class="" href="../管理后台-关于管理/管理后台-关于管理原型.html"><i class="iconfont icon-ghost"></i><span>关于内容</span></a><a class="" href="../管理后台-站点设置/管理后台-站点设置原型.html"><i class="iconfont icon-t-box"></i><span>站点设置</span></a></nav><div class="admin-sidebar-bottom"><a class="back-blog" href="../首页/首页原型.html" target="_blank" rel="noopener noreferrer"><i class="iconfont icon-arrow-left-up"></i><span>返回博客</span><i class="iconfont icon-external-link"></i></a><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></div></aside><header class="admin-topbar"><div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起后台导航" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="admin-topbar-brand" href="../管理后台-概览/管理后台-概览原型.html"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="站长头像"><strong>Blog Admin</strong></a></div><div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能"><i class="iconfont icon-search"></i></button><a class="admin-avatar-link" href="../管理后台-站点设置/管理后台-站点设置原型.html" aria-label="管理员设置"><img class="admin-avatar" src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="管理员头像"></a></div></header><main class="admin-main"><div class="admin-page-head"><div><h1>编辑文章</h1></div><div class="admin-page-actions"><a class="btn" href="../管理后台-文章管理/管理后台-文章管理原型.html"><i class="iconfont icon-arrow-left"></i>返回列表</a><button class="btn" type="button" onclick="adminToast('草稿已保存（原型演示）')">保存草稿</button><button class="btn btn-primary" type="submit" form="article-editor-form"><i class="iconfont icon-check"></i>发布更新</button></div></div><form class="admin-content" id="article-editor-form" data-demo-submit="文章已更新（原型演示）"><div class="editor-layout"><aside class="editor-meta"><section class="admin-card"><div class="admin-card-head"><h2>发布设置</h2><span class="badge badge-success">已发布</span></div><div class="admin-card-body"><div class="form-group"><label class="form-label" for="post-slug">固定链接<span class="required">*</span></label><input class="form-control" id="post-slug" value="markdown" required></div><div class="form-group"><label class="form-label" for="post-category">分类</label><select class="form-select" id="post-category" style="width:100%" data-searchable data-creatable aria-label="分类"><option>例子</option><option>教程</option></select></div><div class="form-group"><label class="form-label" for="post-tags">标签</label><input class="form-control" id="post-tags" value="Markdown"></div><div class="form-group"><label class="form-label" for="post-date">发布日期</label><input class="form-control" id="post-date" type="datetime-local" value="2024-04-01T08:00"></div><div class="switch-field"><div><strong>置顶文章</strong></div><label class="switch"><input type="checkbox"><span class="switch-track"></span></label></div><div class="switch-field"><div><strong>允许评论</strong></div><label class="switch"><input type="checkbox" checked><span class="switch-track"></span></label></div><div class="switch-field"><div><strong>保存为草稿</strong></div><label class="switch"><input type="checkbox"><span class="switch-track"></span></label></div></div></section></aside><div class="editor-main"><section class="admin-card"><div class="admin-card-body"><div class="form-grid"><div class="form-group span-2"><label class="form-label" for="post-title">文章标题<span class="required">*</span></label><input class="form-control" id="post-title" value="Markdown 示例" required></div><div class="form-group span-2" style="margin-bottom:0"><label class="form-label" for="post-summary">文章摘要</label><textarea class="form-textarea" id="post-summary" style="min-height:80px">这是一篇 Markdown 文章的示例。展示了 Markdown 的语法和渲染效果。</textarea></div></div></div><div class="editor-split"><div class="editor-pane"><div class="editor-pane-head"><span>Markdown 源码</span><div class="editor-tools"><button type="button" data-insert="#article-markdown" data-value="## |" title="二级标题">H2</button><button type="button" data-insert="#article-markdown" data-value="**|**" title="粗体"><strong>B</strong></button><button type="button" data-insert="#article-markdown" data-value="*|*" title="斜体"><em>I</em></button><button type="button" data-insert="#article-markdown" data-value="`|`" title="行内代码">&lt;/&gt;</button><button type="button" data-insert="#article-markdown" data-value="[|](https://)" title="链接"><i class="iconfont icon-link"></i></button></div></div><textarea class="markdown-input" id="article-markdown" data-markdown-input="#article-preview" data-count-target="#article-word-count" spellcheck="false">下面是在 Astro 中编写 Markdown 内容时，可以使用的一些基本 Markdown 语法示例。
+
+## 标题
+
+你应该避免在 Markdown 正文中重复创建文章标题，因为文章标题会根据 frontmatter 中 title 自动生成。
+
+> 避免标题层级过深，一般到三级标题就够了。
+
+## 图片
+
+![图片描述](https://picsum.photos/seed/picsum/400/300)
+
+## 强调
+
+这是**重要内容**，这是*次要内容*。
+
+## 代码块
+
+```html
+<!doctype html>
+<html lang="zh-CN"></html>
+```
+
+## 列表
+
+- 支持无序列表
+- 支持有序列表
+- 支持嵌套列表
+
+## Spoiler
+
+正常情况下，该内容会隐藏 ||hide content||，鼠标悬浮时才会显示。</textarea><div class="editor-statusbar"><span id="article-word-count">0 字符</span></div></div><div class="editor-pane"><div class="editor-pane-head"><span>实时预览</span></div><div class="markdown-preview" id="article-preview"></div></div></div></div></section></div></div></form></main><div class="admin-modal-root" aria-hidden="true"><div class="admin-modal-overlay"></div><div class="admin-modal-content" role="dialog" aria-modal="true"></div></div><div class="admin-toasts" aria-live="polite"></div></body>
+<script src="../shared/admin/core.js"></script>
+<script src="../shared/admin/forms.js"></script>
+<script>initAdminForm()</script>
+<script src="../shared/admin/markdown.js"></script>
+</html>

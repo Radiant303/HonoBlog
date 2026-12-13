@@ -1,0 +1,236 @@
+.admin-page-head {
+  min-height: 60px;
+  box-sizing: border-box;
+}
+@media (max-width: 639px) {
+  .admin-page-head {
+    min-height: 50px;
+  }
+}
+.admin-body {
+  --font-ui-sans: sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+  --admin-shell: color-mix(
+    in oklch,
+    rgb(var(--color-text-primary)) 0.5%,
+    rgb(var(--color-bg-primary))
+  );
+  font-family: var(--font-ui-sans);
+  font-size: 14px;
+}
+.admin-body button,
+.admin-body input,
+.admin-body select,
+.admin-body textarea {
+  font-family: inherit;
+}
+[data-theme='dark'] .admin-body {
+  --admin-shell: rgb(28 28 28);
+}
+.admin-body .admin-main,
+.admin-body .admin-page-head {
+  background: rgb(var(--color-bg-root));
+}
+.admin-body .admin-card {
+  background: rgb(var(--color-bg-primary));
+}
+.table-page .admin-content > section.admin-card {
+  background: transparent;
+}
+.admin-body .admin-modal-content,
+.admin-body .popover-menu,
+.admin-body .admin-toast,
+.admin-body .cell-tooltip {
+  background: rgb(var(--color-bg-popover));
+}
+.admin-body .bulk-bar {
+  background: rgb(var(--color-bg-popover) / 0.94);
+}
+.admin-body .admin-topbar,
+.admin-body .admin-sidebar {
+  background: var(--admin-shell);
+  color: rgb(var(--color-sidebar-text));
+}
+.table-page .admin-main > .table-footer {
+  background: rgb(var(--color-bg-root));
+}
+.table-page .admin-table tbody tr {
+  background: rgb(var(--color-bg-root));
+}
+.table-page .admin-table tbody tr:hover {
+  background: color-mix(in oklch, rgb(var(--color-muted)) 50%, rgb(var(--color-bg-root)));
+}
+.table-page .admin-table tbody tr.selected,
+.table-page .admin-table tbody tr.selected:hover {
+  background: rgb(var(--color-muted));
+}
+.table-page .admin-table th {
+  background: color-mix(in oklch, rgb(var(--color-text-primary)) 1.5%, rgb(var(--color-bg-root)));
+  color: rgb(var(--color-text-primary));
+  font-weight: 500;
+}
+[data-theme='dark'] .table-page .admin-table th {
+  background: color-mix(in oklch, rgb(var(--color-text-primary)) 6%, rgb(var(--color-bg-root)));
+}
+.admin-nav a {
+  color: rgb(var(--color-sidebar-text));
+}
+.admin-nav a:hover {
+  background: rgb(var(--color-muted));
+  color: rgb(var(--color-sidebar-text));
+}
+.admin-nav a.active {
+  background: color-mix(in oklch, rgb(var(--color-accent)) 12%, rgb(var(--color-bg-root)));
+  color: rgb(var(--color-nav-active));
+}
+[data-theme='dark'] .admin-nav a.active {
+  background: color-mix(in oklch, rgb(var(--color-accent)) 20%, rgb(var(--color-bg-root)));
+}
+.admin-nav-label {
+  color: rgb(var(--color-sidebar-text) / 0.7);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.nav-count {
+  background: transparent;
+  color: rgb(var(--color-sidebar-text));
+  font-size: 12px;
+  font-weight: 500;
+}
+.admin-nav a.active .nav-count {
+  color: rgb(var(--color-nav-active));
+}
+.admin-page-head h1 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.admin-modal-head h2,
+.content-form .admin-modal-head h2 {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+.admin-modal-body {
+  font-size: 14px;
+}
+.btn {
+  font-size: 14px;
+  font-weight: 500;
+}
+.admin-page-actions .btn,
+.admin-page-actions .btn-primary {
+  font-size: 12.8px;
+  font-weight: 500;
+}
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.form-control,
+.form-select,
+.form-textarea {
+  border-color: var(--color-control-border);
+  background: rgb(var(--color-bg-primary));
+  font-size: 14px;
+}
+.admin-select-trigger {
+  border-color: var(--color-control-border);
+}
+.admin-select-trigger.filter-faceted {
+  border-color: var(--color-border-default);
+}
+.form-control::placeholder,
+.form-textarea::placeholder {
+  color: rgb(var(--color-text-secondary));
+}
+.form-control:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: var(--color-ring);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--color-ring) 50%, transparent);
+}
+.admin-select-trigger:focus-visible {
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 50%, transparent);
+}
+.btn:hover {
+  border-color: var(--color-border-default);
+  background: rgb(var(--color-muted));
+  color: rgb(var(--color-text-primary));
+}
+.btn-primary,
+[data-theme='dark'] .btn-primary {
+  border-color: rgb(var(--color-accent));
+  background: rgb(var(--color-accent));
+  color: #fff;
+}
+.btn-primary:hover,
+[data-theme='dark'] .btn-primary:hover {
+  background: color-mix(in oklch, rgb(var(--color-accent)) 80%, rgb(var(--color-bg-primary)));
+  color: #fff;
+}
+[data-theme='dark'] .btn:not(.btn-primary):not(.btn-danger) {
+  background: rgb(255 255 255/0.051);
+}
+[data-theme='dark'] .btn:not(.btn-primary):not(.btn-danger):hover {
+  background: rgb(255 255 255/0.085);
+}
+[data-theme='dark'] .bulk-count {
+  color: #fff;
+}
+.badge-success,
+.stat-foot strong,
+.admin-toast .icon-check {
+  color: rgb(var(--color-success));
+}
+.badge-warning {
+  color: rgb(var(--color-warning));
+}
+.badge-danger,
+.btn-danger {
+  color: rgb(var(--color-danger));
+}
+.btn-danger:hover {
+  border-color: rgb(var(--color-danger));
+  background: rgb(var(--color-danger) / 0.1);
+  color: rgb(var(--color-danger));
+}
+[data-theme='dark'] .btn-danger:hover {
+  background: rgb(var(--color-danger) / 0.2);
+}
+.content-card-title {
+  font-size: 16px;
+}
+.admin-toast {
+  font-size: 14px;
+}
+.login-form-box h2 {
+  font-size: 24px;
+  font-weight: 600;
+}
+.ref-main-number,
+.ref-traffic-value,
+.stat-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ref-time-tab,
+.ref-chart-tab {
+  color: rgb(var(--color-text-primary) / 0.6);
+}
+@media (max-width: 767px) {
+  .admin-body input,
+  .admin-body select,
+  .admin-body textarea {
+    font-size: 16px !important;
+  }
+}
+@media (max-width: 639px) {
+  .admin-page-head h1 {
+    font-size: 16px;
+  }
+}

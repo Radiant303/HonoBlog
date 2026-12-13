@@ -1,0 +1,300 @@
+.comments[data-comment-path] {
+  --comment-ink: #444;
+  --comment-muted: #999;
+  --comment-rule: #ddd;
+  --comment-soft: #f8f8f8;
+  --comment-highlight: #27ae60;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--comment-ink);
+  scroll-margin-top: 88px;
+  text-align: start;
+}
+[data-theme='dark'] .comments[data-comment-path] {
+  --comment-ink: #eee;
+  --comment-muted: #aaa;
+  --comment-rule: #555;
+  --comment-soft: #27272a;
+  --comment-highlight: #46cf87;
+}
+.comments [hidden] {
+  display: none !important;
+}
+.comments button,
+.comments a {
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.comments button:hover,
+.comments a:hover,
+.comments [aria-pressed='true'] {
+  color: var(--comment-highlight);
+}
+.comments button:focus-visible,
+.comments a:focus-visible {
+  outline: 2px solid var(--comment-highlight);
+  outline-offset: 2px;
+}
+.comments button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.comment-compose {
+  display: flow-root;
+  margin: 0 0 0.75em;
+}
+.comment-panel {
+  margin: 0.5em;
+  border: 1px solid var(--comment-rule);
+  border-radius: 0.75em;
+  background: rgb(var(--color-bg-primary));
+}
+.comment-panel textarea {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 1em);
+  min-height: 8.75em;
+  padding: 2px;
+  margin: 0.75em 0.5em;
+  border: 0;
+  border-radius: 0.5em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875em;
+  resize: vertical;
+  outline: none;
+  transition: background-color 0.25s;
+}
+.comment-panel textarea:focus {
+  background: var(--comment-soft);
+}
+.comment-panel textarea::placeholder {
+  color: var(--comment-muted);
+}
+.comment-toolbar,
+.comment-replying,
+.comment-heading,
+.comment-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.comment-toolbar {
+  gap: 4px;
+  margin: 1.9375em 0.75em 0.5em;
+}
+.comment-tool,
+.comment-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+.comment-tool svg,
+.comment-action svg {
+  width: 24px;
+  height: 24px;
+}
+.comment-toolbar a {
+  color: var(--comment-muted);
+}
+.comment-word-count {
+  margin-left: auto;
+  color: var(--comment-muted);
+  font-size: 0.75em;
+}
+.comment-button {
+  box-sizing: content-box;
+  min-width: 2.5em;
+  padding: 0.5em 1em;
+  border: 1px solid var(--comment-rule);
+  border-radius: 0.5em;
+  font-size: 0.75em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.comment-button:hover {
+  border-color: var(--comment-highlight);
+}
+.comment-toolbar .comment-button {
+  margin-left: 0.45em;
+}
+.comments .comment-submit {
+  background: var(--comment-highlight);
+  color: #fff;
+  border-color: var(--comment-highlight);
+}
+.comments .comment-submit:hover {
+  color: #fff;
+  background: #219653;
+}
+.comment-replying {
+  justify-content: space-between;
+  padding: 0.5em 1em;
+  border-bottom: 1px dashed var(--comment-rule);
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+.comment-preview {
+  margin: 0 0.5em;
+  border-top: 1px dashed var(--comment-rule);
+  padding: 0.5em 0.25em 0;
+}
+.comment-preview > strong {
+  font-size: 0.9375em;
+}
+.comment-notice:not(:empty) {
+  margin: 8px;
+  color: rgb(var(--color-text-secondary));
+  font-size: 0.8125em;
+}
+.comment-heading {
+  gap: 0.75em;
+  padding: 0.375em;
+}
+.comment-heading h2 {
+  flex: 1;
+  font-size: 1.25em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.comment-heading button {
+  font-size: 0.75em;
+  color: var(--comment-muted);
+}
+.comment-heading button[aria-pressed='true'] {
+  color: var(--comment-highlight);
+}
+.comment-operation {
+  text-align: center;
+}
+.comment-operation button {
+  margin: 1em 0;
+}
+.comment-row {
+  display: flex;
+  padding: 0.5em;
+  gap: 0.75em;
+}
+.comment-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgb(var(--color-accent) / 0.12);
+  color: rgb(var(--color-text-primary));
+  font-weight: 700;
+}
+.comment-card {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 0.5em;
+}
+.comment-row:not(:last-child) > .comment-card {
+  border-bottom: 1px dashed var(--comment-rule);
+}
+.comment-byline {
+  gap: 0 0.5em;
+  overflow-wrap: anywhere;
+}
+.comment-byline strong {
+  font-size: 0.875em;
+}
+.comment-byline time {
+  color: var(--comment-muted);
+  font-size: 0.75em;
+}
+.comment-actions {
+  display: flex;
+  gap: 0.5em;
+  margin-left: auto;
+}
+.comment-action {
+  font-size: 0.8125rem;
+}
+.comment-action[aria-pressed='true'] {
+  color: #ed405a;
+}
+.comment-action[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.comment-replies:not(:empty) {
+  border-left: 1px dashed var(--comment-rule);
+}
+.comment-replies .comment-row {
+  padding-right: 0;
+}
+.comment-replies .comment-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.comment-text {
+  font-size: 0.875rem;
+  line-height: 2;
+  overflow-wrap: anywhere;
+  padding: 0.625em 0 0.75em;
+}
+.comment-text a {
+  color: var(--comment-highlight);
+}
+.comment-text h3 {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.comment-text h4,
+.comment-text h5 {
+  font-weight: 700;
+}
+.comment-text ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.comment-text ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.comment-text code,
+.comment-text pre {
+  padding: 0.2em 0.4em;
+  background: var(--comment-soft);
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+.comment-text pre {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 10px;
+}
+.comment-text blockquote {
+  border-left: 6px solid var(--comment-rule);
+  padding-left: 1em;
+}
+@media (max-width: 720px) {
+  .comment-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .comment-row {
+    gap: 0.5em;
+  }
+  .comment-heading {
+    column-gap: 0.5em;
+  }
+  .comment-replies .comment-row {
+    padding-left: 0.375em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comments button,
+  .comments a,
+  .comment-panel textarea {
+    transition: none;
+  }
+}

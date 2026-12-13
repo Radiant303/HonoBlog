@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>评论管理 - 博客管理后台</title><meta name="description" content="博客内容管理后台原型"><link rel="icon" href="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp"><script src="../shared/admin/theme.js"></script><link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/admin/base.css">
+<link rel="stylesheet" href="../shared/admin/layout.css">
+<link rel="stylesheet" href="../shared/admin/tables.css">
+<style>
+.comment-ip{font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:639px){.comment-page .admin-table td:nth-child(4),.comment-page .admin-table td:nth-child(5),.comment-page .admin-table td:nth-child(8){grid-column:1/-1}.comment-page .admin-table td:nth-child(6),.comment-page .admin-table td:nth-child(7){grid-column:auto}.comment-page .comment-ip{display:flex;align-items:center;gap:8px;font-size:12px}.comment-page .comment-ip:before{content:attr(data-label);color:rgb(var(--color-text-secondary))}.comment-page .admin-table td:nth-child(8) .table-actions{justify-content:flex-end;border-top:1px solid var(--color-border-default);padding-top:8px}}
+@media(min-width:640px){
+.comment-page .comment-content{display:block;width:100%;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:1.6}
+.comment-page .comment-author{min-width:0}
+.comment-page .comment-author>div{min-width:0;overflow:hidden}
+.comment-page .comment-author strong,.comment-page .comment-author span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.comment-page .comment-author strong{font-weight:500}
+.comment-page .admin-table td.cell-truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+</style><style>
+.comment-page .table-actions{align-items:center;gap:4px;flex-wrap:wrap}.comment-action-button{width:28px;height:28px;min-height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--admin-radius-md);background:transparent;color:rgb(var(--color-text-primary));font-family:inherit;transition:background .15s,color .15s,border-color .15s,box-shadow .15s,transform .15s}.comment-action-button svg{width:16px;height:16px;flex:none;pointer-events:none}.comment-action-button:focus-visible{outline:none;border-color:var(--color-ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-ring) 50%,transparent)}.comment-action-button:not([aria-haspopup]):active{transform:translateY(1px)}.comment-action-button.action-view:hover{background:rgb(var(--color-muted))}.comment-action-button.action-toggle{color:rgb(var(--color-success))}.comment-action-button.action-toggle[data-comment-status=spam]{color:rgb(var(--color-warning))}.comment-action-button.action-toggle:hover{background:rgb(var(--color-muted))}.comment-action-button.action-more{width:32px;height:32px}.comment-action-button.action-more:hover,.comment-action-button.action-more[aria-expanded=true]{background:rgb(var(--color-muted));color:rgb(var(--color-text-primary))}
+.table-actions .row-actions-menu{width:192px;min-width:192px;padding:4px;--menu-accent:color-mix(in oklch,oklch(0.692 0.141 243.716) 12%,rgb(var(--color-bg-primary)));--menu-destructive:oklch(0.577 0.245 27.325)}[data-theme=dark] .row-actions-menu{--menu-accent:color-mix(in oklch,oklch(0.54 0.142 248.516) 20%,rgb(var(--color-bg-primary)));--menu-destructive:oklch(0.704 0.191 22.216)}.row-actions-menu [role=menuitem]{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:28px;padding:4px 6px;gap:6px;border-radius:var(--admin-radius-md);color:rgb(var(--color-text-primary));font-size:14px;font-weight:400;line-height:20px;text-align:left;white-space:nowrap;cursor:default;outline:none}.row-actions-menu [role=menuitem]:hover,.row-actions-menu [role=menuitem]:focus-visible{background:var(--menu-accent);color:rgb(var(--color-text-primary))}.row-menu-shortcut{display:flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:auto;flex:none;color:rgb(var(--color-text-secondary))}.row-menu-shortcut svg{width:16px;height:16px}.row-actions-menu .menu-destructive,.row-actions-menu .menu-destructive .row-menu-shortcut{color:var(--menu-destructive)}.row-actions-menu .menu-destructive:hover,.row-actions-menu .menu-destructive:focus-visible{background:color-mix(in oklch,var(--menu-destructive) 10%,transparent);color:var(--menu-destructive)}[data-theme=dark] .row-actions-menu .menu-destructive:hover,[data-theme=dark] .row-actions-menu .menu-destructive:focus-visible{background:color-mix(in oklch,var(--menu-destructive) 20%,transparent)}.row-menu-separator{height:1px;margin:4px -4px;background:var(--color-border-default)}
+</style>
+<link rel="stylesheet" href="../shared/admin/controls.css">
+<link rel="stylesheet" href="../shared/admin/filters.css"></head>
+<body class="admin-body table-page comment-page"><div class="admin-sidebar-overlay"></div><aside class="admin-sidebar" aria-label="后台导航"><nav class="admin-nav"><div class="admin-nav-label">内容管理</div><a class="" href="../管理后台-概览/管理后台-概览原型.html"><i class="iconfont icon-pantone"></i><span>管理概览</span></a><a class="" href="../管理后台-文章管理/管理后台-文章管理原型.html"><i class="iconfont icon-file-list"></i><span>文章管理</span></a><a class="active" href="../管理后台-评论管理/管理后台-评论管理原型.html"><i class="iconfont icon-contacts-book"></i><span>评论管理</span><span class="nav-count">3</span></a><div class="admin-nav-label admin-nav-label-spaced">内容设置</div><a class="" href="../管理后台-友链管理/管理后台-友链管理原型.html"><i class="iconfont icon-hearts"></i><span>友链管理</span></a><a class="" href="../管理后台-项目管理/管理后台-项目管理原型.html"><i class="iconfont icon-flask"></i><span>项目管理</span></a><a class="" href="../管理后台-关于管理/管理后台-关于管理原型.html"><i class="iconfont icon-ghost"></i><span>关于内容</span></a><a class="" href="../管理后台-站点设置/管理后台-站点设置原型.html"><i class="iconfont icon-t-box"></i><span>站点设置</span></a></nav><div class="admin-sidebar-bottom"><a class="back-blog" href="../首页/首页原型.html" target="_blank" rel="noopener noreferrer"><i class="iconfont icon-arrow-left-up"></i><span>返回博客</span><i class="iconfont icon-external-link"></i></a><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="主题"><div class="theme-thumb"></div><div class="theme-buttons"><button type="button" data-theme-value="light" aria-label="Switch to light theme"><i class="iconfont icon-sun"></i></button><button type="button" data-theme-value="system" aria-label="Switch to system theme"><i class="iconfont icon-computer"></i></button><button type="button" data-theme-value="dark" aria-label="Switch to dark theme"><i class="iconfont icon-moon"></i></button></div></div></div></div></aside><header class="admin-topbar"><div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起后台导航" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="admin-topbar-brand" href="../管理后台-概览/管理后台-概览原型.html"><img src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="站长头像"><strong>Blog Admin</strong></a></div><div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能"><i class="iconfont icon-search"></i></button><a class="admin-avatar-link" href="../管理后台-站点设置/管理后台-站点设置原型.html" aria-label="管理员设置"><img class="admin-avatar" src="https://s2.loli.net/2024/04/30/ozsnuS5Ihf3xMBG.webp" alt="管理员头像"></a></div></header><main class="admin-main" data-table-scope><div class="admin-page-head"><div><h1>评论管理</h1></div></div><div class="admin-content"><section class="admin-card"><div class="toolbar filter-toolbar" role="search" aria-label="评论筛选"><div class="filter-main-grid"><div class="time-range-filter filter-span-2"><button class="time-range-trigger is-empty" type="button" data-time-range-trigger aria-haspopup="dialog" aria-controls="time-range-menu" aria-expanded="false" aria-label="时间范围"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg><span class="time-range-label time-range-label-desktop" data-time-range-label="desktop">时间范围</span><span class="time-range-label time-range-label-mobile" data-time-range-label="mobile">时间范围</span></button><div class="popover-menu time-range-menu" id="time-range-menu" role="dialog" aria-label="时间筛选"><div class="time-range-fields"><label class="time-range-field"><span>起始时间</span><input class="form-control" type="datetime-local" step="1" data-time-start aria-label="起始时间"></label><span class="time-range-separator">~</span><label class="time-range-field"><span>结束时间</span><input class="form-control" type="datetime-local" step="1" data-time-end aria-label="结束时间"></label></div><div class="time-range-presets"><button class="btn time-preset" type="button" data-time-preset="today">今天</button><button class="btn time-preset" type="button" data-time-preset="7d">7 天</button><button class="btn time-preset" type="button" data-time-preset="week">本周</button><button class="btn time-preset" type="button" data-time-preset="30d">30 天</button><button class="btn time-preset" type="button" data-time-preset="month">本月</button></div><p class="time-range-error" data-time-error aria-live="polite"></p><div class="time-range-footer"><button class="btn btn-primary time-range-apply" type="button" data-time-apply>确认</button></div></div></div><div class="search-box grow"><input class="form-control" data-table-search data-search-key="author" placeholder="搜索评论者…" aria-label="搜索评论者" autocomplete="off"></div><div class="search-box grow"><input class="form-control" data-table-search data-search-key="content" placeholder="搜索评论内容…" aria-label="搜索评论内容" autocomplete="off"></div><div class="search-box grow"><input class="form-control" data-table-search data-search-key="article" placeholder="搜索文章…" aria-label="搜索文章" autocomplete="off"></div><select class="form-select" data-status-filter aria-label="评论状态"><option value="all">全部</option><option value="pending">待审核</option><option value="approved">已通过</option><option value="spam">已屏蔽</option></select></div><div class="filter-footer"><button class="btn" type="button" data-reset-filters>重置</button><button class="btn btn-primary" type="button" data-apply-filters>搜索</button><div class="view-options"><button class="btn" type="button" data-view-options aria-expanded="false">查看</button><div class="popover-menu" role="group" aria-label="显示列"><div class="popover-menu-label">显示列</div><label><input type="checkbox" checked data-column-toggle="1">评论者</label><label><input type="checkbox" checked data-column-toggle="2">评论内容</label><label><input type="checkbox" checked data-column-toggle="3">IP 地址</label><label><input type="checkbox" checked data-column-toggle="4">所属文章</label><label><input type="checkbox" checked data-column-toggle="5">状态</label><label><input type="checkbox" checked data-column-toggle="6">提交时间</label></div></div></div></div><div class="bulk-bar" role="toolbar" aria-label="批量操作" aria-hidden="true"><button class="bulk-clear" type="button" data-bulk-clear aria-label="取消选择"><i class="iconfont icon-close"></i></button><span class="bulk-separator" aria-hidden="true"></span><span class="bulk-summary"><strong class="bulk-count" data-selected-count>0</strong><span>条评论已选择</span></span><span class="bulk-separator" aria-hidden="true"></span><button class="bulk-action danger" type="button" data-bulk-delete aria-label="删除所选评论"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div><div class="table-wrap"><table class="admin-table" style="min-width:1086px"><colgroup><col style="width:44px"><col style="width:190px"><col><col style="width:160px"><col style="width:160px"><col style="width:86px"><col style="width:148px"><col style="width:144px"></colgroup><thead><tr><th class="check-cell"><input type="checkbox" data-select-all aria-label="选择全部评论"></th><th>评论者</th><th>评论内容</th><th>IP 地址</th><th>所属文章</th><th>状态</th><th>提交时间</th><th style="text-align:right">操作</th></tr></thead><tbody><tr data-status="pending" data-search="林小夏 教程很清晰，按照步骤已经成功部署了自己的博客，感谢分享！ 博客使用指南"><td class="check-cell"><input type="checkbox" aria-label="选择 林小夏 的评论"></td><td><div class="comment-author"><div class="comment-avatar">林</div><div><strong>林小夏</strong><span>xia@example.com</span></div></div></td><td><button class="comment-content" style="text-align:left" data-comment-detail data-author="林小夏" data-email="xia@example.com" data-article="博客使用指南" data-comment="教程很清晰，按照步骤已经成功部署了自己的博客，感谢分享！" data-time="2026-12-10 20:16">教程很清晰，按照步骤已经成功部署了自己的博客，感谢分享！</button></td><td class="text-secondary comment-ip cell-truncate" data-label="IP 地址">192.0.2.10</td><td class="text-secondary cell-truncate">博客使用指南</td><td><span class="badge badge-warning">待审核</span></td><td class="text-secondary">2026-12-10 20:16</td><td><div class="table-actions"><button class="icon-button" data-comment-status="approved" aria-label="通过评论"><i class="iconfont icon-check"></i></button><button class="icon-button" data-comment-status="spam" aria-label="屏蔽评论"><i class="iconfont icon-alert"></i></button><button class="icon-button danger" data-delete="林小夏 的评论" aria-label="删除评论"><i class="iconfont icon-close"></i></button></div></td></tr><tr data-status="pending" data-search="Astro 读者 公式和代码高亮都很实用，希望可以再补充一篇图床配置。 Markdown 示例"><td class="check-cell"><input type="checkbox" aria-label="选择 Astro 读者 的评论"></td><td><div class="comment-author"><div class="comment-avatar">A</div><div><strong>Astro 读者</strong><span>reader@example.com</span></div></div></td><td><button class="comment-content" style="text-align:left" data-comment-detail data-author="Astro 读者" data-email="reader@example.com" data-article="Markdown 示例" data-comment="公式和代码高亮都很实用，希望可以再补充一篇图床配置。" data-time="2026-12-10 18:42">公式和代码高亮都很实用，希望可以再补充一篇图床配置。</button></td><td class="text-secondary comment-ip cell-truncate" data-label="IP 地址">192.0.2.11</td><td class="text-secondary cell-truncate">Markdown 示例</td><td><span class="badge badge-warning">待审核</span></td><td class="text-secondary">2026-12-10 18:42</td><td><div class="table-actions"><button class="icon-button" data-comment-status="approved" aria-label="通过评论"><i class="iconfont icon-check"></i></button><button class="icon-button" data-comment-status="spam" aria-label="屏蔽评论"><i class="iconfont icon-alert"></i></button><button class="icon-button danger" data-delete="Astro 读者 的评论" aria-label="删除评论"><i class="iconfont icon-close"></i></button></div></td></tr><tr data-status="pending" data-search="Keigo font-class 在主题项目里确实比较方便，图标集中管理也更直观。 如何在博客中使用图标？"><td class="check-cell"><input type="checkbox" aria-label="选择 Keigo 的评论"></td><td><div class="comment-author"><div class="comment-avatar">K</div><div><strong>Keigo</strong><span>keigo@example.com</span></div></div></td><td><button class="comment-content" style="text-align:left" data-comment-detail data-author="Keigo" data-email="keigo@example.com" data-article="如何在博客中使用图标？" data-comment="font-class 在主题项目里确实比较方便，图标集中管理也更直观。" data-time="2026-12-09 22:08">font-class 在主题项目里确实比较方便，图标集中管理也更直观。</button></td><td class="text-secondary comment-ip cell-truncate" data-label="IP 地址">192.0.2.12</td><td class="text-secondary cell-truncate">如何在博客中使用图标？</td><td><span class="badge badge-warning">待审核</span></td><td class="text-secondary">2026-12-09 22:08</td><td><div class="table-actions"><button class="icon-button" data-comment-status="approved" aria-label="通过评论"><i class="iconfont icon-check"></i></button><button class="icon-button" data-comment-status="spam" aria-label="屏蔽评论"><i class="iconfont icon-alert"></i></button><button class="icon-button danger" data-delete="Keigo 的评论" aria-label="删除评论"><i class="iconfont icon-close"></i></button></div></td></tr><tr data-comment-id="guide-4" data-status="approved" data-search="柃夏chapu 欢迎体验这款博客主题，有问题也可以在 GitHub 提 Issue。 博客使用指南"><td class="check-cell"><input type="checkbox" aria-label="选择 柃夏chapu 的评论"></td><td><div class="comment-author"><div class="comment-avatar">柃</div><div><strong>柃夏chapu</strong><span>chapu@example.com</span></div></div></td><td><button class="comment-content" style="text-align:left" data-comment-detail data-author="柃夏chapu" data-email="chapu@example.com" data-article="博客使用指南" data-comment="欢迎体验这款博客主题，有问题也可以在 GitHub 提 Issue。" data-time="2026-12-08 12:30">欢迎体验这款博客主题，有问题也可以在 GitHub 提 Issue。</button></td><td class="text-secondary comment-ip cell-truncate" data-label="IP 地址">192.0.2.13</td><td class="text-secondary cell-truncate">博客使用指南</td><td><span class="badge badge-success">已通过</span></td><td class="text-secondary">2026-12-08 12:30</td><td><div class="table-actions"><button class="icon-button" data-comment-status="spam" aria-label="屏蔽评论"><i class="iconfont icon-alert"></i></button><button class="icon-button danger" data-delete="柃夏chapu 的评论" aria-label="删除评论"><i class="iconfont icon-close"></i></button></div></td></tr><tr data-status="spam" data-search="Unknown 这是一条用于展示已屏蔽处理状态的演示内容。 Markdown 示例"><td class="check-cell"><input type="checkbox" aria-label="选择 Unknown 的评论"></td><td><div class="comment-author"><div class="comment-avatar">U</div><div><strong>Unknown</strong><span>spam@example.com</span></div></div></td><td><button class="comment-content" style="text-align:left" data-comment-detail data-author="Unknown" data-email="spam@example.com" data-article="Markdown 示例" data-comment="这是一条用于展示已屏蔽处理状态的演示内容。" data-time="2026-12-07 09:20">这是一条用于展示已屏蔽处理状态的演示内容。</button></td><td class="text-secondary comment-ip cell-truncate" data-label="IP 地址">192.0.2.14</td><td class="text-secondary cell-truncate">Markdown 示例</td><td><span class="badge badge-danger">已屏蔽</span></td><td class="text-secondary">2026-12-07 09:20</td><td><div class="table-actions"><button class="icon-button" data-comment-status="approved" aria-label="通过评论"><i class="iconfont icon-check"></i></button><button class="icon-button danger" data-delete="Unknown 的评论" aria-label="删除评论"><i class="iconfont icon-close"></i></button></div></td></tr><tr class="empty-row" style="display:none"><td colspan="8"><div class="table-empty"><span class="table-empty-icon"><i class="iconfont icon-contacts-book"></i></span><strong>暂无内容</strong><span>没有找到符合筛选条件的记录，试试调整筛选条件。</span></div></td></tr></tbody></table></div></section></div><div class="table-footer"><span class="page-total">总计：<strong data-visible-count>5</strong></span><div class="page-size"><span class="page-size-label">每页行数</span><select data-page-size aria-label="每页行数"><option>10</option><option>20</option><option>30</option><option>40</option><option>50</option><option>100</option></select></div><div class="pagination" aria-label="分页"><button class="page-button page-edge" type="button" aria-label="第一页" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button><button class="page-button" type="button" aria-label="上一页" disabled><i class="iconfont icon-left"></i></button><button class="page-button active" type="button" aria-current="page">1</button><button class="page-button" type="button" aria-label="下一页" disabled><i class="iconfont icon-right"></i></button><button class="page-button page-edge" type="button" aria-label="最后一页" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button></div></div></main><div class="admin-modal-root" aria-hidden="true"><div class="admin-modal-overlay"></div><div class="admin-modal-content" role="dialog" aria-modal="true"></div></div><div class="admin-toasts" aria-live="polite"></div></body>
+<script src="../shared/admin/core.js"></script>
+<script src="../shared/admin/tables.js"></script>
+<script src="../shared/comment-store.js"></script>
+<script>
+initAdminTable(function ({ closePopovers, writeClipboardText }) {
+  const { $, $$, toast, openModal, closeModal } = BlogAdmin
+  function commentActionIcon(name) {
+    var paths = {
+      view: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+      approved: '<path d="M20 6 9 17l-5-5"/>',
+      spam: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
+      delete: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+    }
+    return (
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      paths[name] +
+      '</svg>'
+    )
+  }
+  function syncCommentActions(row) {
+    var button = $('[data-comment-toggle]', row),
+      detail = $('[data-comment-detail]', row)
+    if (!button) return
+    var next = row.dataset.status === 'approved' ? 'spam' : 'approved',
+      label = next === 'approved' ? '通过评论' : '屏蔽评论'
+    button.dataset.commentStatus = next
+    button.dataset.tooltip = label
+    button.setAttribute('aria-label', label + '：' + detail.dataset.author)
+    button.innerHTML = commentActionIcon(next)
+  }
+  $$('.comment-page .table-actions').forEach(function (actions) {
+    var row = actions.closest('tr'),
+      detail = $('[data-comment-detail]', row),
+      author = detail ? detail.dataset.author : '评论',
+      article = detail.dataset.article,
+      deleteName = $('[data-delete]', actions).dataset.delete
+    var slug = {
+        '博客使用指南': 'guide',
+        '如何在博客中使用图标？': 'how-to-use-icons',
+        'Markdown 示例': 'markdown',
+      }[article],
+      href = '../文章详情/文章详情原型.html?post=' + slug
+    var html =
+      '<a class="comment-action-button action-view" href="' +
+      href +
+      '" target="_blank" rel="noopener noreferrer" aria-label="查看文章：' +
+      article +
+      '" data-tooltip="查看文章">' +
+      commentActionIcon('view') +
+      '</a>'
+    html +=
+      '<button class="comment-action-button action-toggle" type="button" data-comment-toggle data-tooltip=""></button>'
+    html +=
+      '<button class="comment-action-button action-more" type="button" data-row-menu aria-haspopup="menu" aria-expanded="false" aria-label="更多操作：' +
+      author +
+      '" data-tooltip="更多操作">' +
+      commentActionIcon('more') +
+      '</button>'
+    html +=
+      '<div class="popover-menu row-actions-menu" role="menu"><button type="button" role="menuitem" data-copy-comment><span>复制评论</span><span class="row-menu-shortcut" aria-hidden="true">' +
+      commentActionIcon('copy') +
+      '</span></button><div class="row-menu-separator" role="separator"></div><button class="menu-destructive" type="button" role="menuitem" data-delete="' +
+      deleteName +
+      '"><span>删除评论</span><span class="row-menu-shortcut" aria-hidden="true">' +
+      commentActionIcon('delete') +
+      '</span></button></div>'
+    actions.innerHTML = html
+    $('[data-copy-comment]', actions).addEventListener('click', function () {
+      copyComment(this)
+    })
+    syncCommentActions(row)
+  })
+  function copyComment(button) {
+    if (button.dataset.copying === 'true') return
+    var detail = $('[data-comment-detail]', button.closest('tr'))
+    button.dataset.copying = 'true'
+    closePopovers()
+    writeClipboardText(detail.dataset.comment)
+      .then(function (success) {
+        button.dataset.copying = 'false'
+        toast(
+          success ? '评论内容已复制到剪贴板' : '复制失败，请重试',
+          success ? undefined : 'error',
+        )
+      })
+      .catch(function () {
+        button.dataset.copying = 'false'
+        toast('复制失败，请重试', 'error')
+      })
+  }
+  $$('[data-comment-status]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var row = button.closest('tr'),
+        status = button.dataset.commentStatus,
+        badge = $('.badge', row)
+      row.dataset.status = status
+      badge.className =
+        'badge ' +
+        (status === 'approved'
+          ? 'badge-success'
+          : status === 'spam'
+            ? 'badge-danger'
+            : 'badge-warning')
+      badge.textContent = status === 'approved' ? '已通过' : status === 'spam' ? '已屏蔽' : '待审核'
+      syncCommentActions(row)
+      closePopovers()
+      toast(
+        status === 'approved' ? '评论已通过' : status === 'spam' ? '已屏蔽该评论' : '已转为待审核',
+      )
+      var scope = row.closest('[data-table-scope]')
+      if (scope.applyTableFilters) scope.applyTableFilters(false)
+    })
+  })
+  $$('[data-comment-detail]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var row = button.closest('tr')
+      var likes = row.dataset.commentId && BlogCommentStore.liked(row.dataset.commentId) ? 1 : 0
+      openModal(
+        '<div class="admin-modal-head"><h2>评论详情</h2><button class="icon-button" data-close><i class="iconfont icon-close"></i></button></div><div class="admin-modal-body"><div class="comment-author"><div class="comment-avatar">' +
+          button.dataset.author.charAt(0) +
+          '</div><div><strong>' +
+          button.dataset.author +
+          '</strong><span>' +
+          button.dataset.email +
+          '</span></div></div><div style="margin-top:18px;line-height:1.8">' +
+          '<p class="text-secondary">点赞数：' + likes + '</p>' +
+          button.dataset.comment +
+          '</div></div><div class="admin-modal-footer"><button class="btn" data-close>关闭</button></div>',
+      )
+      $$('[data-close]').forEach(function (b) {
+        b.addEventListener('click', closeModal)
+      })
+    })
+  })
+})
+</script>
+</html>

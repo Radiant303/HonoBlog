@@ -1,6 +1,13 @@
 个人博客产品与开发需求文档
 
-说明：
+HonoBlog 正式版适用范围（优先阅读）：
+
+1. 本文保留原静态主题的行为说明，供原型对照。HonoBlog 已选用 Bun + Hono + Vue + SQLite。下文“当前静态版本”“原站”“构建期”的数据源、Astro/React、Pagefind 和构建命令仅描述旧主题。“未来后台”及数据库化流程是本项目的交付目标。页面功能、路由、视觉和可访问性要求继续适用。
+2. 文章以 SQLite 的 posts.content_markdown 为唯一正文源。公开前台、普通文章搜索和 AI 文章工具共享公开可见条件。发布、更新、撤回或删除提交后，列表、检索、详情、引用、订阅和站点地图同步反映变化。静态样例仅可用于原型或显式导入。
+3. 前台 AI 对话通过 POST /api/chat 提问。Pi Agent Core 在服务端查文章列表、查标签、按标签筛选、按关键词搜正文、分段读原文。查目录可直接展示匹配结果；解答内容问题必须引用本轮读到的原文。缺证说明范围，技术故障单独提示。所有前台页面可打开对话；“阅读本页”仅在公开文章页解析当前文章，其他页面可检索站内文章。
+4. 具体工具、引用和接口契约见 ../AI文章问答规范.md，工程决策与实施顺序见 ../AI开发提示词.txt、../AI阶段提示词.txt。正式版与旧主题做法冲突时采用以上正式版约定。
+
+原型说明：
 
 本文档依据当前项目源码整理，是功能边界、数据边界和交互规则依据。若界面设计文档与本文档冲突，功能逻辑以本文档为准，视觉表现以对应页面的界面设计文档为准。
 
@@ -103,7 +110,7 @@
 
 11. 未来管理后台模块（新增原型）
 
-- 管理后台-登录：管理员邮箱、密码、记住会话和登录加载状态。建议正式路由 /admin/login。
+- 管理后台-登录：/admin/login 共用邮箱、密码和提交状态。空库首次校验成功即注册唯一管理员并登录，此后只允许该管理员登录。
 - 管理后台-概览：内容阅读、评论互动、访问、访客统计（柱状图/面积图）及时间维度切换；访客统计图的时间口径跟随右上角时间选择。内容区占满工作台宽度，不显示冗余数据卡标题；时间维度使用分段式选项卡。建议正式路由 /admin。
 - 管理后台-文章管理：搜索、组合筛选、列显示、选择、查看、编辑和更多操作菜单中的删除。建议正式路由 /admin/posts。
 - 管理后台-文章编辑：新建/编辑文章、发布设置、Markdown 源码与实时预览。建议正式路由 /admin/posts/new 与 /admin/posts/{id}/edit。
@@ -113,7 +120,7 @@
 - 管理后台-关于管理：关于页元信息与 Markdown 正文。建议正式路由 /admin/pages/about。
 - 管理后台-站点设置：站点、作者、Hero、外观、GitHub OAuth 评论登录、赞赏和 AI 模型。建议正式路由 /admin/settings。“AI 模型”是独立的二级选项卡，可通过 #settings-ai 直接定位，不另设一级导航或单独页面。
 
-除登录页外，所有正式后台路由和写 API 必须要求有效管理员会话。后台页面不得进入 RSS、站点地图、公开搜索或前台导航；登录页和后台应设置 noindex。
+除 /admin/login 与 POST /api/admin/login（含首次注册）外，所有后台页面和管理 API 必须要求有效管理员会话。后台页面不得进入 RSS、站点地图、公开搜索或前台导航；登录页和后台应设置 noindex。
 
 
 三、业务功能逻辑
@@ -156,9 +163,12 @@ projects 与 friends 使用独立卡片式页面骨架；about 使用带目录�
 
 7. 未来后台业务逻辑
 
-身份与会话：
-- 只允许既有管理员账号登录，不提供公开注册。
-- 后端验证邮箱和密码，密码使用 Argon2 或 bcrypt 哈希，数据库不得保存明文。
+身份与会话（HonoBlog 单管理员规则）：
+- 站点部署者在 backend/.env 预设 ADMIN_PASSWORD_MD5，值为密码原文按 UTF-8 编码后计算的 32 位小写十六进制 MD5 摘要。保留密码的大小写和首尾空格。该文件仅供后端读取，不提交到版本库；示例配置只列变量名。MD5 是快速摘要，泄漏后容易被离线猜解，面向公网部署建议改用带独立随机盐的 Argon2id。
+- 首次注册与登录共用 /admin/login 和 POST /api/admin/login。输入邮箱和部署者预设的密码。只有邮箱合法且密码通过后端校验，才允许创建首个后台账号。首次打开页面、失败尝试、GitHub 评论授权均不占用管理员名额。
+- 后端在 SQLite 写事务内重新检查管理员是否存在。若尚未初始化，写入规范化邮箱（去首尾空白并转小写）、role=admin 和会话，提交成功后下发 Cookie 并进入 /admin。并发请求由数据库唯一约束保证只有一个管理员；竞争失败的其他邮箱按登录失败处理。事务失败整体回滚。
+- 管理员建立后关闭注册，仅绑定邮箱和当前环境密码同时匹配才能登录。其他邮箱即使密码正确也不得注册、登录或替换管理员。重启、退出和修改密码均保留邮箱绑定，禁止提供公开的重置管理员入口。
+- 密码通过 HTTPS 提交，后端计算摘要并以恒定时间比较。客户端不提交摘要代替密码。ADMIN_PASSWORD_MD5 缺失、格式错误或对应空密码时，禁用后台注册和登录并返回服务未配置，公开博客仍可访问。密码轮换由部署者更新 backend/.env、撤销已有后台会话并重新加载服务端配置。明文及摘要均不得写入 SQLite、日志、前端构建产物、AI 上下文或 API 响应。
 - 会话使用 HttpOnly、Secure、合理 SameSite 的 Cookie；不把管理员 Token 或密码写入 localStorage。
 - 登录需要限流和通用失败信息，不能泄露某邮箱是否注册。
 - 退出登录、密码修改或长期失效后，服务端必须使旧会话失效。
@@ -596,13 +606,13 @@ AI 模型服务：
 
 1. 正文与集合数据
 
-文章、关于、项目和友链正文/元信息以仓库内容文件为源：
-- posts：Markdown 内容集合。
-- spec：独立 Markdown 页面集合。
-- projects：YAML 数据集合。
-- friends：YAML/YML 数据集合。
+HonoBlog 使用 SQLite 保存文章、关于、项目与友链，表结构见本章第 8 节，文章字段与可见性以 ../AI文章问答规范.md 第 2 节为准。下列文件仅描述旧版内容到正式版的一次性导入映射：
+- posts：Markdown 内容集合 → posts。
+- spec：独立 Markdown 页面集合 → pages。
+- projects：YAML 数据集合 → projects。
+- friends：YAML/YML 数据集合 → friends。
 
-不使用 SQLite、服务端数据库或浏览器数据库保存博客正文。
+导入后仅由后台通过服务层写库；浏览器本地数据、原型文件和搜索索引均不能覆盖已发布正文。
 
 2. 文章 frontmatter 字段
 
@@ -653,7 +663,7 @@ config.json 不负责保存文章正文；Markdown/YAML 不负责保存主题选
 - 若最终选择 Git-backed CMS 而非数据库，应另行统一改写本节约定的数据源，不得混用两套主数据。
 
 建议数据模型：
-- users：id、email（唯一）、password_hash、display_name、created_at、updated_at。
+- users：id、email（规范化后唯一）、role（仅允许 admin，唯一约束保证全站最多一名管理员）、display_name、created_at、updated_at。该表只存后台身份，密码摘要仅由 backend/.env 的 ADMIN_PASSWORD_MD5 提供。GitHub 评论者不写入 users。
 - sessions：id、user_id、token_hash、expires_at、created_at；只保存会话令牌哈希。
 - posts：id、title、slug（唯一）、summary、cover、content_markdown、status/draft、date、lastMod、sticky、comments、created_at、updated_at、deleted_at。
 - categories、tags 及 posts_categories、posts_tags：维护名称、slug 和多对多关系；统计由公开关联计算。
@@ -670,7 +680,7 @@ config.json 不负责保存文章正文；Markdown/YAML 不负责保存主题选
 - 公开文章查询必须同时满足已发布、未删除、非草稿；后台登录后才能查看全部状态和软删除记录。
 - 公开评论只返回 approved，且不暴露评论者邮箱、IP、审核人和内部字段。
 - 公开友链/项目只返回 visible=true 且未删除的记录。
-- 后台 API 不返回 password_hash、session token_hash 或其他密钥。
+- 后台 API 不返回 ADMIN_PASSWORD_MD5、session token_hash 或其他密钥。
 - 统计接口可由数据库聚合，不能读取浏览器 localStorage 作为业务统计。
 
 本地与原型数据：

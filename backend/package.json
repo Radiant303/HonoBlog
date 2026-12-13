@@ -1,0 +1,24 @@
+{
+  "name": "honoblog-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "start:prod": "bun dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "build": "bun build src/index.ts --target=bun --outdir=dist",
+    "db:migrate": "bun src/database/cli.ts migrate",
+    "db:check": "bun src/database/cli.ts check"
+  },
+  "dependencies": {
+    "@hono/bun": "^1.0.1",
+    "hono": "^5.0.2"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.5",
+    "typescript": "5.9.3"
+  }
+}

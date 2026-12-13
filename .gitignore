@@ -1,0 +1,21 @@
+# Dependencies and local tools
+node_modules/
+.tools/
+.cache/
+
+# Builds and test output
+dist/
+coverage/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+*.local
+
+# SQLite data (keep only the directory placeholder)
+backend/data/*
+!backend/data/.gitkeep
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

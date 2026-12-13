@@ -10,9 +10,11 @@ import {
 } from "./common/common";
 import { createApiRoutes } from "./routes";
 import type { HealthService } from "./services";
+import type { PostQueryService } from "./services/posts/query";
 
 export interface CreateAppOptions {
   healthService: HealthService;
+  postQueryService?: PostQueryService;
   frontendDist?: string;
 }
 
@@ -40,7 +42,7 @@ export function createApp(options: CreateAppOptions): Hono {
   const app = new Hono();
 
   app.use("*", requestId());
-  app.route("/api", createApiRoutes(options.healthService));
+  app.route("/api", createApiRoutes(options.healthService, options.postQueryService));
   app.all("/api/*", notFound);
 
   app.onError((error, context) => {

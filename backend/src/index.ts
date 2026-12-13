@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { createApp } from "./app";
-import { createDatabase } from "./database";
+import { createDatabase, PostRepository } from "./database";
 import { HealthService } from "./services";
+import { PostQueryService } from "./services/posts/query";
 
 function readPort(): number {
   const value = process.env.PORT ?? "3000";
@@ -19,6 +20,7 @@ const port = readPort();
 const frontendDist = resolve(process.env.FRONTEND_DIST ?? "../frontend/dist");
 const app = createApp({
   healthService: new HealthService(database),
+  postQueryService: new PostQueryService(new PostRepository(database)),
   frontendDist,
 });
 

@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite";
+import { Database, type SQLQueryBindings, type Statement } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -28,6 +28,14 @@ export class AppDatabase {
 
   runMigrations(): MigrationResult {
     return migrateDatabase(this.connection);
+  }
+
+  query<Row>(sql: string): Statement<Row, SQLQueryBindings[]> {
+    return this.connection.query<Row, SQLQueryBindings[]>(sql);
+  }
+
+  transaction<Result>(operation: () => Result): Result {
+    return this.connection.transaction(operation).immediate();
   }
 
   healthCheck(): void {

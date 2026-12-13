@@ -9,3 +9,8 @@ export {
   type DatabaseCheckResult,
   type MigrationResult,
 } from "./migrations";
+export {
+  PostRepository,
+  PUBLIC_POST_CONDITION,
+  type TaxonomyKind,
+} from "./posts";

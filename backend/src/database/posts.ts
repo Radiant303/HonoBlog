@@ -1,0 +1,424 @@
+import type { SQLQueryBindings } from "bun:sqlite";
+import { AppError } from "../common/common";
+import type {
+  PostListQuery,
+  PostRecord,
+  PostSearchQuery,
+  PostSort,
+  PostStatus,
+  TaxonomyListQuery,
+  TaxonomyRecord,
+} from "../common/posts";
+import { asciiLower } from "../utils/text";
+import type { AppDatabase } from "./connection";
+
+export const PUBLIC_POST_CONDITION = "p.status = 'published' AND p.deleted_at IS NULL";
+
+export type TaxonomyKind = "tags" | "categories";
+
+interface PostRow {
+  id: number;
+  slug: string;
+  title: string;
+  summary: string | null;
+  cover: string | null;
+  content_markdown: string;
+  content_text: string;
+  content_html: string;
+  word_count: number;
+  reading_minutes: number;
+  status: PostStatus;
+  date: string;
+  lastMod: string | null;
+  sticky: number;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  version: number;
+}
+
+export interface PostPersistence {
+  slug: string;
+  title: string;
+  summary: string | null;
+  cover: string | null;
+  contentMarkdown: string;
+  contentText: string;
+  contentHtml: string;
+  wordCount: number;
+  readingMinutes: number;
+  status: PostStatus;
+  date: string;
+  lastMod: string | null;
+  sticky: number;
+  comments: boolean;
+  updatedAt: string;
+  version: number;
+}
+
+export interface TaxonomyPersistence {
+  name: string;
+  slug: string;
+}
+
+interface TaxonomyRow extends TaxonomyRecord {
+  post_id?: number;
+}
+
+export interface TaxonomyQueryItem extends TaxonomyRecord {
+  postCount: number;
+}
+
+const taxonomyConfig = {
+  tags: {
+    junction: "posts_tags",
+    foreignKey: "tag_id",
+    label: "标签",
+  },
+  categories: {
+    junction: "posts_categories",
+    foreignKey: "category_id",
+    label: "分类",
+  },
+} as const;
+
+function mapPost(row: PostRow): Omit<PostRecord, "tags" | "categories"> {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary,
+    cover: row.cover,
+    contentMarkdown: row.content_markdown,
+    contentText: row.content_text,
+    contentHtml: row.content_html,
+    wordCount: row.word_count,
+    readingMinutes: row.reading_minutes,
+    status: row.status,
+    date: row.date,
+    lastMod: row.lastMod,
+    sticky: row.sticky,
+    comments: row.comments === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+    version: row.version,
+  };
+}
+
+function orderBy(sort: PostSort): string {
+  return sort === "home"
+    ? "p.sticky DESC, p.date DESC, p.id DESC"
+    : "p.date DESC, p.id DESC";
+}
+
+export class PostRepository {
+  constructor(private readonly database: AppDatabase) {}
+
+  private attachTaxonomies(rows: PostRow[]): PostRecord[] {
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
+    const placeholders = ids.map(() => "?").join(", ");
+
+    const tagRows = this.database
+      .query<TaxonomyRow>(
+        `SELECT pt.post_id, t.id, t.name, t.slug
+         FROM posts_tags pt JOIN tags t ON t.id = pt.tag_id
+         WHERE pt.post_id IN (${placeholders}) ORDER BY t.slug ASC;`,
+      )
+      .all(...ids);
+    const categoryRows = this.database
+      .query<TaxonomyRow>(
+        `SELECT pc.post_id, c.id, c.name, c.slug
+         FROM posts_categories pc JOIN categories c ON c.id = pc.category_id
+         WHERE pc.post_id IN (${placeholders}) ORDER BY c.slug ASC;`,
+      )
+      .all(...ids);
+
+    return rows.map((row) => ({
+      ...mapPost(row),
+      tags: tagRows
+        .filter((tag) => tag.post_id === row.id)
+        .map(({ id, name, slug }) => ({ id, name, slug })),
+      categories: categoryRows
+        .filter((category) => category.post_id === row.id)
+        .map(({ id, name, slug }) => ({ id, name, slug })),
+    }));
+  }
+
+  getById(id: number): PostRecord | null {
+    const row = this.database.query<PostRow>("SELECT p.* FROM posts p WHERE p.id = ?;").get(id);
+    return row ? this.attachTaxonomies([row])[0]! : null;
+  }
+
+  getPublicBySlug(slug: string): PostRecord | null {
+    const row = this.database
+      .query<PostRow>(`SELECT p.* FROM posts p WHERE ${PUBLIC_POST_CONDITION} AND p.slug = ?;`)
+      .get(slug);
+    return row ? this.attachTaxonomies([row])[0]! : null;
+  }
+
+  insertPost(post: PostPersistence, createdAt: string): number {
+    const result = this.database
+      .query(
+        `INSERT INTO posts (
+          slug, title, summary, cover, content_markdown, content_text, content_html,
+          word_count, reading_minutes, status, date, lastMod, sticky, comments,
+          created_at, updated_at, version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+      )
+      .run(
+        post.slug,
+        post.title,
+        post.summary,
+        post.cover,
+        post.contentMarkdown,
+        post.contentText,
+        post.contentHtml,
+        post.wordCount,
+        post.readingMinutes,
+        post.status,
+        post.date,
+        post.lastMod,
+        post.sticky,
+        post.comments ? 1 : 0,
+        createdAt,
+        post.updatedAt,
+        post.version,
+      );
+    return Number(result.lastInsertRowid);
+  }
+
+  updatePost(id: number, post: PostPersistence): void {
+    this.database
+      .query(
+        `UPDATE posts SET
+          slug = ?, title = ?, summary = ?, cover = ?, content_markdown = ?,
+          content_text = ?, content_html = ?, word_count = ?, reading_minutes = ?,
+          status = ?, date = ?, lastMod = ?, sticky = ?, comments = ?,
+          updated_at = ?, version = ?
+        WHERE id = ?;`,
+      )
+      .run(
+        post.slug,
+        post.title,
+        post.summary,
+        post.cover,
+        post.contentMarkdown,
+        post.contentText,
+        post.contentHtml,
+        post.wordCount,
+        post.readingMinutes,
+        post.status,
+        post.date,
+        post.lastMod,
+        post.sticky,
+        post.comments ? 1 : 0,
+        post.updatedAt,
+        post.version,
+        id,
+      );
+  }
+
+  setStatus(id: number, status: PostStatus, updatedAt: string, version: number): void {
+    this.database
+      .query("UPDATE posts SET status = ?, updated_at = ?, version = ? WHERE id = ?;")
+      .run(status, updatedAt, version, id);
+  }
+
+  setDeleted(id: number, deletedAt: string, updatedAt: string, version: number): void {
+    this.database
+      .query("UPDATE posts SET deleted_at = ?, updated_at = ?, version = ? WHERE id = ?;")
+      .run(deletedAt, updatedAt, version, id);
+  }
+
+  findTaxonomy(kind: TaxonomyKind, value: string): TaxonomyRecord | null {
+    const bySlug = this.database
+      .query<TaxonomyRecord>(`SELECT id, name, slug FROM ${kind} WHERE slug = ? COLLATE NOCASE;`)
+      .get(value);
+    if (bySlug) return bySlug;
+    return this.database
+      .query<TaxonomyRecord>(`SELECT id, name, slug FROM ${kind} WHERE name = ? COLLATE NOCASE;`)
+      .get(value);
+  }
+
+  resolveOrCreateTaxonomy(
+    kind: TaxonomyKind,
+    input: TaxonomyPersistence,
+    now: string,
+  ): number {
+    const config = taxonomyConfig[kind];
+    const existing = this.database
+      .query<TaxonomyRecord>(
+        `SELECT id, name, slug FROM ${kind}
+         WHERE slug = ? COLLATE NOCASE OR name = ? COLLATE NOCASE;`,
+      )
+      .get(input.slug, input.name);
+
+    if (existing) {
+      if (
+        asciiLower(existing.slug) !== asciiLower(input.slug) ||
+        asciiLower(existing.name) !== asciiLower(input.name)
+      ) {
+        throw new AppError("TAXONOMY_CONFLICT", `${config.label}名称或 slug 与现有记录冲突。`, 409);
+      }
+      return existing.id;
+    }
+
+    return Number(
+      this.database
+        .query(`INSERT INTO ${kind} (slug, name, created_at, updated_at) VALUES (?, ?, ?, ?);`)
+        .run(input.slug, input.name, now, now).lastInsertRowid,
+    );
+  }
+
+  syncTaxonomies(postId: number, kind: TaxonomyKind, taxonomyIds: number[]): void {
+    const config = taxonomyConfig[kind];
+    this.database.query(`DELETE FROM ${config.junction} WHERE post_id = ?;`).run(postId);
+    const insert = this.database.query(
+      `INSERT INTO ${config.junction} (post_id, ${config.foreignKey}) VALUES (?, ?);`,
+    );
+    for (const taxonomyId of taxonomyIds) insert.run(postId, taxonomyId);
+  }
+
+  updateTaxonomy(
+    kind: TaxonomyKind,
+    id: number,
+    input: TaxonomyPersistence,
+    now: string,
+  ): void {
+    this.database
+      .query(`UPDATE ${kind} SET name = ?, slug = ?, updated_at = ? WHERE id = ?;`)
+      .run(input.name, input.slug, now, id);
+    this.database
+      .query(
+        `UPDATE posts SET version = version + 1, updated_at = ?
+         WHERE id IN (SELECT post_id FROM ${taxonomyConfig[kind].junction} WHERE ${taxonomyConfig[kind].foreignKey} = ?);`,
+      )
+      .run(now, id);
+  }
+
+  private taxonomyFilter(kind: TaxonomyKind, value: string): { sql: string; id: number } {
+    const config = taxonomyConfig[kind];
+    const taxonomy = this.findTaxonomy(kind, value);
+    return {
+      sql: `EXISTS (
+        SELECT 1 FROM ${config.junction} relation
+        WHERE relation.post_id = p.id AND relation.${config.foreignKey} = ?
+      )`,
+      id: taxonomy?.id ?? -1,
+    };
+  }
+
+  private visibilityFilters(tag?: string, category?: string): {
+    conditions: string[];
+    params: SQLQueryBindings[];
+  } {
+    const conditions = [PUBLIC_POST_CONDITION];
+    const params: SQLQueryBindings[] = [];
+    if (tag !== undefined) {
+      const filter = this.taxonomyFilter("tags", tag);
+      conditions.push(filter.sql);
+      params.push(filter.id);
+    }
+    if (category !== undefined) {
+      const filter = this.taxonomyFilter("categories", category);
+      conditions.push(filter.sql);
+      params.push(filter.id);
+    }
+    return { conditions, params };
+  }
+
+  listPublic(query: PostListQuery): { posts: PostRecord[]; total: number } {
+    const filters = this.visibilityFilters(query.tag, query.category);
+    const where = filters.conditions.join(" AND ");
+    const total = this.database
+      .query<{ total: number }>(`SELECT COUNT(*) AS total FROM posts p WHERE ${where};`)
+      .get(...filters.params)!.total;
+    const rows = this.database
+      .query<PostRow>(
+        `SELECT p.* FROM posts p WHERE ${where}
+         ORDER BY ${orderBy(query.sort)} LIMIT ? OFFSET ?;`,
+      )
+      .all(...filters.params, query.pageSize, (query.page - 1) * query.pageSize);
+    return { posts: this.attachTaxonomies(rows), total };
+  }
+
+  searchPublic(query: PostSearchQuery): { posts: PostRecord[]; total: number } {
+    const filters = this.visibilityFilters(query.tag, query.category);
+    const matchSql = {
+      title: "instr(lower(p.title), lower(?)) > 0",
+      summary: "p.summary IS NOT NULL AND instr(lower(p.summary), lower(?)) > 0",
+      content: "instr(lower(p.content_text), lower(?)) > 0",
+    };
+    const fields = query.scope === "all" ? (["title", "summary", "content"] as const) : [query.scope];
+    filters.conditions.push(`(${fields.map((field) => matchSql[field]).join(" OR ")})`);
+    const searchParams = fields.map(() => query.query);
+    const whereParams = [...filters.params, ...searchParams];
+    const where = filters.conditions.join(" AND ");
+    const total = this.database
+      .query<{ total: number }>(`SELECT COUNT(*) AS total FROM posts p WHERE ${where};`)
+      .get(...whereParams)!.total;
+
+    const priority =
+      query.scope === "all"
+        ? `CASE WHEN ${matchSql.title} THEN 0 WHEN ${matchSql.summary} THEN 1 ELSE 2 END`
+        : "0";
+    const priorityParams = query.scope === "all" ? [query.query, query.query] : [];
+    const rows = this.database
+      .query<PostRow>(
+        `SELECT p.*, ${priority} AS match_priority FROM posts p WHERE ${where}
+         ORDER BY match_priority ASC, p.date DESC, p.id DESC LIMIT ? OFFSET ?;`,
+      )
+      .all(
+        ...priorityParams,
+        ...whereParams,
+        query.pageSize,
+        (query.page - 1) * query.pageSize,
+      );
+    return { posts: this.attachTaxonomies(rows), total };
+  }
+
+  listPublicTaxonomies(
+    kind: TaxonomyKind,
+    query: TaxonomyListQuery,
+  ): { items: TaxonomyQueryItem[]; total: number } {
+    const config = taxonomyConfig[kind];
+    const keywordCondition =
+      query.keyword === undefined
+        ? ""
+        : "WHERE instr(lower(t.name), lower(?)) > 0 OR instr(lower(t.slug), lower(?)) > 0";
+    const keywordParams = query.keyword === undefined ? [] : [query.keyword, query.keyword];
+    const grouped = `
+      SELECT t.id, t.name, t.slug, COUNT(p.id) AS post_count
+      FROM ${kind} t
+      JOIN ${config.junction} relation ON relation.${config.foreignKey} = t.id
+      JOIN posts p ON p.id = relation.post_id AND ${PUBLIC_POST_CONDITION}
+      ${keywordCondition}
+      GROUP BY t.id, t.name, t.slug
+      HAVING COUNT(p.id) > 0
+    `;
+    const total = this.database
+      .query<{ total: number }>(`SELECT COUNT(*) AS total FROM (${grouped});`)
+      .get(...keywordParams)!.total;
+    const items = this.database
+      .query<{
+        id: number;
+        name: string;
+        slug: string;
+        post_count: number;
+      }>(
+        `SELECT * FROM (${grouped})
+         ORDER BY post_count DESC, slug ASC LIMIT ? OFFSET ?;`,
+      )
+      .all(...keywordParams, query.pageSize, (query.page - 1) * query.pageSize)
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        slug: item.slug,
+        postCount: item.post_count,
+      }));
+    return { items, total };
+  }
+}

@@ -11,8 +11,74 @@ const migrations: Migration[] = [
     version: 1,
     name: "initial_baseline",
     up: (database) => {
-      // 第一阶段只建立迁移基线，不提前创建业务表。
       database.exec("SELECT 1;");
+    },
+  },
+  {
+    version: 2,
+    name: "posts_and_taxonomies",
+    up: (database) => {
+      database.exec(`
+        CREATE TABLE posts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          summary TEXT,
+          cover TEXT,
+          content_markdown TEXT NOT NULL,
+          content_text TEXT NOT NULL,
+          content_html TEXT NOT NULL,
+          word_count INTEGER NOT NULL CHECK (word_count >= 0),
+          reading_minutes INTEGER NOT NULL CHECK (reading_minutes >= 0),
+          status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+          date TEXT NOT NULL,
+          lastMod TEXT,
+          sticky INTEGER NOT NULL DEFAULT 0,
+          comments INTEGER NOT NULL DEFAULT 1 CHECK (comments IN (0, 1)),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          deleted_at TEXT,
+          version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0)
+        ) STRICT;
+
+        CREATE TABLE tags (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE categories (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE posts_tags (
+          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+          tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+          PRIMARY KEY (post_id, tag_id)
+        ) STRICT;
+
+        CREATE TABLE posts_categories (
+          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+          category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          PRIMARY KEY (post_id, category_id)
+        ) STRICT;
+
+        CREATE INDEX idx_posts_public_latest
+          ON posts (date DESC, id DESC)
+          WHERE status = 'published' AND deleted_at IS NULL;
+        CREATE INDEX idx_posts_public_home
+          ON posts (sticky DESC, date DESC, id DESC)
+          WHERE status = 'published' AND deleted_at IS NULL;
+        CREATE INDEX idx_posts_tags_tag_post ON posts_tags (tag_id, post_id);
+        CREATE INDEX idx_posts_categories_category_post
+          ON posts_categories (category_id, post_id);
+      `);
     },
   },
 ];

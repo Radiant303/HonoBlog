@@ -40,13 +40,13 @@ describe("SQLite migrations", () => {
     const first = database.runMigrations();
 
     expect(first.currentVersion).toBe(latestMigrationVersion);
-    expect(first.applied).toEqual([1]);
+    expect(first.applied).toEqual([1, 2]);
     expect(database.check()).toEqual({
       ok: true,
       foreignKeys: true,
       integrity: true,
-      migrationVersion: 1,
-      latestMigrationVersion: 1,
+      migrationVersion: latestMigrationVersion,
+      latestMigrationVersion,
     });
 
     const databasePath = database.databasePath;
@@ -55,7 +55,7 @@ describe("SQLite migrations", () => {
     openDatabases.push(reopened);
     const second = reopened.runMigrations();
 
-    expect(second).toEqual({ currentVersion: 1, applied: [] });
+    expect(second).toEqual({ currentVersion: latestMigrationVersion, applied: [] });
     const count = reopened.check();
     expect(count.ok).toBe(true);
   });
@@ -90,7 +90,7 @@ describe("Hono application", () => {
     expect(body).toEqual({
       status: "ok",
       database: "ok",
-      migrationVersion: 1,
+      migrationVersion: latestMigrationVersion,
       requestId: response.headers.get("x-request-id")!,
     });
   });

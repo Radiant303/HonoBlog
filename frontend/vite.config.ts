@@ -40,7 +40,7 @@ function siteRenderer(backendOrigin: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
-  const backendOrigin = env.BACKEND_ORIGIN || "http://127.0.0.1:3000";
+  const backendOrigin = env.BACKEND_ORIGIN || "http://127.0.0.1:15565";
   return { plugins: [vue(), siteRenderer(backendOrigin)],
     server: { host: "127.0.0.1", port: 5173, proxy: Object.fromEntries(["/api", "/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/robots.txt"].map((path) => [path, { target: backendOrigin }])) },
     build: { target: "es2022", rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin.html") } } },

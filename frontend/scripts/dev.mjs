@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const frontend = fileURLToPath(new URL("../", import.meta.url));
 const backend = fileURLToPath(new URL("../../backend/", import.meta.url));
-const backendPort = process.env.BACKEND_PORT || "3000";
+const backendPort = process.env.BACKEND_PORT || "15565";
 const executable = process.platform === "win32" ? "bun.exe" : "bun";
 const command = [
   process.env.BUN_BIN,

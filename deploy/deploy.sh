@@ -127,7 +127,7 @@ if [ "$healthy" != "1" ]; then
 fi
 
 port="$(env_value HONOBLOG_PORT)"
-port="${port:-3000}"
+port="${port:-15565}"
 data_volume="$(env_value HONOBLOG_DATA_VOLUME)"
 data_volume="${data_volume:-honoblog-data}"
 printf '部署完成：http://127.0.0.1:%s\n' "$port"

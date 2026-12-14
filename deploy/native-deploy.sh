@@ -209,7 +209,7 @@ systemctl enable "${SERVICE_NAME}.service" >/dev/null
 systemctl restart "${SERVICE_NAME}.service"
 
 port="$(env_value PORT)"
-port="${port:-3000}"
+port="${port:-15565}"
 printf '等待 %s 服务通过健康检查' "$SERVICE_NAME"
 healthy=0
 for _ in $(seq 1 45); do

@@ -23,10 +23,10 @@ COPY --from=build /src/frontend/dist ./frontend/dist
 WORKDIR /app/backend
 RUN mkdir -p /data
 ENV HOST=0.0.0.0
-ENV PORT=3000
+ENV PORT=15565
 ENV DATABASE_PATH=/data/honoblog.sqlite
 ENV FRONTEND_DIST=/app/frontend/dist/client
 ENV FRONTEND_SSR_MODULE=/app/frontend/dist/server/entry-server.js
-EXPOSE 3000
+EXPOSE 15565
 VOLUME ["/data"]
 CMD ["bun", "dist/index.js"]

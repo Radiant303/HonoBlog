@@ -8,12 +8,12 @@ services:
       - .env
     environment:
       HOST: 0.0.0.0
-      PORT: "3000"
+      PORT: "15565"
       DATABASE_PATH: /data/honoblog.sqlite
       FRONTEND_DIST: /app/frontend/dist/client
       FRONTEND_SSR_MODULE: /app/frontend/dist/server/entry-server.js
     ports:
-      - "${HONOBLOG_BIND:-127.0.0.1}:${HONOBLOG_PORT:-3000}:3000"
+      - "${HONOBLOG_BIND:-127.0.0.1}:${HONOBLOG_PORT:-15565}:15565"
     volumes:
       - honoblog-data:/data
     healthcheck:
@@ -21,7 +21,7 @@ services:
         - CMD
         - bun
         - -e
-        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        - "fetch('http://127.0.0.1:15565/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
       interval: 15s
       timeout: 5s
       retries: 5

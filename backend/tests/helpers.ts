@@ -104,9 +104,9 @@ export async function seedSamples(write: PostWriteService): Promise<void> {
   write.softDeletePost(removed.id, removed.version);
 }
 
-export async function createTestContext(withSamples = false): Promise<TestContext> {
+export async function createTestContext(withSamples = false, inMemory = false): Promise<TestContext> {
   const directory = mkdtempSync(join(process.cwd(), "data", ".test-posts-"));
-  const database = createDatabase({ path: join(directory, "test.sqlite") });
+  const database = createDatabase({ path: inMemory ? ":memory:" : join(directory, "test.sqlite") });
   database.runMigrations();
   const repository = new PostRepository(database);
   const query = new PostQueryService(repository);

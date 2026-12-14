@@ -16,6 +16,8 @@
     "demo:site": "bun tests/site-demo.ts"
   },
   "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
     "@hono/bun": "^1.0.1",
     "@shikijs/rehype": "^4.6.1",
     "hast-util-sanitize": "^5.0.2",

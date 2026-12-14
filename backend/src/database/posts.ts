@@ -152,6 +152,12 @@ export class PostRepository {
     return row ? this.attachTaxonomies([row])[0]! : null;
   }
 
+  publicReference(slug: string): { id: number; version: number } | null {
+    return this.database.query<{ id: number; version: number }>(
+      `SELECT p.id, p.version FROM posts p WHERE ${PUBLIC_POST_CONDITION} AND p.slug = ?;`,
+    ).get(slug);
+  }
+
   getPublicBySlug(slug: string): PostRecord | null {
     const row = this.database
       .query<PostRow>(`SELECT p.* FROM posts p WHERE ${PUBLIC_POST_CONDITION} AND p.slug = ?;`)

@@ -5,12 +5,8 @@ import type {
   TaxonomyListItem,
 } from "../../common/posts";
 
-export type ToolName =
-  | "list_posts"
-  | "list_tags"
-  | "search_posts_by_tag"
-  | "search_posts"
-  | "read_post";
+import type { ToolName } from "../../common/chat";
+export type { ToolName } from "../../common/chat";
 
 export type AgentPostItem = Pick<
   PublicPostItem,

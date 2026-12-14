@@ -16,4 +16,5 @@ export interface PublicModelConfig {
   contextLength: number;
   hasApiKey: boolean;
 }
+export type InferenceConfig = Omit<PublicModelConfig, "hasApiKey"> & { apiKey: string };
 export interface ModelListItem { id: string; contextLength: number | null; }

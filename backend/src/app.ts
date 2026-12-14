@@ -11,6 +11,7 @@ import type { SiteQueryService } from "./services/site";
 import type { AuthService } from "./services/auth";
 import type { AdminPostService } from "./services/posts/admin";
 import type { ModelConfigService } from "./services/models";
+import type { ChatService } from "./services/agents/chat";
 import { renderRobots, renderRss, renderSitemap, renderSitemapIndex } from "./services/syndication";
 
 export interface SiteRenderContext {
@@ -30,6 +31,7 @@ export interface CreateAppOptions {
   authService?: AuthService;
   adminPostService?: AdminPostService;
   modelConfigService?: ModelConfigService;
+  chatService?: ChatService;
   adminHtml?: string;
 }
 
@@ -49,7 +51,7 @@ export function createApp(options: CreateAppOptions): Hono {
   app.use("*", requestId());
   const privateServices = options.authService && options.adminPostService && options.modelConfigService
     ? { auth: options.authService, adminPosts: options.adminPostService, models: options.modelConfigService } : undefined;
-  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices));
+  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices, options.chatService));
   app.all("/api/*", notFound);
 
   app.onError((error, context) => {

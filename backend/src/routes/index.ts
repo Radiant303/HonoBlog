@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import type { HealthService } from "../services";
 import type { PostQueryService } from "../services/posts/query";
 import { createPublicRoutes } from "./public";
+import { createChatRoutes } from "./chat";
+import type { ChatService } from "../services/agents/chat";
 import type { SiteQueryService } from "../services/site";
 import { createAuthRoutes } from "./auth";
 import { createAdminRoutes } from "./admin";
@@ -16,8 +18,10 @@ export function createApiRoutes(
   postQueryService?: PostQueryService,
   siteQueryService?: SiteQueryService,
   privateServices?: PrivateServices,
+  chatService?: ChatService,
 ): Hono {
   const routes = new Hono();
+  routes.route("/chat", createChatRoutes(chatService));
 
   routes.get("/health", (context) => {
     return context.json(healthService.check(context.get("requestId")));

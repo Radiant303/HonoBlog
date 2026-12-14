@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { AppError } from "../common/common";
-import type { ModelConfigInput, ModelListItem, ModelProtocol, PublicModelConfig, ReasoningLevel } from "../common/models";
+import type { InferenceConfig, ModelConfigInput, ModelListItem, ModelProtocol, PublicModelConfig, ReasoningLevel } from "../common/models";
 import type { AppDatabase } from "../database/connection";
 import { ModelRepository, type StoredModelConfig } from "../database/models";
 import { AuthRepository } from "../database/auth";
@@ -66,6 +66,13 @@ export class ModelConfigService {
     return { config: config ? { protocol: config.protocol, baseUrl: config.baseUrl, modelId: config.modelId,
       reasoning: config.reasoning, contextLength: config.contextLength, hasApiKey: Boolean(config.apiKeyEncrypted) } : null };
   }
+  forInference(): InferenceConfig | null {
+    const saved = this.repository.get();
+    if (!saved) return null;
+    const { protocol, baseUrl, modelId, reasoning, contextLength, apiKeyEncrypted } = saved;
+    return { protocol, baseUrl: normalizeBaseUrl(baseUrl), modelId, reasoning, contextLength,
+      apiKey: decrypt(apiKeyEncrypted, encryptionKey(this.options.encryptionKey)) };
+  }
   private credentials(input: ModelConfigInput, protocol: ModelProtocol, baseUrl: string): { key: string; encrypted: string } {
     const saved = this.repository.get(), supplied = apiKey(input.apiKey), key = encryptionKey(this.options.encryptionKey);
     if (supplied) return { key: supplied, encrypted: encrypt(supplied, key) };
@@ -77,7 +84,8 @@ export class ModelConfigService {
     const { key } = this.credentials(input, protocol, baseUrl);
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), this.options.requestTimeoutMs ?? 15_000);
     try {
-      const url = new URL(`${baseUrl}/models`), result = new Map<string, ModelListItem>(), seen = new Set<string>();
+      const root = protocol === "openai-responses" ? baseUrl.replace(/\/responses$/, "") : baseUrl;
+      const url = new URL(`${root}/models`), result = new Map<string, ModelListItem>(), seen = new Set<string>();
       for (let page = 0; page < 100; page++) {
         let response: Response;
         try {

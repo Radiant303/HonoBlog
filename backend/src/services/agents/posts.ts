@@ -6,7 +6,7 @@ import {
   codePointLength,
   sliceCodePoints,
 } from "../../utils/text";
-import { PostQueryService } from "../posts/query";
+import type { PostQueryService } from "../posts/query";
 import type {
   AgentPostItem,
   ListPostsInput,
@@ -33,6 +33,7 @@ function objectInput(input: unknown, allowed: string[]): Record<string, unknown>
     throw new AppError("INVALID_ARGUMENT", "工具参数必须是对象。", 400);
   }
   const object = input as Record<string, unknown>;
+  if (Object.values(object).includes(null)) throw new AppError("INVALID_ARGUMENT", "工具参数不能为 null。", 400);
   const unknown = Object.keys(object).filter((key) => !allowed.includes(key));
   if (unknown.length > 0) {
     throw new AppError("INVALID_ARGUMENT", `未知参数字段：${unknown.join(", ")}。`, 400);
@@ -184,7 +185,7 @@ export class PostTools {
         guard(runtime, (resultId) => {
           const object = objectInput(input, ["page", "pageSize", "query", "scope", "tag"]);
           const scope = object.scope ?? "all";
-          if (!["all", "title", "summary", "content"].includes(String(scope))) {
+          if (typeof scope !== "string" || !["all", "title", "summary", "content"].includes(scope)) {
             throw new AppError("INVALID_ARGUMENT", "scope 参数无效。", 400);
           }
           const result = this.posts.searchPosts({

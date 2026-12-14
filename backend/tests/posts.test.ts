@@ -33,7 +33,7 @@ afterEach(() => {
 describe("article schema and markdown", () => {
   test("version 2 creates all tables, reverse indexes and accepts empty datasets", async () => {
     const ctx = await context();
-    expect(latestMigrationVersion).toBe(4);
+    expect(latestMigrationVersion).toBe(5);
     expect(ctx.database.check().ok).toBe(true);
 
     const names = ctx.database
@@ -61,7 +61,7 @@ describe("article schema and markdown", () => {
     expect(ctx.query.listTaxonomies("categories", { page: 1, pageSize: 10 }).items).toEqual([]);
   });
 
-  test("an existing version 1 database upgrades only to version 2", () => {
+  test("an existing version 1 database upgrades through the current version", () => {
     const directory = mkdtempSync(join(process.cwd(), "data", ".test-upgrade-"));
     const path = join(directory, "upgrade.sqlite");
     const legacy = new Database(path, { create: true, strict: true });
@@ -77,7 +77,7 @@ describe("article schema and markdown", () => {
 
     const database = createDatabase({ path });
     try {
-      expect(database.runMigrations()).toEqual({ currentVersion: 4, applied: [2, 3, 4] });
+      expect(database.runMigrations()).toEqual({ currentVersion: 5, applied: [2, 3, 4, 5] });
       expect(database.check().ok).toBe(true);
       const tables = database
         .query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table';")

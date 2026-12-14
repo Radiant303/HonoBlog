@@ -201,6 +201,27 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: "chat_usage",
+    up(database) {
+      database.exec(`
+        CREATE TABLE chat_usage (
+          request_id TEXT PRIMARY KEY,
+          model_id TEXT NOT NULL,
+          elapsed_ms INTEGER NOT NULL,
+          model_calls INTEGER NOT NULL,
+          tool_calls INTEGER NOT NULL,
+          usage_json TEXT NOT NULL,
+          tools_json TEXT NOT NULL,
+          status TEXT NOT NULL,
+          error_code TEXT,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        ) STRICT;
+        CREATE INDEX idx_chat_usage_created ON chat_usage(created_at DESC);
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

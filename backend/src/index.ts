@@ -11,6 +11,9 @@ import { AuthService } from "./services/auth";
 import type { AuthEnv } from "./common/auth";
 import { AdminPostService } from "./services/posts/admin";
 import { ModelConfigService } from "./services/models";
+import { ChatRepository } from "./database/chat";
+import { PostTools } from "./services/agents";
+import { ChatService } from "./services/agents/chat";
 
 function readPort(): number {
   const port = Number(process.env.PORT ?? "3000");
@@ -24,7 +27,12 @@ const hostname = process.env.HOST ?? "127.0.0.1";
 const port = readPort();
 const frontendDist = resolve(process.env.FRONTEND_DIST ?? "../frontend/dist/client");
 const serverModule = resolve(process.env.FRONTEND_SSR_MODULE ?? "../frontend/dist/server/entry-server.js");
-const posts = new PostQueryService(new PostRepository(database));
+const repository = new PostRepository(database);
+const posts = new PostQueryService(repository);
+const models = new ModelConfigService(database, { encryptionKey: process.env.MODEL_CONFIG_ENCRYPTION_KEY });
+const usage = new ChatRepository(database);
+const chat = new ChatService({ posts: new PostTools(posts), reference: slug => repository.publicReference(slug),
+  loadModel: () => models.forInference(), record: entry => usage.record(entry) });
 const site = new SiteQueryService(new SiteRepository(database));
 let renderSite: SiteRenderer | undefined;
 try {
@@ -37,11 +45,19 @@ const adminHtmlPath = resolve(frontendDist, "admin.html");
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
   siteQueryService: site, frontendDist, renderSite,
   authService: new AuthService(database, { env: process.env as AuthEnv }),
-  adminPostService: new AdminPostService(database, new PostRepository(database)),
-  modelConfigService: new ModelConfigService(database, { encryptionKey: process.env.MODEL_CONFIG_ENCRYPTION_KEY }),
+  adminPostService: new AdminPostService(database, repository),
+  modelConfigService: models, chatService: chat,
   adminHtml: existsSync(adminHtmlPath) ? readFileSync(adminHtmlPath, "utf8") : undefined });
 let server: ReturnType<typeof Bun.serve>;
-try { server = Bun.serve({ hostname, port, fetch: app.fetch }); }
+try {
+  server = Bun.serve({ hostname, port, fetch(request, listener) {
+    if (new URL(request.url).pathname === "/api/chat") {
+      listener.timeout(request, 90);
+      return app.fetch(request, { reader: listener.requestIP(request)?.address });
+    }
+    return app.fetch(request);
+  } });
+}
 catch (error) { database.close(); throw error; }
 let stopping = false;
 function shutdown(signal: string): void {

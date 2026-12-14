@@ -53,6 +53,8 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 
 管理员创建成功后，把 `/etc/honoblog/honoblog.env` 里的 `ADMIN_PASSWORD_MD5=` 清空，再执行一次上面的部署命令即可。
 
+![](.\assets\screenshots\sign.png)
+
 ## 以后更新
 
 在服务器重新执行同一条部署命令即可完成更新：

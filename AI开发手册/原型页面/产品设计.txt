@@ -30,12 +30,12 @@ HonoBlog 正式版适用范围（优先阅读）：
 2. 将 Markdown 文章构建为静态 HTML，提供良好的阅读、检索、订阅和 SEO 体验。
 3. 提供文章归档、分类、标签、上一篇/下一篇、目录与阅读进度。
 4. 提供明暗主题、随机强调色、特殊日期灰度和轻量动效。
-5. 由本站管理评论和点赞，GitHub OAuth 只用于识别评论者，通过 RSS、站点地图与 Open Graph 支持传播和索引。
+5. 由本站管理评论和点赞，GitHub OAuth 用于全站注册和登录，通过 RSS、站点地图与 Open Graph 支持传播和索引。
 
 功能边界：
 
 1. 当前版本内容通过仓库内的 Markdown、YAML 和 JSON 维护，没有网页端发布、编辑或删除能力；新增后台原型是未来扩展，不是对现有功能的虚假声明。
-2. 评论者通过 GitHub 登录，无需另行注册；未登录也可给评论点赞。未来后台采用站点管理员账号，不开放访客注册，不扩展为复杂多角色权限系统。
+2. 首个完成 GitHub 注册的账号为全站唯一管理员，之后每个新账号都是普通用户。两者均可按策略评论，只有管理员可以进入后台。游客可给评论点赞。
 3. 当前版本没有在线编辑器。未来文章与关于管理提供 Markdown 源码编辑和预览；站点设置中的“AI 模型”只配置 AI 接入和调用参数，不自动生成或改写文章。不加入支付、订单、消息通知、关注、收藏、文章点赞等无关业务。
 4. 前台搜索只检索公开内容，不检索草稿、私密数据、评论、后台页面或设置。
 5. 未来概览统计来自实际内容数据库；第三方访问分析仍属于 analytics 配置，两者不得混用。
@@ -110,7 +110,7 @@ HonoBlog 正式版适用范围（优先阅读）：
 
 11. 未来管理后台模块（新增原型）
 
-- 管理后台-登录：/admin/login 共用邮箱、密码和提交状态。空库首次校验成功即注册唯一管理员并登录，此后只允许该管理员登录。
+- 管理后台-登录：/admin/login 使用 GitHub 登录，首次部署另有初始化口令。只有首次注册成功的账号拥有后台权限，后续账号可登录前台。
 - 管理后台-概览：内容阅读、评论互动、访问、访客统计（柱状图/面积图）及时间维度切换；访客统计图的时间口径跟随右上角时间选择。内容区占满工作台宽度，不显示冗余数据卡标题；时间维度使用分段式选项卡。建议正式路由 /admin。
 - 管理后台-文章管理：搜索、组合筛选、列显示、选择、查看、编辑和更多操作菜单中的删除。建议正式路由 /admin/posts。
 - 管理后台-文章编辑：新建/编辑文章、发布设置、Markdown 源码与实时预览。建议正式路由 /admin/posts/new 与 /admin/posts/{id}/edit。
@@ -118,9 +118,9 @@ HonoBlog 正式版适用范围（优先阅读）：
 - 管理后台-友链管理：添加、编辑、显示/隐藏和删除友链。建议正式路由 /admin/friends。
 - 管理后台-项目管理：项目封面、链接、简介、显示与删除。建议正式路由 /admin/projects。
 - 管理后台-关于管理：关于页元信息与 Markdown 正文。建议正式路由 /admin/pages/about。
-- 管理后台-站点设置：站点、作者、Hero、外观、GitHub OAuth 评论登录、赞赏和 AI 模型。建议正式路由 /admin/settings。“AI 模型”是独立的二级选项卡，可通过 #settings-ai 直接定位，不另设一级导航或单独页面。
+- 管理后台-站点设置：站点、作者、Hero、外观、GitHub 登录状态、评论策略、赞赏和 AI 模型。建议正式路由 /admin/settings。“AI 模型”是独立的二级选项卡，可通过 #settings-ai 直接定位，不另设一级导航或单独页面。
 
-除 /admin/login 与 POST /api/admin/login（含首次注册）外，所有后台页面和管理 API 必须要求有效管理员会话。后台页面不得进入 RSS、站点地图、公开搜索或前台导航；登录页和后台应设置 noindex。
+/admin/login 是后台唯一的公开页面。其他后台页面及全部 /api/admin/* 均要求有效管理员会话；统一身份接口位于 /api/auth/*。后台页面不得进入 RSS、站点地图、公开搜索或前台导航；登录页和后台应设置 noindex。
 
 
 三、业务功能逻辑
@@ -163,15 +163,24 @@ projects 与 friends 使用独立卡片式页面骨架；about 使用带目录�
 
 7. 未来后台业务逻辑
 
-身份与会话（HonoBlog 单管理员规则）：
-- 站点部署者在 backend/.env 预设 ADMIN_PASSWORD_MD5，值为密码原文按 UTF-8 编码后计算的 32 位小写十六进制 MD5 摘要。保留密码的大小写和首尾空格。该文件仅供后端读取，不提交到版本库；示例配置只列变量名。MD5 是快速摘要，泄漏后容易被离线猜解，面向公网部署建议改用带独立随机盐的 Argon2id。
-- 首次注册与登录共用 /admin/login 和 POST /api/admin/login。输入邮箱和部署者预设的密码。只有邮箱合法且密码通过后端校验，才允许创建首个后台账号。首次打开页面、失败尝试、GitHub 评论授权均不占用管理员名额。
-- 后端在 SQLite 写事务内重新检查管理员是否存在。若尚未初始化，写入规范化邮箱（去首尾空白并转小写）、role=admin 和会话，提交成功后下发 Cookie 并进入 /admin。并发请求由数据库唯一约束保证只有一个管理员；竞争失败的其他邮箱按登录失败处理。事务失败整体回滚。
-- 管理员建立后关闭注册，仅绑定邮箱和当前环境密码同时匹配才能登录。其他邮箱即使密码正确也不得注册、登录或替换管理员。重启、退出和修改密码均保留邮箱绑定，禁止提供公开的重置管理员入口。
-- 密码通过 HTTPS 提交，后端计算摘要并以恒定时间比较。客户端不提交摘要代替密码。ADMIN_PASSWORD_MD5 缺失、格式错误或对应空密码时，禁用后台注册和登录并返回服务未配置，公开博客仍可访问。密码轮换由部署者更新 backend/.env、撤销已有后台会话并重新加载服务端配置。明文及摘要均不得写入 SQLite、日志、前端构建产物、AI 上下文或 API 响应。
-- 会话使用 HttpOnly、Secure、合理 SameSite 的 Cookie；不把管理员 Token 或密码写入 localStorage。
-- 登录需要限流和通用失败信息，不能泄露某邮箱是否注册。
-- 退出登录、密码修改或长期失效后，服务端必须使旧会话失效。
+身份与会话（GitHub 注册，全站唯一管理员）：
+
+首次部署与登录
+- 后台与评论共用一套 GitHub OAuth、users 和 sessions。部署者先在 backend/.env 配置 GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET、GITHUB_CALLBACK_URL 和 SESSION_SECRET。回调地址对应本站 /api/auth/github/callback，在首次登录前即可使用。缺少必要配置时登录提示服务未配置，公开阅读与搜索可用。
+- 站点尚无账号时，只允许部署者通过 /admin/login 发起首次注册。部署者生成一次性高强度随机口令，在 backend/.env 的 ADMIN_PASSWORD_MD5 中保存摘要（原文按 UTF-8 计算的 32 位小写十六进制 MD5）。仅初始化时通过 HTTPS 提交原文，后端限流、校验配置并恒定时间比较；缺失、格式错误、空口令或不匹配均不得开始首次授权。校验结果只绑定本次浏览器的短时授权流程。评论入口此时提示站点尚未初始化。
+- 校验口令、打开登录页或跳转 GitHub 均不创建账号。首次注册提交成功后关闭初始化入口，部署者可移除该配置。此后新老用户均直接使用 GitHub；初始化口令不能登录、重置或转移管理员。口令及摘要不进数据库、日志、响应、前端产物或 AI 上下文。
+
+身份与资料
+- Hono 在 OAuth 回调校验成功后换取授权，调用 GitHub GET https://api.github.com/user 获取当前授权用户。只需公开资料权限，不申请 user:email，不调用邮箱接口。忽略返回的 email；邮箱是否公开、缺失、相同或变化都不影响任何身份或权限判断。
+- 以 GitHub 数值 id（github_user_id）唯一识别账号，保留完整精度。id 或 login 无效则终止登录。登录名 login、昵称 name、头像地址 avatar_url、个人主页 html_url 是可变展示资料，每次授权成功同步。昵称去首尾空白，为空或缺失时取 login；头像与主页仅接受有效 HTTPS 地址，头像缺失或加载失败用默认头像，主页无效时隐藏链接。
+- 后台顶栏和评论区使用当前账号资料。昵称按纯文本渲染。公开站点的作者名、头像、签名和 Hero 由站点设置维护，登录同步不覆盖这些字段。
+- GitHub 字段与权限依据：https://docs.github.com/en/rest/users/users#get-the-authenticated-user 与 https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps 。
+
+唯一管理员与会话
+- “第一个”指全站第一个成功提交注册事务的 GitHub 账号。获取 GitHub 资料后才开始 SQLite 即时写事务，在事务中按 github_user_id 查询。已存在则只更新资料和登录时间；新账号在 users 尚无记录且本次已通过初始化校验时写入 admin，已有管理员时一律写入 user。与文章、评论数量、邮箱、登录名、GitHub 的 site_admin 标记、访问入口和客户端传值无关。
+- 用户、角色与本站会话同事务提交，提交后签发 Cookie。失败整体回滚。唯一索引见第十章；两名新用户并发完成首次授权，先提交者为 admin，后提交者为 user。同一 GitHub ID 的多个有效授权只对应一个账号。退出、重启、恢复备份或资料变化均保留角色。
+- 全站最多一名管理员。禁止额外创建、提升、删除或替换管理员。已有用户却缺少唯一管理员时停止新注册与管理授权，提示部署者检查数据；不得把下一个登录者自动提升为管理员。
+- 登录后使用服务端会话和 HttpOnly、Secure、SameSite=Lax Cookie。退出或过期时服务端使会话失效。所有 /api/admin/* 及除 /admin/login 以外的后台页面都由 Hono 根据有效会话和 users.role 鉴权。管理 API 对无有效会话返回 401，对 user 返回 403；普通用户仍可使用前台。接口和跳转规则见第九章。
 
 文章管理：
 - 新建时填写标题、slug、摘要、正文、日期、分类、标签和展示选项。
@@ -323,8 +332,8 @@ RSS、文章静态页、标签/分类静态路径、站点地图和搜索索引�
 - 从后台侧栏或快速前往进入“站点设置”，在“外部服务”后选择“AI 模型”。切换分类保留当前草稿、收起下拉并重新遮蔽密钥，不触发保存或请求。
 - 常规配置和模型配置分别提交。前四个分类使用“保存全部设置”，只提交常规站点设置，不校验或传递模型字段，未配置 AI 或模型列表正在加载也能保存。在“AI 模型”中同一位置显示“保存模型设置”，仅校验并保存该配置，不提交其他分类的草稿。
 - 选择模型单独一行，左边是“获取模型列表”，右边是可搜索的单选下拉。尚未获取时不可选；请求中禁用重复获取、选模和保存。成功后不自动选首项；同一连接重新获取时仅保留仍在列表中的已选模型。搜索不区分大小写，清空搜索恢复全部，方向键移动、Enter 选择、Esc 关闭。
-- 协议改变时切换默认地址；协议、地址、密钥任一改变都取消在途请求并清空备选与当前选择，旧结果不能回填。修改地址或协议后需重新输入密钥。未选模型、密钥为空、地址非法或上下文越界不得保存；失败保留可编辑内容，显示对应错误。
-- 顶栏保留折叠按钮、“Blog Admin”标题、搜索按钮和管理员头像，头像进入站点设置；搜索按钮与 Ctrl/Cmd + K 打开快速前往弹窗，只搜索管理页面，不混入公开文章结果。不提供顶部快捷导航、通知、主题和设置图标，也不提供刷新数据按钮。Ctrl/Cmd + B 折叠或展开侧栏。
+- 协议改变时切换默认地址；协议、地址、密钥任一改变都取消在途请求并清空备选与当前选择，旧结果不能回填。修改地址或协议后需重新输入密钥。未选模型、无可用密钥、地址非法或上下文越界不得保存；失败保留可编辑内容，显示对应错误。
+- 顶栏保留折叠按钮、“Blog Admin”标题、搜索按钮和当前管理员的 GitHub 头像与昵称；窄屏可收起昵称，头像进入站点设置；搜索按钮与 Ctrl/Cmd + K 打开快速前往弹窗，只搜索管理页面，不混入公开文章结果。不提供顶部快捷导航、通知、主题和设置图标，也不提供刷新数据按钮。Ctrl/Cmd + B 折叠或展开侧栏。
 - 文章与评论列表使用独立筛选面板：bg-card/50、1px 边框、16px 圆角、12px 内边距，主条件采用最小 160px 的 auto-fit 网格，时间范围位于最左侧并跨两列，底部右侧固定为“重置”“搜索”“查看”。搜索使用 32px primary 按钮，重置使用 32px outline 按钮，两者始终显示且可用，不再使用仅激活时出现的 ghost 重置。输入、状态、分类和时间确认只更新待执行条件，不改变当前表格；点击搜索或在文本输入框按 Enter 才捕获全部条件并按 AND 关系筛选，重置同时清空待执行和已执行条件并立即恢复全部。评论审核后仍按已执行条件即时移除不再匹配的行，不提前应用尚未搜索的草稿。
 - 文章搜索分为标题、Markdown 正文和标签三个独立字段，分别读取 title、对应 script[type=text/plain][data-article-content] 正文和 tags；slug 只用于展示及定位正文，不混入标题搜索。评论搜索分别读取评论者、评论正文和所属文章。
 - 文章编辑页的发布状态、文章列表和评论列表的状态列统一使用纯文字，不加装饰圆点、胶囊底色或边框。状态含义由文字明确表达，颜色只作辅助区分。
@@ -464,7 +473,7 @@ sticky 是数字，不是布尔值。大于 0 时显示红色图钉；排序比�
 
 仅 comments=true 的公开页面展示评论，文章用 /posts/{slug}、友链用 /friends 定位，后端映射到稳定的页面 ID。本站负责正文、回复、审核、删除、点赞和统计。GitHub 仅负责身份授权，不使用外部评论库、Issue 或 Discussion 存储内容。
 
-后台“站点设置 → 外部服务 → 评论服务”包含 GitHub OAuth Client ID、Client Secret、回调地址和默认开启的“强制登录后评论”开关。开关只控制发表和回复，禁止将访客点赞重定向至登录。密钥仅由服务端保管，不在原型保存。
+后台“站点设置 → 外部服务 → 评论服务”只读显示 GitHub 登录的配置状态及回调地址，授权配置由部署者在首次登录前提供。默认开启的“强制登录后评论”开关只控制发表和回复，不影响游客点赞或后台鉴权。登录后，评论编辑区、列表与回复展示账号昵称及头像。
 
 9. 动效可访问性
 
@@ -481,12 +490,12 @@ sticky 是数字，不是布尔值。大于 0 时显示红色图钉；排序比�
 模型接入流程（新增规划）：
 
 1. 打开“站点设置 → AI 模型”，选择协议，核对服务根地址（含版本路径）。
-2. API Key 初始为空，手动填写后默认遮蔽，允许临时查看。密钥为空时点击获取只显示校验提示，不发送请求。
-3. 点击“获取模型列表”，从返回结果中搜索并选择一个模型。设置思考等级和上下文长度，再点击“保存模型设置”。原型仅在当前页面保留结果；正式版在后端成功保存后生效。
+2. API Key 输入框初始为空。协议和地址与已保存配置一致且 hasApiKey 为 true 时，留空沿用原密钥。首次配置或变更协议、地址需输入新密钥；仅允许临时查看本次输入。
+3. 点击“获取模型列表”，从本站管理接口返回的结果中搜索并选择一个模型。设置思考等级和上下文长度，再点击“保存模型设置”。后端成功保存后生效并清空密钥输入。
 
 未来后台发布流程（新增规划）：
 
-1. 管理员打开登录页，后端验证凭据并建立安全会话。
+1. 管理员从 /admin/login 使用 GitHub 登录，后端建立本站会话并校验管理员角色。
 2. 进入文章管理，选择新建；填写标题、slug、日期、摘要、Markdown 正文和展示设置。
 3. 保存草稿，后端校验并写入数据库，但公开 API 不可见。
 4. 预览确认后发布，后端在事务中更新文章、分类标签关联和统计所需字段。
@@ -566,11 +575,18 @@ URL、文案和 via 必须进行 URL 编码。window.open 可能被浏览器拦�
 
 CodePen、YouTube、Bilibili 的可用性受网络、地区、Cookie、第三方隐私与嵌入策略影响。加载失败不能影响文章其他正文、目录和评论。不得绕过第三方权限或自动播放限制。
 
-6. 站内评论与 GitHub OAuth
+6. GitHub OAuth、本站会话与评论
 
-- GET /api/comments?path=… 返回 items、viewer 和 requireLogin。每项包含 id、parentId、author、avatar、content、createdAt、likes、liked。只返回本页可公开内容和当前访客的点赞状态，不返回访客标识。
-- 站内 /api/auth/github 发起授权，/api/auth/github/callback 由服务端处理，成功后回到原站内页面的评论区。评论者身份不授予任何后台权限。未接入服务的原型只提示未连接，不伪造登录。
-- POST /api/comments 提交 path、content、parentId。服务端校验状态与父评论归属，返回 approved 或 pending。待审不公开，失败保留输入。正文按受限 Markdown 解析，不执行 HTML。
+第四阶段：统一身份接口（同源，响应不缓存）
+- GET /api/auth/me：返回 needsSetup 和 user。尚无账号时 needsSetup 为 true；匿名或会话失效时 user 为 null，已登录时仅返回本站 id、role、login、displayName、avatarUrl、profileUrl。配置、角色及是否允许初始化由服务端复核。
+- POST /api/auth/github：从本站发起授权，接收 returnTo，首次初始化另收 setupPassword。仅允许站内后台路径或原评论页作为返回目标。Hono 校验初始化条件，生成短时、一次性、与当前浏览器绑定的 state，服务端关联返回目标及本次初始化校验结果；向前端返回 authorizationUrl，由浏览器跳转 GitHub。口令不进 URL 或 state。
+- GET /api/auth/github/callback：校验并消费 state，服务端用 code 换取访问令牌、读取 /user，按第三章完成注册或登录。取消、过期、重放、身份获取失败均不得建号或签发会话。令牌仅用于本次取资料，用完即丢弃。日志隐去授权码、state、令牌、口令和 GitHub 原始响应。
+- 回调成功后重定向到干净的站内 URL。来自评论区则返回原页面评论区；来自后台且为 admin 则进入原后台页或 /admin，user 则返回 /admin/login 显示已登录但无管理权限，提供返回博客和退出入口。避免重复自动发起授权。
+- POST /api/auth/logout：撤销当前本站会话并清除 Cookie，前台与后台同时退出。登录和退出均校验请求来源，登录限流。未配置时提供可理解的错误和重试入口。
+
+第七阶段：评论复用上述会话
+- GET /api/comments?path=… 返回 items、viewer 和 requireLogin。每项包含 id、parentId、author、avatar、content、createdAt、likes、liked。author、avatar 取关联用户当前昵称与头像，匿名使用游客展示值。viewer 为当前用户的展示资料或 null。公开评论不返回用户 ID、角色或登录凭据。
+- POST /api/comments 提交 path、content、parentId。服务端从会话取得作者，校验评论策略与父评论归属，返回 approved 或 pending。待审不公开，失败保留输入。正文按受限 Markdown 解析，不执行 HTML。
 - PUT /api/comments/{id}/like 提交目标状态 liked，返回确认后的 liked 和 likes。该接口对游客开放；同一操作重复请求不重复累加。按匿名访客或用户标识去重，不能仅依靠 IP。登录后归并同一浏览器已有点赞，不重复计数。
 
 7. Pagefind
@@ -597,9 +613,10 @@ analytics.enable=false 或开发环境下不注入。生产且启用时，按各
 - 公共 CDN 只用于界面资源，不得用来传递密码、会话、私密评论或后台数据。
 
 AI 模型服务：
-- 原型仅在用户点击“获取模型列表”并通过校验后请求所选服务。Base URL 使用 HTTPS（本机开发允许 HTTP），不得包含账号、查询串或片段，末尾 /models 不重复追加。只向确认的目标发送必要请求头，不跟随重定向，不附带站点 Cookie。供应商需允许浏览器跨域访问；正式接入由已鉴权的服务端按允许的服务地址请求。
+- 正式版使用本站管理接口：GET /api/admin/model-config 读取配置、POST /api/admin/model-config/models 获取列表、PUT /api/admin/model-config 保存。仅 admin 可用。前端首次设置或更换密钥时通过 HTTPS 提交给 Hono，后端向供应商发起请求。获取列表时临时输入仅供本次请求使用，保存后才写入 SQLite。沿用已存密钥时，后端必须确认协议和规范化后的 Base URL 均与已存配置一致。
+- Base URL 使用 HTTPS（本机开发允许 HTTP），不得包含账号、查询串或片段，末尾 /models 不重复追加。仅向允许的服务地址发送必要请求头，不跟随重定向，不附带站点 Cookie。
 - OpenAI 和 OpenAI Responses 是两个独立的协议选项，分别保存为 openai 和 openai-responses。两者默认 Base URL 均为 https://api.openai.com/v1，使用 Bearer 鉴权和 GET /models 获取列表。正式调用时，OpenAI 使用 POST /chat/completions，OpenAI Responses 使用 POST /responses，按所选协议构造请求和解析响应；不能因列表相同而合并配置。
-- 两种 OpenAI 协议与 Anthropic Messages 读取 data[].id；Google Gemini 读取 models[].name，去掉 models/ 前缀，按已声明的能力排除不支持生成内容的模型。按模型 ID 去空、去重。Anthropic 和 Gemini 在有下一页时继续获取。15 秒超时、权限不足、空列表、接口格式异常或跨域失败时明确提示并允许重试，仅显示接口返回的模型，不使用本地列表兜底。
+- 两种 OpenAI 协议与 Anthropic Messages 读取 data[].id；Google Gemini 读取 models[].name，去掉 models/ 前缀，按已声明的能力排除不支持生成内容的模型。按模型 ID 去空、去重。Anthropic 和 Gemini 在有下一页时继续获取。15 秒超时、权限不足、空列表、接口格式异常或连接失败时明确提示并允许重试，仅显示接口返回的模型，不使用本地列表兜底。
 
 
 十、数据存储规则
@@ -663,17 +680,18 @@ config.json 不负责保存文章正文；Markdown/YAML 不负责保存主题选
 - 若最终选择 Git-backed CMS 而非数据库，应另行统一改写本节约定的数据源，不得混用两套主数据。
 
 建议数据模型：
-- users：id、email（规范化后唯一）、role（仅允许 admin，唯一约束保证全站最多一名管理员）、display_name、created_at、updated_at。该表只存后台身份，密码摘要仅由 backend/.env 的 ADMIN_PASSWORD_MD5 提供。GitHub 评论者不写入 users。
-- sessions：id、user_id、token_hash、expires_at、created_at；只保存会话令牌哈希。
+- users：id（本站主键）、github_user_id（GitHub id，非空且唯一）、github_login（login）、display_name（name，缺省取 login）、avatar_url、profile_url（html_url）、role、created_at、updated_at、last_login_at。后台和评论共用，不存邮箱、密码或 GitHub 令牌。只有 github_user_id 用于匹配 GitHub 身份，用户名和昵称可变。
+- role 非空，限定 admin 或 user，默认 user。SQLite 对 role 建条件唯一索引，范围仅为 role='admin'，允许多个 user。首次分配与并发处理见第三章。角色只在账号创建时由后端决定。
+- sessions：id、user_id（关联 users.id）、token_hash、expires_at、created_at；只保存本站会话令牌哈希，鉴权时读取关联账号当前角色。
 - posts：id、title、slug（唯一）、summary、cover、content_markdown、status/draft、date、lastMod、sticky、comments、created_at、updated_at、deleted_at。
 - categories、tags 及 posts_categories、posts_tags：维护名称、slug 和多对多关系；统计由公开关联计算。
-- comments：id、page_id、parent_id、github_user_id（可空）、author、avatar、content、status、ip_hash（如确需）、created_at、reviewed_at、reviewed_by、deleted_at。
+- comments：id、page_id、parent_id、user_id（关联 users.id，游客可空）、content、status、ip_hash（如确需）、created_at、reviewed_at、reviewed_by、deleted_at。读取时从关联账号获取昵称与头像。
 - comment_likes：comment_id、actor_key、created_at。以评论和点赞者的组合保证唯一，取消赞时移除关联。游客使用服务端签发的匿名标识，不采集设备指纹。
 - friends：id、title、description、link（唯一）、avatar、visible、sort_order、created_at、updated_at、deleted_at。
 - projects：id、title、description、link、image、visible、sort_order、created_at、updated_at、deleted_at。
 - pages：id、slug（唯一）、title、description、comments、content_markdown、updated_at。
-- settings：公开配置的键值与更新时间；敏感配置不进入该公开读取表。
-- model_config：正式版按站点保存一条私有配置，包含协议、服务地址、模型 ID、思考等级、上下文长度及服务端密钥引用。API Key 只写入服务端密钥管理器，读取配置只返回是否已设置，不回传密钥；更换服务地址不能复用原密钥。
+- public_settings：公开配置的键值与更新时间；敏感配置不进入该公开读取表。
+- model_config：SQLite 中按站点保存一条私有配置，包含协议、服务地址、模型 ID、思考等级、上下文长度和 api_key_encrypted。Hono 加密保存 API Key，主密钥由后端独立保管；配置接口只用 hasApiKey 表示密钥状态。
 - audit_logs：管理员、动作、对象类型、对象 ID、时间和必要的变更摘要，用于追踪删除与审核。
 
 读取边界：
@@ -748,7 +766,7 @@ Tailwind 的暗色选择器为 [data-theme="dark"]；主内容最小高度为 ca
 
 13. 未来后端配置职责
 
-- DATABASE_URL、SESSION_SECRET、密码哈希参数和第三方私钥仅存在服务端环境变量或密钥管理器。
+- DATABASE_PATH、SESSION_SECRET、GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET 和 GITHUB_CALLBACK_URL 由后端部署配置提供。ADMIN_PASSWORD_MD5 只在首次初始化时使用。模型密钥的加密主密钥与 SQLite 分开保管。
 - PUBLIC_API_URL 等公开地址可以进入前端公开配置，但不能包含凭据。
 - 后台站点设置的常规配置只保存非敏感业务配置；AI 模型配置单独保存，不进入公开站点配置；密码、会话密钥和数据库凭据不得在设置页显示、编辑或通过 API 返回。
 - 生产、测试、开发环境使用不同数据库和会话密钥，禁止使用真实生产数据做公开原型演示。
@@ -820,8 +838,8 @@ Tailwind 的暗色选择器为 [data-theme="dark"]；主内容最小高度为 ca
 19. 功能与视觉冲突时，以本文档约束功能逻辑，以对应页面的界面设计 TXT 约束视觉表现；两者均不应绕过源码中的内容校验和安全边界。
 20. 新增后台原型只存在 analysis 中，当前 src 项目仍未实现后端。不得把原型中的“在线原型”、保存 Toast 或列表状态当作真实服务可用证明。
 21. 正式改造时先确定数据库主存储、迁移策略和部署模式，再实现 API；不得在前台读取数据库的同时让旧 Markdown 文件继续接受另一套写入。
-22. 后台所有路由和 API 必须做服务端鉴权，隐藏按钮不是权限控制；公开接口也必须服务端过滤草稿、待审评论和隐藏内容。
-23. 登录需要密码哈希、限流、HttpOnly/Secure 会话和退出失效；管理操作需要审计，删除与批量更新需要事务和二次确认。
+22. 除登录页外，后台页面和全部管理 API 必须在服务端校验 admin 角色；公开接口也必须服务端过滤草稿、待审评论和隐藏内容。
+23. GitHub 登录需要一次性 state 校验、限流、HttpOnly/Secure 会话和退出失效；管理操作需要审计，删除与批量更新需要事务和二次确认。
 24. 前后台共用 Markdown 渲染、安全清洗、slug、统计和排序规则；不能为了编辑器方便引入另一套不安全或不一致的解析器。
 25. 发布、编辑、删除后同步处理缓存、RSS、sitemap、Pagefind、分类标签统计和上下篇；失败时提供可恢复状态，不出现部分成功却无提示。
 26. 编辑器需要防止重复提交和并发覆盖，可使用 updated_at 乐观锁；离开未保存内容时提示，服务端失败时保留输入。

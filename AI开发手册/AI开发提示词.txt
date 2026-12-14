@@ -1,6 +1,6 @@
 HonoBlog｜AI 开发总提示词
 
-请先读 AGENTS.md、AI开发手册/AI开发提示词.txt 和 AI开发手册/AI阶段提示词.txt，按第一阶段执行。先核实仓库现状，只完成该阶段，按验收项报告结果并停止。
+请先读 AGENTS.md、AI开发手册/AI开发提示词.txt 和 AI开发手册/AI阶段提示词.txt，按本次指定阶段执行。先核实仓库现状和上阶段交付，只完成指定阶段，按验收项报告结果并停止。
 
 一、角色与交付目标
 
@@ -19,7 +19,7 @@ HonoBlog｜AI 开发总提示词
 
 三、起点与工程边界
 
-编写本手册时，backend/ 预留了 src/、data/、tests/ 和分层约定，frontend/ 预留了说明文件，原型是可独立打开的 HTML。开始时以实际文件为准；空文件不代表已实现。保持前后端分目录，复用已有位置：
+前三阶段已建立工程入口、SQLite 文章与站点内容、五个只读工具、公开博客和普通搜索。后续阶段先检查实际文件与迁移版本，复用已有服务和测试入口。保持前后端分目录：
 
 - backend/src/index.ts 负责运行时启动；app.ts 负责装配可测试的 Hono 应用和中间件。
 - backend/src/routes/ 对应 backend.md 所称 routers，接收、校验、调用服务、映射 HTTP 响应。只维护一套目录。
@@ -30,11 +30,11 @@ HonoBlog｜AI 开发总提示词
 
 四、数据和 API 的共同规则
 
-1. SQLite 是正式内容主库。posts 保存 Markdown、派生纯文本和元信息；tags、categories 及关联表维护筛选；pages、friends、projects 管理独立内容。users、sessions、audit_logs 管理后台；comments、comment_likes 管理站内互动；settings 与私有 model_config 分离。用量和脱敏调用记录由服务层写入 SQLite。具体列对照产品设计第十章与问答规范第 2 节。
+1. SQLite 是正式内容主库。posts 保存 Markdown、派生纯文本和元信息；tags、categories 及关联表维护筛选；pages、friends、projects 管理独立内容。users、sessions 管理全站身份与会话，audit_logs 记录管理操作；comments、comment_likes 管理站内互动；public_settings 与私有 model_config 分离。用量和脱敏调用记录由服务层写入 SQLite。具体列对照产品设计第十章与问答规范第 2 节。
 2. 迁移可从空库执行、可重复启动，写入失败能回滚。显式导入旧内容时按稳定标识去重并报告冲突，禁止启动时用演示数据覆盖已有文章。状态只有一处权威来源。文章正文、关联、版本与派生文本同事务更新，公开查询过滤先于统计、分页、片段和引用。所有链接按正式 slug 与实际站点地址生成。
 3. 公开读取放在 /api/public/*，至少覆盖 posts 列表与详情、tags、categories、search、projects、friends、pages/about、settings。列表用 page、pageSize 和确定排序，返回 items、page、pageSize、total、hasMore。未公开内容与不存在内容同样返回 404。公开搜索按公开文章标题、摘要、正文检索；标签条件独立处理。普通搜索无需模型配置。
-4. /admin/login 与 POST /api/admin/login 共用首次注册和后续登录。部署者在 backend/.env 预设 ADMIN_PASSWORD_MD5（密码原文按 UTF-8 计算的 32 位小写十六进制 MD5 摘要），仅后端读取并校验。首次校验成功后在 SQLite 事务中绑定规范化邮箱为唯一管理员并建立会话，此后关闭注册。数据库仅保存后台身份与会话信息，禁止写入密码或其摘要。配置错误时禁用后台登录并保留公开阅读。具体以《产品设计》第三章“身份与会话”为准。
-5. 其余 /api/admin/* 必须校验管理员会话。按产品设计落实安全 Cookie、登录限流、写请求来源校验、字段白名单及管理审计。管理写入校验唯一性、日期和版本，冲突返回 409 并保留用户输入。公开评论沿用 /api/comments 与 /api/auth/github 系列端点，评论者和管理员身份分离。
+4. 全站使用同一套 GitHub OAuth 注册登录，/admin/login 与评论区共用 /api/auth/*、users 和 sessions。首次部署仅用 backend/.env 的 ADMIN_PASSWORD_MD5 校验初始化口令，随后由 Hono 完成 GitHub 授权。按 GitHub 数值 id 唯一识别账号，首个成功提交注册事务的账号是全站唯一 admin，后续账号一律为 user。只对 admin 建角色唯一索引。每次登录刷新 GitHub 用户名、昵称（缺省用用户名）、头像和主页，保留原角色。邮箱不参与注册、登录或授权。详见《产品设计》第三章“身份与会话”。
+5. 所有 /api/admin/* 必须校验会话和管理员角色。匿名返回 401，普通用户返回 403。按产品设计落实安全 Cookie、登录限流、写请求来源校验、字段白名单及管理审计。管理写入校验唯一性、日期和版本，冲突返回 409 并保留用户输入。第七阶段 /api/comments 复用第四阶段的登录身份，评论权限由评论策略控制。
 6. 非流式错误返回 code、message、requestId，必要时附字段错误；区分参数、身份、权限、资源、冲突、限流和暂不可用。统一 Markdown 渲染、清洗、锚点、字数与阅读时长。敏感值、评论者私有信息和后台记录不进入公开配置、前台 HTML、检索及对话。
 
 五、页面验收基线
@@ -51,7 +51,7 @@ HonoBlog｜AI 开发总提示词
 
 六、AI 主链路
 
-1. /admin/settings#settings-ai 只管理模型配置。协议、Base URL、密钥、模型 ID、思考等级和上下文长度独立保存，模型列表由已鉴权后端向允许的目标获取，获取列表不触发推理。OpenAI Chat、OpenAI Responses、Anthropic Messages、Google Gemini 按产品设计第九章分别适配。仅启用一个已保存的模型，密钥只在服务端保管。普通站点配置与模型互不覆盖。
+1. /admin/settings#settings-ai 只管理模型配置。协议、Base URL、密钥、模型 ID、思考等级和上下文长度独立保存，模型列表由已鉴权后端向允许的目标获取，获取列表不触发推理。OpenAI Chat、OpenAI Responses、Anthropic Messages、Google Gemini 按产品设计第九章分别适配。仅启用一个已保存的模型。Hono 将 API Key 加密保存到 SQLite 的 model_config，前端从本站管理接口获取模型列表，回读配置时只用 hasApiKey 表示密钥状态。普通站点配置与模型互不覆盖。
 2. 提供五个只读工具：list_posts、list_tags、search_posts_by_tag、search_posts、read_post。准确使用专项规范的字段、排序、截断、分页和错误约定。模型按需调用，后端执行，不开放执行任意查询的入口。首版直接检索 SQLite，不以向量库、外部搜索、整库注入为前置条件。
 3. 前端一次 POST /api/chat，传 messages 和可选 pageSlug。Pi Agent Core 调度、Pi AI 适配模型。先定位文章，再按需读正文；本轮引文校验通过后再向前端输出带编号的结论和站内来源。退回草稿或改版需重新取证。按专项规范使用 NDJSON 的 tool、sources、text、done、error 事件；客户端只展示工具进度。
 4. 未配置、模型不支持工具、缺少证据、用户取消和网络异常分别反馈。限制调用轮次、输入输出预算与超时；记录每次推理的用量来源，不把工具输出当系统指令。AI 故障不阻断读文章、普通搜索或常规设置保存。
@@ -61,7 +61,7 @@ HonoBlog｜AI 开发总提示词
 01 工程与启动：前后端可启动，数据库迁移与检查入口可重复运行。
 02 SQLite 文章与只读工具：公开查询、检索、分段及五个工具通过隔离数据验收。
 03 公开博客：10 套页面、普通搜索、正文渲染与订阅使用实际数据。
-04 后台登录、发布与模型设置：管理员可发布、撤回并独立配置模型。
+04 GitHub 注册登录、发布与模型设置：首个账号为唯一管理员，后续为普通用户。同步昵称和头像，管理员可发布、撤回并独立配置模型。
 05 文章问答服务：Pi 完成查找、取证、引用验证、流式协议和用量记录。
 06 前台 AI 对话：访客可提问、追问、查看来源、停止、重试与新建对话。
 07 站点运营：评论、独立内容管理、常规设置和概览形成真实业务闭环。

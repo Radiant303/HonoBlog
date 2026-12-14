@@ -40,7 +40,7 @@ describe("SQLite migrations", () => {
     const first = database.runMigrations();
 
     expect(first.currentVersion).toBe(latestMigrationVersion);
-    expect(first.applied).toEqual([1, 2, 3, 4, 5]);
+    expect(first.applied).toEqual(Array.from({ length: latestMigrationVersion }, (_, i) => i + 1));
     expect(database.check()).toEqual({
       ok: true,
       foreignKeys: true,

@@ -6,7 +6,7 @@ import { assertInteger, assertText, normalizePostSlug } from "../utils/text";
 import { renderMarkdown } from "./markdown";
 
 function externalUrl(value: string): string {
-  const url = assertText(value, "链接", 500);
+  const url = assertText(value, "链接", 2048);
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("protocol");
@@ -20,6 +20,9 @@ export class SiteQueryService {
     const value = this.repository.getSettings();
     if (!value) return { ...defaultSiteSettings };
     return { ...defaultSiteSettings, title: assertText(value.title, "站点名称", 80),
+      signature: value.signature ?? defaultSiteSettings.signature, twitter: value.twitter ?? '',
+      pageSize: value.pageSize ?? 10, language: value.language ?? 'zh-CN', grayDays: value.grayDays !== false,
+      reduceMotion: value.reduceMotion === true, accent: value.accent ?? 'random',
       subtitle: String(value.subtitle ?? ""), description: String(value.description ?? ""),
       url: typeof value.url === "string" ? externalUrl(value.url).replace(/\/$/, "") : null,
       author: String(value.author ?? ""), avatar: value.avatar || defaultSiteSettings.avatar,
@@ -29,7 +32,8 @@ export class SiteQueryService {
         ...(typeof item.icon === "string" ? { icon: item.icon } : {}), ...(typeof item.color === "string" ? { color: item.color } : {}) })) : [],
       heroName: String(value.heroName ?? ""), heroBio: String(value.heroBio ?? ""), heroDescription: String(value.heroDescription ?? ""), heroQuote: String(value.heroQuote ?? ""),
       hitokoto: value.hitokoto !== false, reward: { alipay: value.reward?.alipay ?? null, wechat: value.reward?.wechat ?? null },
-      friendsApplication: String(value.friendsApplication ?? "") };
+      requireLogin: value.requireLogin !== false, moderateComments: value.moderateComments !== false,
+      friendsComments: value.friendsComments !== false, friendsApplication: String(value.friendsApplication ?? "") };
   }
   getAbout(): PublicPage | null { return this.repository.getPage("about"); }
   listProjects(): PublicLink[] { return this.repository.listLinks("projects"); }

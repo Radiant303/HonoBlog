@@ -5,7 +5,18 @@ export interface SocialLink {
   color?: string;
 }
 
+export interface SignaturePath { d: string; width: number; filled: boolean; duration: number }
+export interface Signature { mode: 'auto' | 'draw' | 'upload'; paths: SignaturePath[] }
+export type LinkKind = 'friends' | 'projects';
+export interface ManagedLink extends PublicLink { id: number; visible: boolean; sortOrder: number; version: number; }
 export interface PublicSiteSettings {
+  pageSize: number;
+  language: string;
+  twitter: string;
+  grayDays: boolean;
+  reduceMotion: boolean;
+  accent: string;
+  signature: Signature;
   title: string;
   subtitle: string;
   description: string;
@@ -23,6 +34,9 @@ export interface PublicSiteSettings {
   hitokoto: boolean;
   reward: { alipay: string | null; wechat: string | null };
   friendsApplication: string;
+  requireLogin: boolean;
+  moderateComments: boolean;
+  friendsComments: boolean;
 }
 
 export const defaultSiteSettings: PublicSiteSettings = {
@@ -30,7 +44,9 @@ export const defaultSiteSettings: PublicSiteSettings = {
   subtitle: "记录技术，也记录生活",
   description: "一个关于技术、学习与生活的独立博客。",
   url: null,
-  author: "HonoBlog",
+  author: "Hanbing",
+  pageSize: 10, language: 'zh-CN', twitter: '', grayDays: true, reduceMotion: false, accent: 'random',
+  signature: { mode: 'auto', paths: [] },
   avatar: "/images/hanbing.jpg",
   keywords: ["博客", "技术", "生活"],
   footer: "用文字记录每一次思考。",
@@ -42,6 +58,7 @@ export const defaultSiteSettings: PublicSiteSettings = {
   heroQuote: "",
   hitokoto: true,
   reward: { alipay: null, wechat: null },
+  requireLogin: true, moderateComments: true, friendsComments: true,
   friendsApplication: "欢迎交换友链。请先在贵站添加本站链接，再留下站点名称、地址、头像与简介。",
 };
 

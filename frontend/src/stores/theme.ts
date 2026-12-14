@@ -19,7 +19,7 @@ export function createThemeStore(): ThemeStore {
     resolved.value = preference.value === "system" ? (systemDark ? "dark" : "light") : preference.value;
     const dark = resolved.value === "dark";
     root.dataset.theme = resolved.value;
-    root.classList.toggle("gray", isGrayDay(new Date()));
+    root.classList.toggle("gray", root.dataset.grayDays !== 'false' && isGrayDay(new Date()));
     root.style.setProperty("--color-accent", dark ? themeWindow.__darkAccent || "252 207 49" : themeWindow.__lightAccent || "245 85 85");
     root.style.setProperty("--color-bg-root", dark ? themeWindow.__darkRoot || "0 2 18" : themeWindow.__lightRoot || "250 250 250");
   }

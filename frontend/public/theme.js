@@ -24,7 +24,6 @@
     ['#33A6B8', '#79F1A4'],
     ['#F55555', '#FCCF31'],
   ]
-  var pair = accents[(Math.random() * accents.length) | 0]
   function rgb(color) {
     if (color.indexOf('rgb(') === 0) return color.slice(4, -1).split(',').map(Number)
     var n = parseInt(color.slice(1), 16)
@@ -39,19 +38,19 @@
       })
       .join(' ')
   }
-  var root = document.documentElement.style
-  window.__lightAccent = rgb(pair[0]).join(' ')
-  window.__lightRoot = mix('rgb(250,250,250)', pair[0], 0.05)
-  root.setProperty('--color-accent', window.__lightAccent)
-  root.setProperty('--color-bg-root', window.__lightRoot)
-  window.__darkAccent = rgb(pair[1]).join(' ')
-  window.__darkRoot = mix('rgb(0,2,18)', pair[1], 0.12)
-  if (resolved === 'dark') {
-    root.setProperty('--color-accent', window.__darkAccent)
-    root.setProperty('--color-bg-root', window.__darkRoot)
+  var random = accents[(Math.random() * accents.length) | 0]
+  function applyAppearance() {
+    var root = document.documentElement, dark = root.dataset.theme === 'dark'
+    var pair = accents.find(function (item) { return item[0].toUpperCase() === root.dataset.accent }) || random
+    window.__lightAccent = rgb(pair[0]).join(' ')
+    window.__lightRoot = mix('rgb(250,250,250)', pair[0], 0.05)
+    window.__darkAccent = rgb(pair[1]).join(' ')
+    window.__darkRoot = mix('rgb(0,2,18)', pair[1], 0.12)
+    root.style.setProperty('--color-accent', dark ? window.__darkAccent : window.__lightAccent)
+    root.style.setProperty('--color-bg-root', dark ? window.__darkRoot : window.__lightRoot)
+    var now = new Date(), day = now.getMonth() + 1 + '-' + now.getDate()
+    root.classList.toggle('gray',root.dataset.grayDays !== 'false' && ['4-4', '5-12', '7-7', '9-18', '12-13'].includes(day))
   }
-  var now = new Date(),
-    day = now.getMonth() + 1 + '-' + now.getDate()
-  if (['4-4', '5-12', '7-7', '9-18', '12-13'].includes(day))
-    document.documentElement.classList.add('gray')
+  applyAppearance()
+  window.addEventListener('site-appearance', applyAppearance)
 })()

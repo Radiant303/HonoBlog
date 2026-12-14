@@ -23,12 +23,17 @@ export function useFocusTrap(open: Ref<boolean>, container: Ref<HTMLElement | nu
       document.addEventListener("keydown", keydown);
       await nextTick();
       await nextTick();
+      if (!open.value) return;
       const target = initialFocus?.value ?? focusable()[0] ?? container.value;
       target?.focus();
     } else {
       document.removeEventListener("keydown", keydown);
+      if (!previous) return;
       document.body.style.overflow = overflow;
-      previous?.focus();
+      const trigger = previous;
+      previous = null;
+      if (trigger.closest('[inert]')) await nextTick();
+      if (!open.value) trigger.focus();
     }
   }, { immediate: true });
   onBeforeUnmount(() => { document.removeEventListener("keydown", keydown); if (open.value) { document.body.style.overflow = overflow; previous?.focus(); } });

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
-const props = defineProps<{ name: string }>();
+import type { Signature } from '../../common/types';
+const props = defineProps<{ name: string; signature?: Signature; preview?: boolean; play?: boolean }>();
 const container = ref<HTMLElement | null>(null);
 const animations: Animation[] = [];
 const letters: Record<string, [number, string]> = {
@@ -17,7 +18,11 @@ onMounted(() => {
   const name = props.name.trim() || "HonoBlog", chars = Array.from(name);
   const drawing = svgElement("svg", { role: "img", "aria-label": `${name} 的签名`, height: 50, stroke: "currentColor", fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" });
   let elements: SVGElement[] = [];
-  if (chars.some((char) => !letters[char] && !letters[char.toLowerCase()])) {
+  const paths = props.signature?.paths ?? [];
+  if (paths.length) {
+    elements = paths.map(item => svgElement('path', { d:item.d, 'stroke-width':item.width,
+      fill:item.filled?'currentColor':'none', stroke:item.filled?'none':'currentColor' }));
+  } else if (chars.some((char) => !letters[char] && !letters[char.toLowerCase()])) {
     const text = svgElement("text", { "font-family": "KaiTi, STKaiti, Segoe Script, cursive", "font-size": 36, fill: "currentColor" });
     text.textContent = name;
     elements = [text];
@@ -34,21 +39,22 @@ onMounted(() => {
   drawing.append(...elements);
   container.value.replaceChildren(drawing);
   try {
-    const box = (drawing as SVGSVGElement).getBBox(), padding = 3, width = box.width + padding * 2, height = box.height + padding * 2;
-    if (width > padding * 2 && height > padding * 2) {
+    const box = (drawing as SVGSVGElement).getBBox(), padding = Math.max(3, ...paths.map(p => p.width / 2 + 1));
+    const width = box.width + padding * 2, height = box.height + padding * 2;
+    if (box.width || box.height || paths.length) {
       drawing.setAttribute("viewBox", `${box.x - padding} ${box.y - padding} ${width} ${height}`);
       drawing.setAttribute("width", String(Math.min(160, Math.max(45, Math.round(50 * width / height)))));
     }
   } catch { drawing.setAttribute("width", "160"); }
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !drawing.animate) return;
-  const weights = elements.map((element) => typeof SVGPathElement !== "undefined" && element instanceof SVGPathElement && element.getTotalLength ? element.getTotalLength() || 1 : 1), total = weights.reduce((sum, weight) => sum + weight, 0);
+  if ((props.preview && !props.play) || document.documentElement.dataset.reduceMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !drawing.animate) return;
+  const weights = elements.map((element,index) => paths[index]?.duration ?? (typeof SVGPathElement !== 'undefined' && element instanceof SVGPathElement && element.getTotalLength ? element.getTotalLength() || 1 : 1)), total = weights.reduce((sum, weight) => sum + weight, 0);
   let start = 0;
   elements.forEach((element, index) => {
-    const end = Math.min(1, start + weights[index]! / total), text = element.localName === "text";
+    const end = Math.min(1, start + weights[index]! / total), text = element.localName === "text" || !!paths[index]?.filled;
     if (!text) { element.setAttribute("pathLength", "1"); element.setAttribute("stroke-dasharray", "1"); }
     const hidden = text ? { clipPath: "inset(0 100% 0 0)" } : { strokeDashoffset: 1, opacity: 0 }, shown = text ? { clipPath: "inset(0)" } : { strokeDashoffset: 0, opacity: 1 };
     try {
-      animations.push(element.animate([{ ...hidden, offset: 0 }, { ...hidden, offset: start * .35 }, { ...hidden, opacity: 1, offset: start * .35 }, { ...shown, offset: end * .35 }, { ...shown, offset: .75 }, { ...hidden, offset: .9 }, { ...hidden, offset: 1 }], { duration: 8000, iterations: Infinity }));
+      animations.push(element.animate([{ ...hidden, offset: 0 }, { ...hidden, offset: start * .35 }, { ...hidden, opacity: 1, offset: start * .35 }, { ...shown, offset: end * .35 }, { ...shown, offset: .75 }, { ...hidden, offset: .9 }, { ...hidden, offset: 1 }], { duration: 8000, iterations: props.preview ? 1 : Infinity }));
     } catch { element.removeAttribute("stroke-dasharray"); element.removeAttribute("stroke-dashoffset"); }
     start = end;
   });

@@ -1,0 +1,25 @@
+import { onBeforeUnmount, ref, watch } from 'vue';
+import { getOverview } from '../api/overview';
+import type { Overview, Range } from '../common/overview';
+
+export function useOverview() {
+  const range = ref<Range>('month'), data = ref<Overview>();
+  const loading = ref(false), error = ref('');
+  let current: AbortController | undefined;
+  async function load() {
+    current?.abort();
+    const controller = current = new AbortController();
+    data.value = undefined; loading.value = true; error.value = '';
+    try {
+      const response = await getOverview(range.value, controller.signal);
+      if (!controller.signal.aborted) data.value = response;
+    } catch(cause) {
+      if (!controller.signal.aborted) error.value = (cause as Error).message;
+    } finally {
+      if (!controller.signal.aborted) loading.value = false;
+    }
+  }
+  watch(range,load,{immediate:true});
+  onBeforeUnmount(()=>current?.abort());
+  return { data, loading, error, range, load };
+}

@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { AppError } from "../common/common";
 import { OAUTH_BROWSER_COOKIE, SESSION_COOKIE, type AuthEnv, type AuthUser, type GithubProfile } from "../common/auth";
 import type { AppDatabase } from "../database/connection";
+import { mergeLikes } from "../database/comments";
 import { AuthRepository, type OAuthStateRecord } from "../database/auth";
 
 export interface AuthServiceOptions {
@@ -29,9 +30,12 @@ function cookie(name: string, value: string, secure: boolean, maxAge: number): s
   return `${name}=${encodeURIComponent(value)}; HttpOnly; ${secure ? "Secure; " : ""}SameSite=Lax; Path=/; Max-Age=${maxAge}`;
 }
 function safeReturnTo(value: unknown): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/admin/posts";
-  if (value.startsWith("/api/") || value.length > 512 || /[\r\n]/.test(value)) return "/admin/posts";
-  return value;
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/admin";
+  if (value.length > 2048 || /[\r\n\t]/.test(value)) return "/admin";
+  const target = new URL(value, 'https://site.invalid');
+  if (/^\/admin(?:\/|$)/.test(target.pathname)) return target.pathname + target.search + target.hash;
+  if (/^\/(?:friends|about|posts\/[^/]+)$/.test(target.pathname)) return target.pathname + '#comments';
+  return '/admin';
 }
 function optionalUrl(value: unknown, fallback: string | null): string | null {
   if (typeof value !== "string" || value.trim() === "") return fallback;
@@ -53,6 +57,15 @@ export class AuthService {
     this.sessionDays = options.sessionDays ?? 7;
     this.cookieSecure = options.cookieSecure ?? true;
   }
+  private readonly fallback = randomToken();
+  visitor(header?: string) {
+    const sign = (id: string) => createHmac('sha256', this.options.env.SESSION_SECRET || this.fallback).update('visitor:' + id).digest('base64url');
+    const existing = cookies(header).blog_visitor ?? '', id = existing.slice(0,43);
+    const valid = /^[\w-]{43}$/.test(id) && existing === `${id}.${sign(id)}`;
+    const token = valid ? id : randomToken();
+    return { key: 'guest:' + createHash('sha256').update(token).digest('hex'),
+      cookie: valid ? null : cookie('blog_visitor', `${token}.${sign(token)}`,this.cookieSecure,31_536_000) };
+  }
   private time(): string { return this.now().toISOString(); }
   private hash(token: string): string {
     const secret = this.options.env.SESSION_SECRET;
@@ -62,6 +75,13 @@ export class AuthService {
   configured(): boolean {
     const env = this.options.env;
     return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.GITHUB_CALLBACK_URL && env.SESSION_SECRET && env.SESSION_SECRET.length >= 32);
+  }
+  oauthStatus() {
+    try {
+      this.assertConfigured();
+      const url = new URL(this.options.env.GITHUB_CALLBACK_URL!);
+      return { configured: true, callbackUrl: url.origin + url.pathname };
+    } catch { return { configured: false, callbackUrl: null }; }
   }
   private assertConfigured(): void {
     if (!this.configured()) throw new AppError("AUTH_NOT_CONFIGURED", "GitHub 登录尚未配置，请联系部署者。", 503);
@@ -98,6 +118,7 @@ export class AuthService {
     if (now >= this.attempts.resetAt) this.attempts = { count: 0, resetAt: now + 15 * 60_000 };
     if (++this.attempts.count > 10) throw new AppError("RATE_LIMITED", "登录尝试过于频繁，请稍后再试。", 429, true);
     const needsSetup = this.repository.countUsers() === 0;
+    if (needsSetup && safeReturnTo(input.returnTo).endsWith('#comments')) throw new AppError('INITIALIZATION_REQUIRED','站点尚未初始化，请先由管理员完成注册。',403);
     if (needsSetup && !this.setupValid(input.setupPassword)) throw new AppError("INVALID_SETUP_PASSWORD", "初始化口令缺失或不正确。", 403);
     const token = randomToken(), browser = randomToken();
     const state: OAuthStateRecord = { tokenHash: this.hash(token), browserHash: this.hash(browser),
@@ -155,12 +176,14 @@ export class AuthService {
         this.repository.syncUser(account.id, profile, now);
         account = this.repository.getUser(account.id)!;
       }
+      const guest = this.visitor(input.cookieHeader);
+      if (!guest.cookie) mergeLikes(this.database,guest.key,account.id);
       this.repository.createSession({ tokenHash: this.hash(token), userId: account.id,
         expiresAt: new Date(this.now().getTime() + this.sessionDays * 86_400_000).toISOString() }, now);
       this.repository.audit(account.id, "auth.login", account.id.toString(), now);
       return account;
     });
-    const returnTo = user.role === "user" && claim.returnTo.startsWith("/admin") ? "/admin/login?reason=forbidden" : claim.returnTo === "/admin" ? "/admin/posts" : claim.returnTo;
+    const returnTo = user.role === "user" && claim.returnTo.startsWith("/admin") ? "/admin/login?reason=forbidden" : claim.returnTo;
     return { token, user, returnTo, cookies: [cookie(SESSION_COOKIE, token, this.cookieSecure, this.sessionDays * 86_400),
       cookie(OAUTH_BROWSER_COOKIE, "", this.cookieSecure, 0)] };
   }

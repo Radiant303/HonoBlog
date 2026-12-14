@@ -5,6 +5,7 @@ import { createApp, type SiteRenderer } from "./app";
 import { createDatabase, PostRepository } from "./database";
 import { SiteRepository } from "./database/site";
 import { HealthService } from "./services";
+import { createOperations } from "./services/operations";
 import { PostQueryService } from "./services/posts/query";
 import { SiteQueryService } from "./services/site";
 import { AuthService } from "./services/auth";
@@ -43,7 +44,7 @@ try {
 }
 const adminHtmlPath = resolve(frontendDist, "admin.html");
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
-  siteQueryService: site, frontendDist, renderSite,
+  siteQueryService: site, frontendDist, renderSite, operations: createOperations(database),
   authService: new AuthService(database, { env: process.env as AuthEnv }),
   adminPostService: new AdminPostService(database, repository),
   modelConfigService: models, chatService: chat,

@@ -1,0 +1,8 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+const props = defineProps<{src:string|null}>();
+const failed = ref(false);
+watch(() => props.src, () => failed.value = false);
+</script>
+<template><img class="account-image" :src="!failed && src || '/images/hanbing.jpg'" alt="" loading="lazy" referrerpolicy="no-referrer" @error="failed = true"></template>
+<style scoped>.account-image:not(.comment-avatar){width:32px;height:32px;flex:none;border-radius:50%;object-fit:cover}</style>

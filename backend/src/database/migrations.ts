@@ -222,6 +222,60 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: "comments_and_likes",
+    up(database) {
+      database.exec(`
+        CREATE TABLE comments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          page_id TEXT NOT NULL,
+          parent_id INTEGER,
+          user_id INTEGER REFERENCES users(id),
+          content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 10000),
+          status TEXT NOT NULL CHECK(status IN ('pending','approved','spam','deleted')),
+          version INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL,
+          reviewed_at TEXT, reviewed_by INTEGER REFERENCES users(id), deleted_at TEXT,
+          UNIQUE(page_id, id),
+          FOREIGN KEY(page_id, parent_id) REFERENCES comments(page_id, id)
+        ) STRICT;
+        CREATE INDEX idx_comments_parent ON comments(parent_id, status, page_id);
+        CREATE INDEX idx_comments_review ON comments(status, created_at DESC, id DESC);
+        CREATE TABLE comment_likes (
+          comment_id INTEGER NOT NULL REFERENCES comments(id),
+          actor_key TEXT NOT NULL, created_at TEXT NOT NULL,
+          PRIMARY KEY(comment_id, actor_key)
+        ) STRICT;
+        CREATE INDEX idx_likes_actor ON comment_likes(actor_key);
+      `);
+    },
+  },
+  {
+    version: 7,
+    name: "site_content_versions",
+    up(database) {
+      for (const table of ['friends','projects','pages','public_settings']) {
+        database.exec(`ALTER TABLE ${table} ADD COLUMN version INTEGER NOT NULL DEFAULT 1 CHECK(version>0);`);
+      }
+    },
+  },
+  {
+    version: 8,
+    name: 'public_page_views',
+    up(database) {
+      database.exec(`
+        CREATE TABLE page_views (
+          event_id TEXT PRIMARY KEY NOT NULL,
+          visitor_key TEXT NOT NULL,
+          page_key TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK(kind IN ('post','about','other')),
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_views_time ON page_views(created_at,visitor_key,kind);
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

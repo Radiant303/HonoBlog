@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from 'vue';
+const props = defineProps<{title:string; busy?:boolean; alert?:boolean}>();
+const emit = defineEmits<{ close:[] }>();
+const dialog = ref<HTMLDialogElement>();
+let previous: HTMLElement | null, overflow: string;
+onMounted(() => {
+  previous = document.activeElement as HTMLElement;
+  overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  dialog.value?.showModal();
+});
+onBeforeUnmount(() => { dialog.value?.close(); document.body.style.overflow = overflow; previous?.focus(); });
+function close() { if (!props.busy) emit('close'); }
+</script>
+<template>
+  <dialog ref="dialog" class="operation-dialog" :role="alert?'alertdialog':'dialog'" :aria-label="title" @cancel.prevent="close" @click.self="close">
+    <section><header class="admin-modal-head"><h2>{{title}}</h2><button class="icon-button" type="button" :disabled="busy" aria-label="关闭" @click="close">×</button></header>
+      <div class="admin-modal-body"><slot /></div><footer v-if="$slots.footer" class="admin-modal-footer"><slot name="footer" /></footer>
+    </section>
+  </dialog>
+</template>
+<style>
+.operation-dialog{margin:auto;padding:0;border:1px solid var(--color-border-default);width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);background:rgb(var(--color-bg-popover));color:inherit;border-radius:22.4px;box-shadow:0 18px 60px #0002;overflow:auto;overscroll-behavior:contain}
+.operation-dialog::backdrop{background:#0001;backdrop-filter:blur(4px)}
+.operation-dialog .admin-modal-head{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:10px 20px}
+.operation-dialog .admin-modal-head h2{font-size:16px;font-weight:500;margin:0}
+.operation-dialog .admin-modal-body{padding:18px 20px;overflow-wrap:anywhere}
+.operation-dialog .admin-modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;background:rgb(var(--color-muted)/.6);border-top:1px solid var(--color-border-default)}
+.operation-dialog .admin-modal-footer .btn{height:36px}
+@media(max-width:639px){.operation-dialog .admin-modal-body{padding:16px}.operation-dialog .admin-modal-footer{flex-direction:column}.operation-dialog .admin-modal-footer .btn{height:40px}}
+@media(prefers-reduced-motion:no-preference){.operation-dialog[open]{animation:enter-dialog .1s ease-out}@keyframes enter-dialog{from{opacity:0;transform:scale(.95)}}}
+</style>

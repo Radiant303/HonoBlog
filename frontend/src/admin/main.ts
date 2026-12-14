@@ -1,10 +1,14 @@
 import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import AdminApp from "./AdminApp.vue";
+import OverviewView from '../views/admin/OverviewView.vue';
 import AdminLayout from "../layouts/AdminLayout.vue";
 import LoginView from "../views/admin/LoginView.vue";
 import PostsView from "../views/admin/PostsView.vue";
 import EditorView from "../views/admin/EditorView.vue";
+import CommentsView from '../views/admin/CommentsView.vue';
+import AboutEditor from '../views/admin/AboutEditor.vue';
+import LinksView from '../views/admin/LinksView.vue';
 import SettingsView from "../views/admin/SettingsView.vue";
 import { restoreSession } from "./session";
 import { initializeTheme } from "./theme";
@@ -13,14 +17,18 @@ import "../styles/admin.css";
 initializeTheme();
 const router = createRouter({ history: createWebHistory(), routes: [
   { path: "/admin/login", name: "login", component: LoginView },
-  { path: "/admin", redirect: "/admin/posts" },
   { path: "/admin", component: AdminLayout, children: [
+    { path: '', name: 'overview', component: OverviewView },
+    { path: "comments", name: "comments", component: CommentsView },
     { path: "posts", name: "posts", component: PostsView },
     { path: "posts/new", name: "post-new", component: EditorView },
     { path: "posts/:id/edit", name: "post-edit", component: EditorView },
+    { path: 'projects', name: 'projects', component: LinksView, props: {kind:'projects'} },
+    { path: 'friends', name: 'friends', component: LinksView, props: {kind:'friends'} },
+    { path: 'pages/about', name: 'about', component: AboutEditor },
     { path: "settings", name: "settings", component: SettingsView },
   ] },
-  { path: "/:pathMatch(.*)*", redirect: "/admin/posts" },
+  { path: "/:pathMatch(.*)*", redirect: "/admin" },
 ] });
 router.beforeEach(async (to) => {
   const state = await restoreSession();
@@ -29,5 +37,6 @@ router.beforeEach(async (to) => {
   if (state.user.role !== "admin") return { name: "login", query: { reason: "forbidden" } };
   return true;
 });
-router.afterEach((to) => { document.title = `${to.name === "login" ? "登录" : to.name === "posts" ? "文章管理" : to.name === "settings" ? "站点设置" : to.name === "post-new" ? "新建文章" : "编辑文章"} - HonoBlog 管理后台`; });
+const titles: Record<string,string> = { overview:'管理概览', login:'登录', posts:'文章管理', 'post-new':'新建文章', 'post-edit':'编辑文章', settings:'站点设置', comments:'评论管理', projects:'项目管理', friends:'友链管理', about:'关于页面' };
+router.afterEach((to) => { document.title = `${titles[String(to.name)]} - HonoBlog 管理后台`; });
 createApp(AdminApp).use(router).mount("#admin");

@@ -12,11 +12,15 @@ export interface Paged<T> { items: T[]; page: number; pageSize: number; total: n
 export type PostSort = "home" | "latest";
 export interface ListQuery { page: number; pageSize: number; sort: PostSort; tag?: string; category?: string; }
 export interface TaxonomyQuery { page: number; pageSize: number; keyword?: string; }
+export interface Stroke { d: string; width: number; duration: number; filled: boolean }
+export interface Signature { mode: 'auto' | 'draw' | 'upload'; paths: Stroke[] }
 export interface SiteSettings {
+  signature?: Signature; twitter?: string; pageSize?: number; language?: string; accent?: string; grayDays?: boolean; reduceMotion?: boolean;
   title: string; subtitle: string; description: string; url: string | null; author: string;
   avatar: string | null; keywords: string[]; footer: string; startTime: string;
   social: { name: string; url: string; icon?: string; color?: string }[];
   heroName: string; heroBio: string; heroDescription: string; heroQuote: string;
+  requireLogin?: boolean; moderateComments?: boolean; friendsComments?: boolean;
   hitokoto: boolean; reward: { alipay: string | null; wechat: string | null }; friendsApplication: string;
 }
 export interface PageContent { slug: string; title: string; description: string | null; comments: boolean; contentHtml: string; updatedAt: string; }

@@ -11,7 +11,11 @@ import type { AuthService } from "../services/auth";
 import type { AdminPostService } from "../services/posts/admin";
 import type { ModelConfigService } from "../services/models";
 
-export interface PrivateServices { auth: AuthService; adminPosts: AdminPostService; models: ModelConfigService; }
+import { assertSameOrigin, jsonBody } from '../services/auth';
+import { createCommentRoutes } from "./comments";
+import type { Operations } from "../services/operations";
+
+export interface PrivateServices { auth: AuthService; adminPosts: AdminPostService; models: ModelConfigService; operations?: Operations; }
 
 export function createApiRoutes(
   healthService: HealthService,
@@ -29,7 +33,19 @@ export function createApiRoutes(
   if (postQueryService) routes.route("/public", createPublicRoutes(postQueryService, siteQueryService));
   if (privateServices) {
     routes.route("/auth", createAuthRoutes(privateServices.auth));
-    routes.route("/admin", createAdminRoutes(privateServices.auth, privateServices.adminPosts, privateServices.models));
+    const { auth, adminPosts, models, operations } = privateServices;
+    if (operations) {
+      routes.route('/comments', createCommentRoutes(auth, operations.comments));
+      routes.post('/public/views',async c=>{
+        assertSameOrigin(c.req);
+        const visitor=auth.visitor(c.req.header('cookie'));
+        operations.overview.record(await jsonBody(c.req),visitor.key);
+        if (visitor.cookie) c.header('set-cookie',visitor.cookie);
+        c.header('cache-control','private, no-store');
+        return c.json({ok:true});
+      });
+    }
+    routes.route("/admin", createAdminRoutes(auth, adminPosts, models, operations));
   }
 
   return routes;

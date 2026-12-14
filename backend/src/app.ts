@@ -32,6 +32,7 @@ export interface CreateAppOptions {
   adminPostService?: AdminPostService;
   modelConfigService?: ModelConfigService;
   chatService?: ChatService;
+  operations?: import("./services/operations").Operations;
   adminHtml?: string;
 }
 
@@ -50,7 +51,7 @@ export function createApp(options: CreateAppOptions): Hono {
   const app = new Hono();
   app.use("*", requestId());
   const privateServices = options.authService && options.adminPostService && options.modelConfigService
-    ? { auth: options.authService, adminPosts: options.adminPostService, models: options.modelConfigService } : undefined;
+    ? { auth: options.authService, adminPosts: options.adminPostService, models: options.modelConfigService, operations: options.operations } : undefined;
   app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices, options.chatService));
   app.all("/api/*", notFound);
 
@@ -78,17 +79,11 @@ export function createApp(options: CreateAppOptions): Hono {
       "referrer-policy": "same-origin" } }) : errorResponse(context, "ADMIN_UNAVAILABLE", "后台资源尚未构建。", 503);
     app.get("/admin/login", (context) => {
       const user = auth.userFromCookies(context.req.header("cookie"));
-      if (user?.role === "admin" && !context.req.query("reason")) return context.redirect("/admin/posts", 302);
+      if (user?.role === "admin" && !context.req.query("reason")) return context.redirect("/admin", 302);
       return adminResponse(context);
     });
-    app.get("/admin.html", (context) => context.redirect("/admin/posts", 302));
-    app.get("/admin", (context) => {
-      const user = auth.userFromCookies(context.req.header("cookie"));
-      if (!user) return context.redirect(`/admin/login?returnTo=${encodeURIComponent("/admin/posts")}`, 302);
-      if (user.role !== "admin") return context.redirect("/admin/login?reason=forbidden", 302);
-      return context.redirect("/admin/posts", 302);
-    });
-    app.get("/admin/*", (context) => {
+    app.get('/admin.html', context => context.redirect('/admin',302));
+    const protectedPage = (context: Context) => {
       const user = auth.userFromCookies(context.req.header("cookie"));
       if (!user) {
         const target = new URL(context.req.url);
@@ -96,7 +91,9 @@ export function createApp(options: CreateAppOptions): Hono {
       }
       if (user.role !== "admin") return context.redirect("/admin/login?reason=forbidden", 302);
       return adminResponse(context);
-    });
+    };
+    app.get('/admin',protectedPage);
+    app.get('/admin/*',protectedPage);
   }
 
   if (options.frontendDist && existsSync(options.frontendDist)) {
@@ -112,8 +109,10 @@ export function createApp(options: CreateAppOptions): Hono {
       const target = new URL(context.req.url);
       const rendered = await options.renderSite!({ url: target.pathname + target.search,
         origin: target.origin, posts, site });
-      return new Response(rendered.html, { status: rendered.status,
-        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      const visitor = rendered.status === 200 && options.operations && options.authService?.visitor(context.req.header('cookie'));
+      const headers = new Headers({ 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache' });
+      if (visitor && visitor.cookie) headers.set('set-cookie',visitor.cookie);
+      return new Response(rendered.html, { status: rendered.status, headers });
     });
   } else if (options.frontendDist && existsSync(join(options.frontendDist, "index.html"))) {
     app.get("/", serveStatic({ path: join(options.frontendDist, "index.html") }));

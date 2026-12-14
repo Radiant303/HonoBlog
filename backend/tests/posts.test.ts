@@ -33,7 +33,7 @@ afterEach(() => {
 describe("article schema and markdown", () => {
   test("version 2 creates all tables, reverse indexes and accepts empty datasets", async () => {
     const ctx = await context();
-    expect(latestMigrationVersion).toBe(5);
+    expect(latestMigrationVersion).toBeGreaterThanOrEqual(6);
     expect(ctx.database.check().ok).toBe(true);
 
     const names = ctx.database
@@ -77,7 +77,7 @@ describe("article schema and markdown", () => {
 
     const database = createDatabase({ path });
     try {
-      expect(database.runMigrations()).toEqual({ currentVersion: 5, applied: [2, 3, 4, 5] });
+      expect(database.runMigrations()).toEqual({ currentVersion: latestMigrationVersion, applied: Array.from({ length: latestMigrationVersion - 1 }, (_, i) => i + 2) });
       expect(database.check().ok).toBe(true);
       const tables = database
         .query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table';")

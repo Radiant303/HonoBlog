@@ -8,11 +8,12 @@ async function context(samples = false) { const ctx = await createTestContext(sa
 afterEach(() => { contexts.splice(0).forEach((ctx) => ctx.cleanup()); });
 
 describe("public site storage and feeds", () => {
-  test("version 2 upgrades only version 3 and preserves posts", async () => {
+  test("upgrading site content and versions preserves posts", async () => {
     const ctx = await context(true);
     for (const table of ["pages", "projects", "friends", "public_settings"]) ctx.database.query(`DROP TABLE ${table};`).run();
-    ctx.database.query("DELETE FROM schema_migrations WHERE version=3;").run();
-    expect(ctx.database.runMigrations()).toEqual({ currentVersion: 5, applied: [3] });
+    const currentVersion = ctx.database.getMigrationVersion();
+    ctx.database.query("DELETE FROM schema_migrations WHERE version IN (3,7);").run();
+    expect(ctx.database.runMigrations()).toEqual({ currentVersion, applied: [3,7] });
     expect(ctx.query.listPosts({ page: 1, pageSize: 10, sort: "latest" }).total).toBe(3);
   });
   test("empty independent content is null or empty and writes stay private", async () => {

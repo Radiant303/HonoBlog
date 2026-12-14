@@ -1,4 +1,5 @@
 import { reactive } from "vue";
+import { reportView } from './api/views';
 import { createSiteApp } from "./create-site";
 import type { SiteState } from "./common/types";
 import "./styles/main.css";
@@ -9,6 +10,10 @@ const state = reactive(JSON.parse(serialized) as SiteState);
 const { app, router } = createSiteApp(state);
 await router.isReady();
 app.mount("#app");
+if (state.page.kind !== 'notfound') void reportView(state.path);
+router.afterEach((to,from,failure) => {
+  if (!failure && to.path !== from.path && state.page.kind !== 'notfound') void reportView(to.path);
+});
 
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

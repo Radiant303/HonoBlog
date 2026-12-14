@@ -89,13 +89,13 @@ export async function loadSitePage(path: string, posts: SiteQueries, site: SiteC
   const withTotalWords = async <T extends PageData>(page: T): Promise<T> => ({ ...page,
     totalWords: (await getPublicPosts()).reduce((sum, post) => sum + post.wordCount, 0) });
   try {
-    const pathname = path.split("?")[0]!.replace(/\/+$/, "") || "/";
+    const pathname = path.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
     if (pathname === "/" || /^\/page\/\d+$/.test(pathname)) {
       const number = pathname === "/" ? 1 : Number(pathname.slice(6));
       if (number < 1 || number > 1000) missing();
-      const [result, tags, categories, total] = await Promise.all([posts.listPosts({ page: number, pageSize: 10, sort: "home" }),
+      const [result, tags, categories, total] = await Promise.all([posts.listPosts({ page: number, pageSize: settings.pageSize ?? 10, sort: "home" }),
         allTaxonomies(posts, "tags"), allTaxonomies(posts, "categories"), getPublicPosts()]);
-      if (number > Math.max(1, Math.ceil(result.total / 10))) missing();
+      if (number > Math.max(1, Math.ceil(result.total / result.pageSize))) missing();
       return { kind: "home", title: settings.title, description: settings.description, number,
         posts: result, tags, categories, totalWords: total.reduce((sum, post) => sum + post.wordCount, 0) };
     }
@@ -121,7 +121,7 @@ export async function loadSitePage(path: string, posts: SiteQueries, site: SiteC
     if (pathname === "/projects") return withTotalWords({ kind: "projects", title: "项目", description: "这些是我创建或参与的项目，如果你感兴趣不妨去给个 Star。", items: await site.listProjects() });
     if (pathname === "/about") {
       const page = await site.getAbout();
-      return withTotalWords({ kind: "about", title: "自述", description: page?.description ?? "这是一份站长的自述报告，请查收。", page, headings: headingsFromHtml(page?.contentHtml ?? "") });
+      return withTotalWords({ kind: "about", title: page?.title ?? "自述", description: page?.description ?? "这是一份站长的自述报告，请查收。", page, headings: headingsFromHtml(page?.contentHtml ?? "") });
     }
     if (pathname === "/friends") return withTotalWords({ kind: "friends", title: "朋友们", description: "我的小伙伴们和一些有趣的站点。", items: await site.listFriends(), applicationHtml: "" });
     missing();

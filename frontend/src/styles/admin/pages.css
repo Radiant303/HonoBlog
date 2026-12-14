@@ -83,7 +83,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .login-permission { color: rgb(var(--color-text-secondary)); line-height: 1.8; }
 .reference-login-buttons { display: flex; gap: 16px; margin-top: 30px; }
 .reference-login-buttons .btn { flex: 1; }
-.table-page { display: contents; }
+.table-page, .settings-page, .editor-page { display: contents; }
 .table-page .admin-content { min-height: 0; }
 .table-page .admin-content > section.admin-card { position: relative; }
 .table-actions-head { text-align: right; }
@@ -106,7 +106,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .editor-message.error { color: rgb(var(--color-danger)); }
 .editor-message.success { color: rgb(var(--color-success)); }
 .settings-nav button { display: flex; align-items: center; }
-.settings-stage-note { display: block; padding: 12px 8px; color: rgb(var(--color-text-secondary)); font-size: 12px; line-height: 1.6; }
 .model-settings .settings-section { display: grid; gap: 16px; }
 .model-settings .settings-section h2 { margin: 0; }
 .model-settings .form-group { min-width: 0; margin: 0; }
@@ -137,7 +136,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 @media (max-width: 639px) {
   .model-line { align-items: stretch; flex-direction: column; }
   .settings-nav { display: flex; align-items: center; }
-  .settings-stage-note { padding: 0 8px; }
   .editor-page .admin-page-head { flex-wrap: wrap; }
   .editor-page .admin-page-actions { width: 100%; }
   .article-title { grid-column: 1 / -1; }

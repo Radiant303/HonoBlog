@@ -5,7 +5,7 @@ import type { ModelConfigService } from "../services/models";
 import type { AdminPostService } from "../services/posts/admin";
 import type { ModelConfigInput } from "../common/models";
 
-export function createAdminRoutes(auth: AuthService, posts: AdminPostService, models: ModelConfigService): Hono {
+export function createAdminRoutes(auth: AuthService, posts: AdminPostService, models: ModelConfigService, operations?: import("../services/operations").Operations): Hono {
   const routes = new Hono();
   routes.use("*", async (context, next) => {
     context.set("adminUser", auth.requireAdmin(context.req.header("cookie")));
@@ -27,6 +27,24 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
     return parsed;
   };
   const actor = (context: { get(name: "adminUser"): { id: number } }) => context.get("adminUser").id;
+  if (operations) {
+    const { comments, management, overview } = operations;
+    routes.get('/overview', c => c.json(overview.read(c.req.query('range'))));
+    for (const kind of ['friends','projects'] as const) {
+      routes.get(`/${kind}`, c => c.json(management.links(kind,c.req.query())));
+      routes.post(`/${kind}`, async c => c.json(management.saveLink(kind,null,await write(c),actor(c)),201));
+      routes.put(`/${kind}/:id`, async c => c.json(management.saveLink(kind,Number(c.req.param('id')),await write(c),actor(c))));
+      routes.patch(`/${kind}/:id`, async c => c.json(management.change(kind,Number(c.req.param('id')),await write(c),actor(c))));
+      routes.delete(`/${kind}/:id`, async c => c.json(management.change(kind,Number(c.req.param('id')),await write(c),actor(c),true)));
+    }
+    routes.get('/pages/about', c => c.json(management.about()));
+    routes.put('/pages/about', async c => c.json(await management.saveAbout(await write(c),actor(c))));
+    routes.get('/settings', c => c.json({...management.settings(),oauth:auth.oauthStatus()}));
+    routes.put('/settings', async c => c.json(management.saveSettings(await write(c),actor(c))));
+    routes.get('/comments', c => c.json(comments.admin(c.req.query())));
+    routes.get('/comments/pending', c => c.json(comments.pending()));
+    routes.post('/comments/review', async c => c.json(comments.review(await write(c),actor(c))));
+  }
   routes.get("/posts", (context) => {
     const query = context.req.query(), status = query.status;
     if (status && !["draft", "published"].includes(status)) throw new AppError("INVALID_ARGUMENT", "发布状态无效。", 400);

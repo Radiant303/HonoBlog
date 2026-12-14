@@ -1,6 +1,7 @@
 @import "./prototype/theme.css";
 @import "./prototype/base.css";
 @import "./prototype/chat.css";
+@import "./prototype/comments.css";
 @import "katex/dist/katex.min.css";
 
 /* Vue 功能补充：原型布局保持不变，只补齐可访问性、异步状态和真实数据空态。 */
@@ -208,6 +209,12 @@
 }
 .signature-box svg {
   overflow: visible;
+}
+html[data-reduce-motion=true] *, html[data-reduce-motion=true] *::before, html[data-reduce-motion=true] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
 }
 .comments:empty {
   min-height: 32px;

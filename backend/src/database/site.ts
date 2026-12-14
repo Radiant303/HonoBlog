@@ -33,7 +33,7 @@ export class SiteRepository {
   saveSettings(settings: PublicSiteSettings, now: string): void {
     this.database.query(`INSERT INTO public_settings (key, value_json, updated_at)
       VALUES ('site', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,
-      updated_at=excluded.updated_at;`).run(JSON.stringify(settings), now);
+      version=version+1, updated_at=excluded.updated_at;`).run(JSON.stringify(settings), now);
   }
 
   getPage(slug: string): PublicPage | null {
@@ -47,7 +47,7 @@ export class SiteRepository {
     this.database.query(`INSERT INTO pages (slug, title, description, comments, content_markdown,
       content_html, content_text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(slug) DO UPDATE SET title=excluded.title, description=excluded.description,
-      comments=excluded.comments, content_markdown=excluded.content_markdown,
+      comments=excluded.comments, version=version+1, content_markdown=excluded.content_markdown,
       content_html=excluded.content_html, content_text=excluded.content_text, updated_at=excluded.updated_at;`)
       .run(page.slug, page.title, page.description, page.comments ? 1 : 0,
         page.contentMarkdown, page.contentHtml, page.contentText, page.updatedAt, page.updatedAt);
@@ -67,7 +67,7 @@ export class SiteRepository {
       created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(link) DO UPDATE SET title=excluded.title, description=excluded.description,
       ${image}=excluded.${image}, visible=excluded.visible, sort_order=excluded.sort_order,
-      updated_at=excluded.updated_at, deleted_at=NULL;`).run(item.title, item.description ?? null,
+      version=version+1, updated_at=excluded.updated_at, deleted_at=NULL;`).run(item.title, item.description ?? null,
       item.link, item.image ?? null, item.visible === false ? 0 : 1, item.sortOrder ?? 0, now, now);
   }
 }

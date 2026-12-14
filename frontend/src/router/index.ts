@@ -17,8 +17,8 @@ declare module "vue-router" {
   interface RouteMeta { page?: PageData }
 }
 
-export function createSiteRouter(state: SiteState, navigate: (path: string) => Promise<PageData>,
-  pageTransition = createPageTransition()) {
+export function createSiteRouter(state: SiteState, navigate: (path: string, settings?: SiteState['settings']) => Promise<PageData>,
+  pageTransition = createPageTransition(), refresh?: () => Promise<SiteState['settings']>) {
   let latestNavigation = 0;
   const router = createRouter({ history: typeof window === "undefined" ? createMemoryHistory() : createWebHistory(),
     scrollBehavior: pageTransition.scrollBehavior,
@@ -35,8 +35,19 @@ export function createSiteRouter(state: SiteState, navigate: (path: string) => P
       const navigation = ++latestNavigation;
       if (to.path === "/page/1") return { path: "/", replace: true };
       try {
-        const page = await navigate(to.fullPath);
+        const settings = await refresh?.().catch(() => state.settings);
         if (navigation !== latestNavigation) return false;
+        const page = settings ? await navigate(to.fullPath,settings) : await navigate(to.fullPath);
+        if (navigation !== latestNavigation) return false;
+        if (settings) {
+          state.settings = settings;
+          const root = document.documentElement;
+          root.lang = settings.language || 'zh-CN';
+          root.dataset.grayDays = String(settings.grayDays !== false);
+          root.dataset.reduceMotion = String(!!settings.reduceMotion);
+          root.dataset.accent = settings.accent ?? 'random';
+          window.dispatchEvent(new Event('site-appearance'));
+        }
         to.meta.page = page;
         state.page = page;
         state.path = to.path;

@@ -20,7 +20,7 @@ const articleSlug = computed(() => state.page.kind === "post" ? state.page.post.
 const { turns, busy, send, stop, reset } = useChat(() => articleSlug.value);
 const headerMeta = computed(() => {
   if (state.page.kind === "post") return { title: state.page.post.title, description: [...state.page.post.categories, ...state.page.post.tags].map((item) => item.name).join(" / "), slug: state.page.post.url };
-  if (state.page.kind === "about") return { title: "自述", description: state.page.description, slug: "/about" };
+  if (state.page.kind === "about") return { title: state.page.title, description: state.page.description, slug: "/about" };
   return null;
 });
 const metaVisible = computed(() => Boolean(headerMeta.value?.title && headerMeta.value.description && headerMeta.value.slug && scrollY.value >= 60));
@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
       </RouterView>
     </main>
     <template v-if="!isNotFound">
-      <footer class="site-footer"><div class="footer-lines"><div>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a> · Designed by <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></div><div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div><div :title="state.settings.footer"><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div></div><div class="theme-wrap"><ThemeSwitch /></div></footer>
+      <footer class="site-footer"><div class="footer-lines"><div>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a> · Designed by <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></div><div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div><div v-if="state.settings.footer">{{ state.settings.footer }}</div><div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div></div><div class="theme-wrap"><ThemeSwitch /></div></footer>
       <div class="back-top-wrap"><button class="circle-button back-top" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>
   </div>

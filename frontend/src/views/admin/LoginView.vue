@@ -36,7 +36,6 @@ async function logout() { try { await authApi.logout(); } catch { /* 清理本�
     <section class="reference-login-form" aria-labelledby="login-title"><div class="reference-login-logo"><img src="/images/hanbing.jpg" alt="站长头像"><h2 id="login-title">Blog Admin</h2></div>
       <template v-if="user?.role === 'user'"><p class="login-permission"><UserAvatar :src="user.avatarUrl"/> 已登录为 <strong>{{ user.displayName }}</strong>（@{{ user.login }}）。此账号可以使用前台身份，但没有后台管理权限。</p><div class="reference-login-buttons"><a class="btn" href="/">返回博客</a><button class="btn btn-primary" type="button" @click="logout">退出账号</button></div></template>
       <form v-else id="admin-login-form" :class="{ 'login-setup': needsOAuthSetup }" @submit.prevent="login">
-        <p v-if="needsOAuthSetup" class="reference-login-note">首次使用请填写 GitHub OAuth 配置（Client Secret 会加密保存到 SQLite），之后可在后台“站点设置 → 服务与评论”中修改。</p>
         <template v-if="needsOAuthSetup">
           <div class="form-group">
             <label class="sr-only" for="setup-oauth-client-id">GitHub Client ID</label>
@@ -54,12 +53,9 @@ async function logout() { try { await authApi.logout(); } catch { /* 清理本�
         <div v-if="session.needsSetup" class="form-group">
           <label class="sr-only" for="setup-password">首次初始化口令</label>
           <div class="reference-input"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" stroke-linecap="round"/></svg><input id="setup-password" v-model="password" class="form-control" :type="showPassword ? 'text' : 'password'" autocomplete="off" required placeholder="首次初始化口令"><button class="password-toggle" type="button" :aria-label="showPassword ? '隐藏口令' : '显示口令'" @click="showPassword = !showPassword"><i class="iconfont" :class="showPassword ? 'icon-check' : 'icon-ghost'" /></button></div>
-          <p class="reference-login-note setup-subnote">仅首次注册使用。GitHub 授权成功后，首个账号成为唯一管理员。</p>
         </div>
-        <p v-if="!session.needsSetup && !oauthConfigured && !user" class="reference-login-note">当前尚未配置 GitHub 登录，请先由已登录管理员在后台设置中填写，或由部署者在初始化阶段完成配置。</p>
         <p v-if="error" class="login-error" role="alert">{{ error }}</p>
         <button class="btn btn-primary github-login" type="submit" :disabled="loading || (!session.needsSetup && !oauthConfigured)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.87c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.86V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg><span>{{ loading ? "正在前往 GitHub…" : needsOAuthSetup ? "保存配置并前往 GitHub 注册" : session.needsSetup ? "验证并前往 GitHub 注册" : "使用 GitHub 登录" }}</span></button>
-        <p class="reference-login-note">GitHub 登录配置保存在 SQLite 中，仅读取 GitHub 公开账号资料，不使用邮箱判断身份或权限。</p>
       </form>
     </section></div></main>
 </template>

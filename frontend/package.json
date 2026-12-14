@@ -4,16 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node node_modules/vite/bin/vite.js",
-    "build": "vue-tsc --noEmit && vite build",
+    "dev": "node scripts/dev.mjs",
+    "build": "vue-tsc --noEmit && vite build --outDir dist/client --manifest && vite build --ssr src/entry-server.ts --outDir dist/server",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "vue": "^3.5.47"
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@vue/server-renderer": "^3.5.47",
+    "katex": "^0.19.1",
+    "qrcode": "^1.5.4",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",

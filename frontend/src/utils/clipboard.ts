@@ -1,0 +1,11 @@
+export async function copyText(value: string): Promise<void> {
+  try { await navigator.clipboard.writeText(value); }
+  catch (error) {
+    const textarea = document.createElement("textarea");
+    textarea.value = value; textarea.style.position = "fixed"; textarea.style.opacity = "0";
+    document.body.append(textarea); textarea.select();
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    if (!copied) throw error;
+  }
+}

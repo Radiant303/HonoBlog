@@ -79,8 +79,15 @@ export interface PublicPostItem {
   categories: PublicTaxonomy[];
 }
 
+export interface PublicHeading {
+  id: string;
+  text: string;
+  depth: number;
+}
+
 export interface PublicPostDetail extends PublicPostItem {
   contentHtml: string;
+  headings: PublicHeading[];
 }
 
 export interface PublicPostSearchItem extends PublicPostItem {

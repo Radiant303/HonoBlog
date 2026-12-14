@@ -12,17 +12,21 @@
     "build": "bun build src/index.ts --target=bun --outdir=dist",
     "db:migrate": "bun src/database/cli.ts migrate",
     "db:check": "bun src/database/cli.ts check",
-    "demo:tools": "bun tests/tools-demo.ts"
+    "demo:tools": "bun tests/tools-demo.ts",
+    "demo:site": "bun tests/site-demo.ts"
   },
   "dependencies": {
     "@hono/bun": "^1.0.1",
+    "@shikijs/rehype": "^4.6.1",
     "hast-util-sanitize": "^5.0.2",
+    "hast-util-to-string": "^3.0.1",
     "hono": "^5.0.2",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0",
     "rehype-slug": "^6.0.0",
     "rehype-stringify": "^10.0.1",
+    "remark-directive": "^4.0.0",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
@@ -33,6 +37,7 @@
   "devDependencies": {
     "@types/mdast": "^4.0.4",
     "bun-types": "^1.4.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "^8.4.2"
   }
 }

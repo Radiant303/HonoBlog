@@ -14,6 +14,7 @@ import type {
   TaxonomyListQuery,
 } from "../../common/posts";
 import { PostRepository, type TaxonomyKind } from "../../database/posts";
+import { extractHeadings } from "../markdown";
 import {
   assertInteger,
   literalOffset,
@@ -71,7 +72,8 @@ export class PostQueryService {
     const slug = normalizePostSlug(slugInput);
     const post = this.posts.getPublicBySlug(slug);
     if (!post) throw new AppError("NOT_FOUND", "文章不存在或未公开。", 404);
-    return { ...toPublicPostItem(post), contentHtml: post.contentHtml };
+    return { ...toPublicPostItem(post), contentHtml: post.contentHtml,
+      headings: extractHeadings(post.contentHtml) };
   }
 
   listTaxonomies(

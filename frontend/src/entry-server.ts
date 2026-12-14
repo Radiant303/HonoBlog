@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { renderToString } from "vue/server-renderer";
+import { reactive } from "vue";
+import { createSiteApp } from "./create-site";
+import { loadSitePage, withDefaultAvatar } from "./api/public";
+import type { SiteContentQueries, SiteQueries, SiteState } from "./common/types";
+import { escapeAttribute, headFor } from "./utils/seo";
+
+interface RenderContext { url: string; origin: string; posts: SiteQueries; site: SiteContentQueries; development?: boolean; }
+interface ManifestEntry { file: string; css?: string[]; isEntry?: boolean; }
+
+export async function renderSitePage(context: RenderContext): Promise<{ html: string; status: number }> {
+  const settings = withDefaultAvatar(await context.site.getSettings());
+  const page = await loadSitePage(context.url, context.posts, context.site, settings);
+  const state = reactive<SiteState>({ path: context.url.split("?")[0]!, origin: context.origin, page, settings });
+  const { app, router } = createSiteApp(state);
+  await router.push(context.url);
+  await router.isReady();
+  const content = await renderToString(app);
+  const meta = headFor(state);
+  const safe = escapeAttribute;
+  let styles = "", scripts = "";
+  if (context.development) {
+    scripts = '<script type="module" src="/@vite/client"></script><script type="module" src="/src/entry-client.ts"></script>';
+  } else {
+    const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "../client/.vite/manifest.json"), "utf8")) as Record<string, ManifestEntry>;
+    const entry = Object.values(manifest).find((candidate) => candidate.isEntry);
+    if (!entry) throw new Error("生产客户端入口未出现在 Vite manifest 中。");
+    styles = (entry.css ?? []).map((file) => `<link rel="stylesheet" href="/${safe(file)}">`).join("");
+    scripts = `<script type="module" src="/${safe(entry.file)}"></script>`;
+  }
+  const image = meta.image ? `<meta property="og:image" content="${safe(meta.image)}"><meta property="twitter:image" content="${safe(meta.image)}">` : "";
+  const json = JSON.stringify(state).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return { status: page.kind === "notfound" ? 404 : 200, html: `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${safe(meta.title)}</title><meta name="description" content="${safe(meta.description)}"><meta name="keywords" content="${safe(meta.keywords)}"><meta name="author" content="${safe(meta.author)}"><meta name="robots" content="${meta.noindex ? "noindex" : "index,follow"}"><link rel="canonical" href="${safe(meta.canonical)}"><meta property="og:type" content="${page.kind === "post" ? "article" : "website"}"><meta property="og:site_name" content="${safe(settings.title)}"><meta property="og:title" content="${safe(meta.title)}"><meta property="og:description" content="${safe(meta.description)}"><meta property="og:url" content="${safe(meta.canonical)}"><meta property="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}"><meta property="twitter:title" content="${safe(meta.title)}"><meta property="twitter:description" content="${safe(meta.description)}">${image}<link rel="alternate" type="application/rss+xml" title="${safe(settings.title)} RSS" href="${safe((settings.url ?? state.origin).replace(/\/$/, ""))}/rss.xml"><link rel="sitemap" type="application/xml" href="${safe((settings.url ?? state.origin).replace(/\/$/, ""))}/sitemap-index.xml"><link rel="icon" type="image/jpeg" href="/images/hanbing.jpg"><script src="/theme.js"></script>${styles}</head><body><div id="app">${content}</div><script id="__HONOBLOG_STATE__" type="application/json">${json}</script>${scripts}</body></html>` };
+}

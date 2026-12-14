@@ -81,6 +81,63 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 3,
+    name: "public_site_content",
+    up: (database) => {
+      database.exec(`
+        CREATE TABLE pages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          description TEXT,
+          comments INTEGER NOT NULL DEFAULT 0 CHECK (comments IN (0, 1)),
+          content_markdown TEXT NOT NULL,
+          content_html TEXT NOT NULL,
+          content_text TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE projects (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          description TEXT,
+          link TEXT NOT NULL UNIQUE,
+          image TEXT,
+          visible INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0, 1)),
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          deleted_at TEXT
+        ) STRICT;
+
+        CREATE TABLE friends (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          description TEXT,
+          link TEXT NOT NULL UNIQUE,
+          avatar TEXT,
+          visible INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0, 1)),
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          deleted_at TEXT
+        ) STRICT;
+
+        CREATE TABLE public_settings (
+          key TEXT PRIMARY KEY,
+          value_json TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE INDEX idx_projects_public ON projects (sort_order DESC, id DESC)
+          WHERE visible = 1 AND deleted_at IS NULL;
+        CREATE INDEX idx_friends_public ON friends (sort_order DESC, id DESC)
+          WHERE visible = 1 AND deleted_at IS NULL;
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

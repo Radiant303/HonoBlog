@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { AppError } from "../common/common";
 import type { PostSort, SearchScope } from "../common/posts";
 import { PostQueryService } from "../services/posts/query";
+import type { SiteQueryService } from "../services/site";
 import { assertInteger, assertText } from "../utils/text";
 
 interface PublicPage {
@@ -43,8 +44,15 @@ function scope(value: string | undefined): SearchScope {
   return result as SearchScope;
 }
 
-export function createPublicRoutes(posts: PostQueryService): Hono {
+export function createPublicRoutes(posts: PostQueryService, site?: SiteQueryService): Hono {
   const routes = new Hono();
+
+  if (site) {
+    routes.get("/settings", (context) => context.json(site.getSettings()));
+    routes.get("/projects", (context) => context.json({ items: site.listProjects() }));
+    routes.get("/friends", (context) => context.json({ items: site.listFriends() }));
+    routes.get("/pages/about", (context) => context.json({ page: site.getAbout() }));
+  }
 
   routes.get("/posts", (context) => {
     const query = context.req.query();

@@ -5,6 +5,8 @@ import { createDatabase, PostRepository, type AppDatabase } from "../src/databas
 import { HealthService } from "../src/services";
 import { PostTools, createToolRuntime, type ToolRuntime } from "../src/services/agents";
 import { PostQueryService } from "../src/services/posts/query";
+import { SiteRepository } from "../src/database/site";
+import { SiteImportService, SiteQueryService } from "../src/services/site";
 import { PostWriteService } from "../src/services/posts/write";
 import type { PostRecord, PostWriteInput } from "../src/common/posts";
 
@@ -13,6 +15,8 @@ export interface TestContext {
   database: AppDatabase;
   repository: PostRepository;
   query: PostQueryService;
+  site: SiteQueryService;
+  siteImport: SiteImportService;
   write: PostWriteService;
   tools: PostTools;
   runtime: ToolRuntime;
@@ -107,6 +111,9 @@ export async function createTestContext(withSamples = false): Promise<TestContex
   const repository = new PostRepository(database);
   const query = new PostQueryService(repository);
   const write = new PostWriteService(database, repository);
+  const siteRepository = new SiteRepository(database);
+  const site = new SiteQueryService(siteRepository);
+  const siteImport = new SiteImportService(database, siteRepository);
   const tools = new PostTools(query);
   let resultSequence = 0;
   const runtime: ToolRuntime = {
@@ -116,6 +123,7 @@ export async function createTestContext(withSamples = false): Promise<TestContex
   const app = createApp({
     healthService: new HealthService(database),
     postQueryService: query,
+    siteQueryService: site,
   });
   const cleanup = () => {
     database.close();
@@ -124,7 +132,7 @@ export async function createTestContext(withSamples = false): Promise<TestContex
 
   try {
     if (withSamples) await seedSamples(write);
-    return { directory, database, repository, query, write, tools, runtime, app, cleanup };
+    return { directory, database, repository, query, site, siteImport, write, tools, runtime, app, cleanup };
   } catch (error) {
     cleanup();
     throw error;

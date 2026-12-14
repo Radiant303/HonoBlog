@@ -1,0 +1,9 @@
+@import "./prototype/base.css";
+@import "katex/dist/katex.min.css";
+@import "./admin/base.css";
+@import "./admin/layout.css";
+@import "./admin/forms.css";
+@import "./admin/tables.css";
+@import "./admin/controls.css";
+@import "./admin/filters.css";
+@import "./admin/pages.css";

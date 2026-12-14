@@ -138,6 +138,69 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 4,
+    name: "identity_sessions_and_model_config",
+    up: (database) => {
+      database.exec(`
+        CREATE TABLE users (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          github_user_id TEXT NOT NULL UNIQUE,
+          role TEXT NOT NULL CHECK (role IN ('admin', 'user')),
+          login TEXT NOT NULL,
+          display_name TEXT NOT NULL,
+          avatar_url TEXT,
+          profile_url TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          last_login_at TEXT NOT NULL
+        ) STRICT;
+        CREATE UNIQUE INDEX users_single_admin ON users(role) WHERE role = 'admin';
+
+        CREATE TABLE sessions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX idx_sessions_user ON sessions(user_id);
+        CREATE INDEX idx_sessions_expiry ON sessions(expires_at);
+
+        CREATE TABLE oauth_states (
+          token_hash TEXT PRIMARY KEY,
+          browser_hash TEXT NOT NULL,
+          return_to TEXT NOT NULL,
+          setup_authorized INTEGER NOT NULL CHECK (setup_authorized IN (0, 1)),
+          expires_at TEXT NOT NULL,
+          consumed_at TEXT,
+          created_at TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX idx_oauth_states_expiry ON oauth_states(expires_at);
+
+        CREATE TABLE model_config (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          protocol TEXT NOT NULL CHECK (protocol IN ('openai', 'openai-responses', 'anthropic', 'gemini')),
+          base_url TEXT NOT NULL,
+          model_id TEXT NOT NULL,
+          reasoning TEXT NOT NULL CHECK (reasoning IN ('auto', 'low', 'medium', 'high')),
+          context_length INTEGER NOT NULL CHECK (context_length > 0),
+          api_key_encrypted TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE audit_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          action TEXT NOT NULL,
+          target TEXT,
+          metadata_json TEXT,
+          created_at TEXT NOT NULL
+        ) STRICT;
+        CREATE INDEX idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

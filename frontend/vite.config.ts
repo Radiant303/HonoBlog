@@ -1,4 +1,6 @@
 import vue from "@vitejs/plugin-vue";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -7,6 +9,23 @@ function siteRenderer(backendOrigin: string): Plugin {
     server.middlewares.use(async (request, response, next) => {
       if (request.method !== "GET" || !request.headers.accept?.includes("text/html") || request.url?.startsWith("/api/")) return next();
       try {
+        const target = new URL(request.url!, `http://${request.headers.host ?? "localhost"}`);
+        if (target.pathname === "/admin" || target.pathname.startsWith("/admin/")) {
+          const authResponse = await fetch(`${backendOrigin}/api/auth/me`, { headers: { cookie: request.headers.cookie ?? "", accept: "application/json" }, cache: "no-store" });
+          const auth = await authResponse.json() as { user: { role: string } | null };
+          if (target.pathname === "/admin/login") {
+            if (auth.user?.role === "admin" && !target.searchParams.has("reason")) { response.statusCode = 302; response.setHeader("location", "/admin/posts"); response.end(); return; }
+          } else if (!auth.user) {
+            response.statusCode = 302; response.setHeader("location", `/admin/login?returnTo=${encodeURIComponent(target.pathname + target.search)}`); response.end(); return;
+          } else if (auth.user.role !== "admin") {
+            response.statusCode = 302; response.setHeader("location", "/admin/login?reason=forbidden"); response.end(); return;
+          } else if (target.pathname === "/admin") {
+            response.statusCode = 302; response.setHeader("location", "/admin/posts"); response.end(); return;
+          }
+          const html = await server.transformIndexHtml(request.url!, readFileSync(resolve(import.meta.dirname, "admin.html"), "utf8"));
+          response.statusCode = 200; response.setHeader("content-type", "text/html; charset=utf-8");
+          response.setHeader("cache-control", "no-store"); response.setHeader("x-robots-tag", "noindex, nofollow"); response.end(html); return;
+        }
         const [{ renderSitePage }, { createRemoteQueries }] = await Promise.all([server.ssrLoadModule("/src/entry-server.ts"), server.ssrLoadModule("/src/api/public.ts")]);
         const queries = createRemoteQueries(backendOrigin);
         const result = await renderSitePage({ url: request.url!, origin: `http://${request.headers.host ?? "localhost"}`, ...queries, development: true });
@@ -26,7 +45,7 @@ export default defineConfig(({ mode }) => {
   const backendOrigin = env.BACKEND_ORIGIN || "http://127.0.0.1:3000";
   return { plugins: [vue(), siteRenderer(backendOrigin)],
     server: { host: "127.0.0.1", port: 5173, proxy: Object.fromEntries(["/api", "/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/robots.txt"].map((path) => [path, { target: backendOrigin, changeOrigin: true }])) },
-    build: { target: "es2022" },
+    build: { target: "es2022", rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin.html") } } },
     test: { environment: "happy-dom", include: ["tests/**/*.spec.ts"] },
   };
 });

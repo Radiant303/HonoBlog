@@ -12,7 +12,7 @@ describe("public site storage and feeds", () => {
     const ctx = await context(true);
     for (const table of ["pages", "projects", "friends", "public_settings"]) ctx.database.query(`DROP TABLE ${table};`).run();
     ctx.database.query("DELETE FROM schema_migrations WHERE version=3;").run();
-    expect(ctx.database.runMigrations()).toEqual({ currentVersion: 3, applied: [3] });
+    expect(ctx.database.runMigrations()).toEqual({ currentVersion: 4, applied: [3] });
     expect(ctx.query.listPosts({ page: 1, pageSize: 10, sort: "latest" }).total).toBe(3);
   });
   test("empty independent content is null or empty and writes stay private", async () => {

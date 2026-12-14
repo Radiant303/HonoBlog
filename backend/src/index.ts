@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createApp, type SiteRenderer } from "./app";
 import { createDatabase, PostRepository } from "./database";
@@ -6,6 +7,10 @@ import { SiteRepository } from "./database/site";
 import { HealthService } from "./services";
 import { PostQueryService } from "./services/posts/query";
 import { SiteQueryService } from "./services/site";
+import { AuthService } from "./services/auth";
+import type { AuthEnv } from "./common/auth";
+import { AdminPostService } from "./services/posts/admin";
+import { ModelConfigService } from "./services/models";
 
 function readPort(): number {
   const port = Number(process.env.PORT ?? "3000");
@@ -28,8 +33,13 @@ try {
 } catch (error) {
   console.warn(`[frontend] SSR module unavailable: ${error instanceof Error ? error.message : "unknown error"}`);
 }
+const adminHtmlPath = resolve(frontendDist, "admin.html");
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
-  siteQueryService: site, frontendDist, renderSite });
+  siteQueryService: site, frontendDist, renderSite,
+  authService: new AuthService(database, { env: process.env as AuthEnv }),
+  adminPostService: new AdminPostService(database, new PostRepository(database)),
+  modelConfigService: new ModelConfigService(database, { encryptionKey: process.env.MODEL_CONFIG_ENCRYPTION_KEY }),
+  adminHtml: existsSync(adminHtmlPath) ? readFileSync(adminHtmlPath, "utf8") : undefined });
 let server: ReturnType<typeof Bun.serve>;
 try { server = Bun.serve({ hostname, port, fetch: app.fetch }); }
 catch (error) { database.close(); throw error; }

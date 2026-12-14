@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@vue/test-utils";
+import { defineComponent } from "vue";
+import { useModelConfig } from "../src/composables/useModelConfig";
+
+function setup() {
+  let composable!: ReturnType<typeof useModelConfig>;
+  const wrapper = mount(defineComponent({ setup() { composable = useModelConfig(); return () => null; } }));
+  return { model: composable, wrapper };
+}
+function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
+const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe("模型配置页面状态", () => {
+  it("连接变化取消旧请求，迟到结果不回填，重新获取仅保留仍存在的选择", async () => {
+    const first = deferred<Response>(), calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input); calls.push(url);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { protocol?: string };
+      if (body.protocol === "anthropic") return Promise.resolve(response({ items: [{ id: "claude-one", contextLength: 200000 }, { id: "claude-two", contextLength: null }] }));
+      return first.promise;
+    }));
+    const { model, wrapper } = setup(); model.apiKey.value = "not-a-real-key";
+    const pending = model.fetchModels(); expect(model.loading.value).toBe(true);
+    model.protocol.value = "anthropic"; model.connectionChanged("protocol"); first.resolve(response({ items: [{ id: "stale-model", contextLength: null }] })); await pending;
+    expect(model.protocol.value).toBe("anthropic");
+    expect(model.models.value).toEqual([]);
+    expect(model.apiKey.value).toBe("");
+    model.apiKey.value = "second-test-key"; await model.fetchModels();
+    expect(model.modelId.value).toBe("");
+    model.selectModel(model.models.value[0]!); expect(model.modelId.value).toBe("claude-one");
+    await model.fetchModels(); expect(model.modelId.value).toBe("claude-one");
+    expect(calls.every((url) => !url.includes("test-key") && !url.includes("real-key"))).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("保存后清空密钥，回读不包含密钥或密文", async () => {
+    let savedBody = "";
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/models")) return response({ items: [{ id: "gpt-test", contextLength: 65536 }] });
+      if (init?.method === "PUT") { savedBody = String(init.body); return response({ config: { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test", reasoning: "medium", contextLength: 32768, hasApiKey: true } }); }
+      return response({ config: null });
+    }));
+    const { model, wrapper } = setup(); await model.restore(); model.apiKey.value = "temporary-secret"; await model.fetchModels(); model.selectModel(model.models.value[0]!);
+    model.reasoning.value = "medium"; expect(model.canSave.value).toBe(true);
+    await expect(model.save()).resolves.toBe(true);
+    expect(model.apiKey.value).toBe(""); expect(model.hasApiKey.value).toBe(true);
+    expect(savedBody).toContain('"modelId":"gpt-test"');
+    expect(savedBody).not.toContain("encrypted");
+    expect(model.notice.value).not.toContain("temporary-secret");
+    model.contextLength.value = 65537; expect(model.canSave.value).toBe(false);
+    wrapper.unmount();
+  });
+});

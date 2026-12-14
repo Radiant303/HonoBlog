@@ -8,6 +8,9 @@ import { createApiRoutes } from "./routes";
 import type { HealthService } from "./services";
 import type { PostQueryService } from "./services/posts/query";
 import type { SiteQueryService } from "./services/site";
+import type { AuthService } from "./services/auth";
+import type { AdminPostService } from "./services/posts/admin";
+import type { ModelConfigService } from "./services/models";
 import { renderRobots, renderRss, renderSitemap, renderSitemapIndex } from "./services/syndication";
 
 export interface SiteRenderContext {
@@ -24,6 +27,10 @@ export interface CreateAppOptions {
   siteQueryService?: SiteQueryService;
   frontendDist?: string;
   renderSite?: SiteRenderer;
+  authService?: AuthService;
+  adminPostService?: AdminPostService;
+  modelConfigService?: ModelConfigService;
+  adminHtml?: string;
 }
 
 function errorResponse(context: Context, code: string, message: string,
@@ -40,7 +47,9 @@ function notFound(context: Context): Response {
 export function createApp(options: CreateAppOptions): Hono {
   const app = new Hono();
   app.use("*", requestId());
-  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService));
+  const privateServices = options.authService && options.adminPostService && options.modelConfigService
+    ? { auth: options.authService, adminPosts: options.adminPostService, models: options.modelConfigService } : undefined;
+  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices));
   app.all("/api/*", notFound);
 
   app.onError((error, context) => {
@@ -58,6 +67,34 @@ export function createApp(options: CreateAppOptions): Hono {
     app.get("/sitemap.xml", (context) => xml(renderSitemap(posts, site, new URL(context.req.url).origin)));
     app.get("/sitemap-index.xml", (context) => xml(renderSitemapIndex(site, new URL(context.req.url).origin)));
     app.get("/robots.txt", (context) => context.text(renderRobots(site, new URL(context.req.url).origin)));
+  }
+
+  if (options.authService) {
+    const auth = options.authService, html = options.adminHtml;
+    const adminResponse = (context: Context) => html ? new Response(html, { headers: {
+      "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow",
+      "referrer-policy": "same-origin" } }) : errorResponse(context, "ADMIN_UNAVAILABLE", "后台资源尚未构建。", 503);
+    app.get("/admin/login", (context) => {
+      const user = auth.userFromCookies(context.req.header("cookie"));
+      if (user?.role === "admin" && !context.req.query("reason")) return context.redirect("/admin/posts", 302);
+      return adminResponse(context);
+    });
+    app.get("/admin.html", (context) => context.redirect("/admin/posts", 302));
+    app.get("/admin", (context) => {
+      const user = auth.userFromCookies(context.req.header("cookie"));
+      if (!user) return context.redirect(`/admin/login?returnTo=${encodeURIComponent("/admin/posts")}`, 302);
+      if (user.role !== "admin") return context.redirect("/admin/login?reason=forbidden", 302);
+      return context.redirect("/admin/posts", 302);
+    });
+    app.get("/admin/*", (context) => {
+      const user = auth.userFromCookies(context.req.header("cookie"));
+      if (!user) {
+        const target = new URL(context.req.url);
+        return context.redirect(`/admin/login?returnTo=${encodeURIComponent(target.pathname + target.search)}`, 302);
+      }
+      if (user.role !== "admin") return context.redirect("/admin/login?reason=forbidden", 302);
+      return adminResponse(context);
+    });
   }
 
   if (options.frontendDist && existsSync(options.frontendDist)) {

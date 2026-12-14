@@ -1,0 +1,195 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { createApp } from "../src/app";
+import { createDatabase, PostRepository } from "../src/database";
+import { AuthService } from "../src/services/auth";
+import { AdminPostService } from "../src/services/posts/admin";
+import { PostQueryService } from "../src/services/posts/query";
+import { PostWriteService } from "../src/services/posts/write";
+import { HealthService } from "../src/services";
+import { SiteQueryService } from "../src/services/site";
+import { SiteRepository } from "../src/database/site";
+import { ModelConfigService } from "../src/services/models";
+import { PostTools } from "../src/services/agents";
+import { createTestContext, inputFromPost, postInput, seedSamples, type TestContext } from "./helpers";
+
+const password = "correct horse battery staple";
+const env = { GITHUB_CLIENT_ID: "client", GITHUB_CLIENT_SECRET: "secret",
+  GITHUB_CALLBACK_URL: "https://blog.example/api/auth/github/callback",
+  SESSION_SECRET: "session-secret-that-is-long-enough-123", ADMIN_PASSWORD_MD5: createHash("md5").update(password).digest("hex") };
+const contexts: TestContext[] = [];
+afterEach(() => { while (contexts.length) contexts.pop()!.cleanup(); });
+interface Profile { id: string; login: string; name?: string | null; email?: string | null; avatar_url?: string | null; html_url?: string; }
+function github(profileByCode: Record<string, Profile | null>): typeof fetch {
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    if (url.includes("access_token")) {
+      const body = JSON.parse(String(init?.body)) as { code: string };
+      return Response.json({ access_token: `token-for-${body.code}` });
+    }
+    if (url === "https://api.github.com/user") {
+      const code = String(init?.headers && new Headers(init.headers).get("authorization")).replace("Bearer token-for-", "");
+      const profile = profileByCode[code];
+      if (!profile) return Response.json({ message: "failure" }, { status: 401 });
+      const { id, ...rest } = profile;
+      const raw = `${JSON.stringify(rest).slice(0, -1)},"id":${id}}`;
+      return new Response(raw, { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+}
+async function setup(profiles: Record<string, Profile | null>, options: { withPost?: boolean; sessionDays?: number } = {}) {
+  const context = await createTestContext(false); contexts.push(context);
+  if (options.withPost) await context.write.createPublished(postInput());
+  const auth = new AuthService(context.database, { env, fetch: github(profiles), cookieSecure: false, sessionDays: options.sessionDays });
+  return { context, auth };
+}
+async function authorize(auth: AuthService, code: string, setupPassword?: string, returnTo = "/admin/posts") {
+  const start = auth.beginAuthorization({ returnTo, setupPassword });
+  const browser = start.cookies[0]!.split(";")[0]!;
+  const result = await auth.completeAuthorization({ state: new URL(start.authorizationUrl).searchParams.get("state")!, code, cookieHeader: browser });
+  return { ...result, cookie: result.cookies[0]!.split(";")[0]! };
+}
+function appFor(context: TestContext, auth: AuthService) {
+  const adminPosts = new AdminPostService(context.database, context.repository, context.write);
+  const models = new ModelConfigService(context.database, { encryptionKey: "a".repeat(64) });
+  return createApp({ healthService: new HealthService(context.database), postQueryService: context.query,
+    siteQueryService: context.site, authService: auth, adminPostService: adminPosts, modelConfigService: models,
+    adminHtml: "<html><head><meta name=robots content=noindex></head><body>admin</body></html>" });
+}
+const writeHeaders = { origin: "http://localhost", "sec-fetch-site": "same-origin", "content-type": "application/json" };
+
+describe("GitHub OAuth、唯一管理员与会话", () => {
+  test("已有文章时空库初始化，失败不占管理员，前两名并发角色唯一", async () => {
+    const { context, auth } = await setup({ first: { id: "9007199254740993", login: "first", name: "  ", email: null },
+      second: { id: "2", login: "second", email: "same@example.test" }, third: { id: "3", login: "third", email: "same@example.test" } }, { withPost: true });
+    expect(context.repository.getPublicBySlug("sample-post")).not.toBeNull();
+    expect(() => auth.beginAuthorization({ setupPassword: "bad" })).toThrow("初始化口令");
+    expect(auth.repository.countUsers()).toBe(0);
+    expect(() => auth.beginAuthorization({})).toThrow("初始化口令");
+    const first = auth.beginAuthorization({ setupPassword: password, returnTo: "/admin/posts" });
+    const second = auth.beginAuthorization({ setupPassword: password, returnTo: "/admin/posts" });
+    const complete = (start: ReturnType<AuthService["beginAuthorization"]>, code: string) => auth.completeAuthorization({
+      state: new URL(start.authorizationUrl).searchParams.get("state")!, code, cookieHeader: start.cookies[0]!.split(";")[0] });
+    const one = await complete(first, "first"), two = await complete(second, "second");
+    expect(one.user.role).toBe("admin");
+    expect("githubUserId" in one.user).toBe(false);
+    expect(auth.repository.getUserByGithubId("9007199254740993")?.id).toBe(one.user.id);
+    expect(one.user.displayName).toBe("first");
+    expect(two.user.role).toBe("user");
+    expect(auth.repository.countAdmins()).toBe(1);
+    expect((await authorize(auth, "third")).user.role).toBe("user");
+    expect(auth.repository.countUsers()).toBe(3);
+    expect(first.cookies[0]).toContain("HttpOnly");
+    expect(first.cookies[0]).toContain("SameSite=Lax");
+    expect(one.cookies[0]).toContain("honoblog_session=");
+    expect(auth.repository.countUsers()).toBe(3);
+  });
+
+  test("资料失败、state 重放、同 ID 重试及资料同步不改角色", async () => {
+    const { auth } = await setup({ failure: null, retry: { id: "1", login: "old", name: "Old", email: "a@b" },
+      updated: { id: "1", login: "new-login", name: " New name ", email: "different@example", avatar_url: "https://avatars.githubusercontent.com/u/1?v=4" } });
+    const start = auth.beginAuthorization({ setupPassword: password });
+    const input = { state: new URL(start.authorizationUrl).searchParams.get("state")!, code: "failure", cookieHeader: start.cookies[0]!.split(";")[0] };
+    await expect(auth.completeAuthorization(input)).rejects.toMatchObject({ code: "GITHUB_PROFILE_FAILED" });
+    expect(auth.repository.countUsers()).toBe(0);
+    await expect(auth.completeAuthorization(input)).rejects.toMatchObject({ code: "OAUTH_INVALID" });
+    const first = await authorize(auth, "retry", password);
+    const second = await authorize(auth, "updated");
+    expect(second.user.id).toBe(first.user.id);
+    expect(second.user.role).toBe("admin");
+    expect(second.user.login).toBe("new-login");
+    expect(second.user.displayName).toBe("New name");
+    expect(auth.repository.countUsers()).toBe(1);
+    expect(auth.repository.countAdmins()).toBe(1);
+    expect(contexts[0]!.database.query("SELECT COUNT(*) AS count FROM sessions;").get()!).toEqual({ count: 2 });
+  });
+
+  test("会话恢复、退出与匿名/普通用户/管理员权限和 HTML 保护", async () => {
+    const { context, auth } = await setup({ admin: { id: "1", login: "admin" }, user: { id: "2", login: "user" } });
+    const admin = await authorize(auth, "admin", password), user = await authorize(auth, "user");
+    expect(auth.me(admin.cookie)).toEqual({ needsSetup: false, user: admin.user });
+    expect(auth.me().user).toBeNull();
+    const app = appFor(context, auth);
+    expect((await app.request("/api/admin/posts")).status).toBe(401);
+    expect((await app.request("/api/admin/posts", { headers: { cookie: user.cookie } })).status).toBe(403);
+    expect((await app.request("/api/admin/posts", { headers: { cookie: admin.cookie } })).status).toBe(200);
+    expect((await app.request("/api/admin/model-config", { headers: { cookie: user.cookie } })).status).toBe(403);
+    for (const [method, path] of [["POST", "/api/admin/posts"], ["PUT", "/api/admin/posts/1"], ["DELETE", "/api/admin/posts/1"], ["POST", "/api/admin/model-config/models"], ["PUT", "/api/admin/model-config"]] as const) {
+      const request = { method, headers: { ...writeHeaders, cookie: user.cookie }, body: "{}" };
+      expect((await app.request(path, request)).status).toBe(403);
+      expect((await app.request(path, { ...request, headers: writeHeaders })).status).toBe(401);
+    }
+    expect((await app.request("/admin/posts")).headers.get("location")).toContain("/admin/login");
+    expect((await app.request("/admin/posts", { headers: { cookie: user.cookie } })).headers.get("location")).toContain("forbidden");
+    const page = await app.request("/admin/posts", { headers: { cookie: admin.cookie } });
+    expect(page.status).toBe(200);
+    expect(page.headers.get("x-robots-tag")).toContain("noindex");
+    expect(page.headers.get("cache-control")).toBe("no-store");
+    expect((await app.request("/api/auth/logout", { method: "POST", headers: { ...writeHeaders, cookie: admin.cookie }, body: "{}" })).status).toBe(200);
+    expect(auth.me(admin.cookie).user).toBeNull();
+    expect((await app.request("/api/admin/posts", { method: "POST", headers: writeHeaders, body: "{}" })).status).toBe(401);
+    expect((await app.request("/api/auth/github", { method: "POST", headers: { ...writeHeaders, origin: "https://evil.example" }, body: "{}" })).status).toBe(403);
+  });
+
+  test("取消授权、写事务回滚、过期会话和移除初始化口令", async () => {
+    const { context, auth } = await setup({ admin: { id: "1", login: "admin" } });
+    const app = appFor(context, auth);
+    expect((await app.request("/api/auth/github/callback?error=access_denied")).status).toBe(302);
+    expect(auth.repository.countUsers()).toBe(0);
+    context.database.query("CREATE TRIGGER reject_first_user BEFORE INSERT ON users BEGIN SELECT RAISE(ABORT, 'forced rollback'); END;").run();
+    await expect(authorize(auth, "admin", password)).rejects.toThrow();
+    context.database.query("DROP TRIGGER reject_first_user;").run();
+    expect(auth.repository.countUsers()).toBe(0);
+    expect(context.database.query("SELECT COUNT(*) AS count FROM sessions;").get()!).toEqual({ count: 0 });
+    const admin = await authorize(auth, "admin", password);
+    const restarted = new AuthService(context.database, { env: { ...env, ADMIN_PASSWORD_MD5: undefined }, fetch: github({ admin: { id: "1", login: "admin" } }), cookieSecure: false });
+    expect((await authorize(restarted, "admin")).user.role).toBe("admin");
+    const expiring = new AuthService(context.database, { env, now: () => new Date(Date.now() + 8 * 86_400_000), cookieSecure: false });
+    expect(expiring.me(admin.cookie).user).toBeNull();
+  });
+
+  test("缺少唯一管理员时失败关闭而不是提升下一个登录者", async () => {
+    const { context, auth } = await setup({ admin: { id: "1", login: "admin" }, next: { id: "2", login: "next" } });
+    await authorize(auth, "admin", password);
+    context.database.query("DELETE FROM users WHERE role = 'admin';").run();
+    auth.repository.createUser({ githubUserId: "99", login: "orphan", displayName: "orphan", avatarUrl: null, profileUrl: null }, "user", new Date().toISOString());
+    await expect(authorize(auth, "next")).rejects.toMatchObject({ code: "ADMIN_STATE_INVALID" });
+    expect(context.database.query("SELECT COUNT(*) AS count FROM users;").get()!).toEqual({ count: 1 });
+  });
+});
+
+describe("管理文章发布、公开边界与工具一致性", () => {
+  test("草稿→发布→改 slug/标签→撤回，冲突与批量软删除", async () => {
+    const { context, auth } = await setup({ admin: { id: "1", login: "admin" } });
+    const admin = await authorize(auth, "admin", password), app = appFor(context, auth), tools = new PostTools(context.query);
+    const headers = { ...writeHeaders, cookie: admin.cookie };
+    const createdResponse = await app.request("/api/admin/posts", { method: "POST", headers, body: JSON.stringify({ status: "draft", post: postInput({ slug: "stage-four", tags: [{ name: "old" }] }) }) });
+    expect(createdResponse.status).toBe(201);
+    let post = (await createdResponse.json() as any).post;
+    expect((await app.request("/api/public/posts/stage-four")).status).toBe(404);
+    expect(tools.readPost.execute({ slug: "stage-four" }, context.runtime)).toMatchObject({ code: "NOT_FOUND" });
+    post = (await (await app.request(`/api/admin/posts/${post.id}`, { method: "PUT", headers, body: JSON.stringify({ status: "published", version: post.version, post: inputFromPost(post) }) })).json() as any).post;
+    expect((await app.request("/api/public/posts/stage-four")).status).toBe(200);
+    const read = tools.readPost.execute({ slug: "stage-four" }, context.runtime);
+    expect("text" in read && read.text).toContain("正文内容");
+    const changed = inputFromPost(post, { slug: "stage-four-renamed", tags: [{ name: "new", slug: "new" }] });
+    post = (await (await app.request(`/api/admin/posts/${post.id}`, { method: "PUT", headers, body: JSON.stringify({ status: "published", version: post.version, post: changed }) })).json() as any).post;
+    expect((await app.request("/api/public/posts/stage-four")).status).toBe(404);
+    expect((await app.request("/api/public/posts/stage-four-renamed")).status).toBe(200);
+    expect((await app.request(`/api/public/posts/stage-four-renamed`, { headers })).status).toBe(200);
+    post = (await (await app.request(`/api/admin/posts/${post.id}`, { method: "PUT", headers, body: JSON.stringify({ status: "draft", version: post.version, post: inputFromPost(post, { title: "撤回时保留编辑" }) }) })).json() as any).post;
+    expect(post.title).toBe("撤回时保留编辑");
+    expect(post.status).toBe("draft");
+    expect((await app.request("/api/public/posts/stage-four-renamed")).status).toBe(404);
+    expect(tools.readPost.execute({ slug: "stage-four-renamed" }, context.runtime)).toMatchObject({ code: "NOT_FOUND" });
+    expect((await app.request(`/api/admin/posts/${post.id}`, { method: "PUT", headers, body: JSON.stringify({ status: "published", version: 1, post: inputFromPost(post) }) })).status).toBe(409);
+    const second = await context.write.createPublished(postInput({ slug: "other" }));
+    expect((await app.request("/api/admin/posts", { method: "POST", headers, body: JSON.stringify({ status: "draft", post: postInput({ slug: "other" }) }) })).status).toBe(409);
+    const deletion = await app.request("/api/admin/posts/bulk-delete", { method: "POST", headers, body: JSON.stringify({ items: [{ id: post.id, version: post.version }, { id: second.id, version: second.version }] }) });
+    expect(deletion.status).toBe(200);
+    expect((await app.request("/api/public/posts/other")).status).toBe(404);
+    expect(await (await app.request("/rss.xml")).text()).not.toContain("stage-four-renamed");
+    expect(await (await app.request("/sitemap.xml")).text()).not.toContain("stage-four-renamed");
+  });
+});

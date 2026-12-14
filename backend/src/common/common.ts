@@ -1,4 +1,4 @@
-export type ApiErrorStatus = 400 | 404 | 409 | 500 | 503;
+export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503;
 
 export class AppError extends Error {
   constructor(

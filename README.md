@@ -192,11 +192,79 @@ BACKUP_PATH=/path/to/backup.sqlite bun --no-env-file -e 'import { Database } fro
 仓库内置两条自动化链路：
 
 - `.github/workflows/ci.yml` 在推送到 `main`、`v*` 标签、Pull Request 和手动触发时运行：后端类型检查/测试/构建、空库迁移冒烟检查、前端类型检查/测试/构建。
-- 同一工作流的 `publish-image` 任务在 `verify` 通过后（仅 `main`、`v*` 标签或手动触发的非 PR 运行）使用仓库自带的 `GITHUB_TOKEN` 构建并推送 GHCR 镜像，无需额外配置部署密钥。镜像名为 `ghcr.io/radiant303/honoblog`，`latest` 跟随 `main`，并发布分支名、标签名、`sha-<短哈希>` 与 `sha-<完整哈希>` 不可变标签。
+- 校验通过后，`publish-server-bundle` 任务会把生产构建产物与生产依赖打包为 `honoblog-server.tar.gz` 和 `.sha256` 校验文件，发布到 GitHub Releases：`main` 更新滚动预发布标签 `server-latest`，`v*` 标签发布同名 Release，其他分支手动触发使用 `server-<分支名>`。原生部署无需 Docker，直接下载这个服务器包。
+- 校验通过后，`publish-image` 任务（仅 `main`、`v*` 标签或非 PR 手动触发）使用仓库自带的 `GITHUB_TOKEN` 构建并推送 GHCR 镜像，无需额外配置部署密钥。镜像名为 `ghcr.io/radiant303/honoblog`，`latest` 跟随 `main`，并发布分支名、标签名、`sha-<短哈希>` 与 `sha-<完整哈希>` 不可变标签。它是可选部署方式。
+
+### 方式一：原生 systemd + Bun 一键部署（无需 Docker）
+
+适用于带 systemd 的 Linux 服务器（Ubuntu/Debian/CentOS 等）。服务器不需要安装 Node、Git 或 Docker：部署脚本会在缺少 Bun 时自动下载 Bun `1.4.5` 到 `/usr/local/bin/bun`，然后下载 CI 发布的服务器包、校验 SHA-256、解压、写入 systemd 服务、切换版本并做健康检查。若 Bun 已存在但不在 `/usr/local/bin/bun`，脚本会复制到该位置。
+
+前置条件：root 或 sudo 权限、`systemctl`、`curl`、`tar`、`sha256sum`；若需要自动安装 Bun，还需要 `unzip` 或 `python3`。域名反向代理指向 `127.0.0.1:3000`（可在配置文件中改 `HOST`/`PORT`）。
+
+首次部署执行一条命令：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/native-deploy.sh | sudo bash
+```
+
+首次运行会：
+
+1. 在 `/etc/honoblog/honoblog.env` 生成权限为 `600` 的配置文件，自动写入随机的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`，并把数据库路径设为 `/var/lib/honoblog/honoblog.sqlite`。
+2. 因为缺少 GitHub OAuth 信息而退出，并提示缺失的键名。
+
+编辑 `/etc/honoblog/honoblog.env`：
+
+- `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`：真实 GitHub OAuth App 凭据。
+- `GITHUB_CALLBACK_URL`：必须为 `https://你的域名/api/auth/github/callback`，并与 GitHub OAuth App 设置一致。
+- `ADMIN_PASSWORD_MD5`：仅首次初始化使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成。
+- 可选：`HOST`（默认 `127.0.0.1`）、`PORT`（默认 `3000`）。
+
+文件保存后重新执行同一条命令：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/native-deploy.sh | sudo bash
+```
+
+部署结果：
+
+- 程序版本目录：`/opt/honoblog/releases/<标签>-<时间>-<pid>`，通过 `/opt/honoblog/current` 符号链接原子切换。
+- systemd 服务：`honoblog.service`，开机自启，异常退出自动重启。
+- SQLite 数据目录：`/var/lib/honoblog`，数据库文件 `honoblog.sqlite`，升级不会覆盖。
+- 健康检查：等待 `http://127.0.0.1:<PORT>/api/health` 成功后才报告完成；若失败会打印 `journalctl` 最近日志，并在存在旧版本时自动把 `current` 切回上一个版本并重启。
+- 管理员首次在 `/admin/login` 注册成功后，清空配置中的 `ADMIN_PASSWORD_MD5` 并重新执行部署命令；之后只保留这唯一管理员。
+
+日常更新与回滚：
+
+- 推送代码到 `main` → GitHub Actions 校验并更新 `server-latest` 服务器包 → 在服务器重新执行同一条 `native-deploy.sh` 命令。默认保留最近三个版本目录。
+- 稳定版本：推送 `v1.0.0` 这类 `v*` 标签后，使用该标签对应的 Release 包：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/native-deploy.sh | sudo env HONOBLOG_RELEASE_TAG=v1.0.0 bash
+```
+
+- 手动切回服务器上保留的旧版本目录：
+
+```bash
+ls -1dt /opt/honoblog/releases/*
+sudo ln -sfn /opt/honoblog/releases/<版本目录> /opt/honoblog/current.next
+sudo mv -Tf /opt/honoblog/current.next /opt/honoblog/current
+sudo systemctl restart honoblog
+```
+
+- 可覆盖的环境变量：`HONOBLOG_RELEASE_TAG`（默认 `server-latest`）、`HONOBLOG_HOME`（默认 `/opt/honoblog`）、`HONOBLOG_DATA_DIR`（默认 `/var/lib/honoblog`）、`HONOBLOG_ENV_FILE`（默认 `/etc/honoblog/honoblog.env`）、`HONOBLOG_SERVICE`（默认 `honoblog`）、`HONOBLOG_USER`（默认 `honoblog`）、`BUN_VERSION`（默认 `1.4.5`）。
+- 原生部署备份数据库（WAL 模式使用 `VACUUM INTO`）：
+
+```bash
+sudo -u honoblog /usr/local/bin/bun -e 'import { Database } from "bun:sqlite"; const db = new Database("/var/lib/honoblog/honoblog.sqlite"); db.query("VACUUM INTO ?").run("/var/lib/honoblog/honoblog-backup.sqlite"); db.close();'
+```
+
+备份完成后把备份文件复制到独立存储；恢复时停止服务、保留原数据库作为回滚副本、把备份放到新路径并保持 `MODEL_CONFIG_ENCRYPTION_KEY` 不变，再启动并验证 `/api/health`、管理员登录和文章检索。
+
+### 方式二：Docker Compose 一键部署（可选）
 
 Docker 镜像由根目录 `Dockerfile` 多阶段构建，运行时只包含后端生产包、前端 SSR/静态产物和生产依赖；SQLite 数据放在 `/data` 卷中，容器内 `HOST=0.0.0.0`、`PORT=3000`。`deploy/docker-compose.yml` 使用 `.env` 保存站点密钥，默认只把端口暴露在服务器本机 `127.0.0.1:3000`，供 Nginx/Caddy 等反向代理转发 HTTPS。
 
-### 服务器前置条件
+#### Docker 服务器前置条件
 
 1. Linux 服务器已安装 Docker Engine 与 Docker Compose v2 插件（`docker compose version` 可用）。
 2. 首次 CI 推送镜像后，在 GitHub 的 Packages 页面把 `honoblog` 包可见性设为 `Public`；如果希望保持私有，先在服务器执行一次交互登录（令牌需要 `read:packages` 权限）：
@@ -207,7 +275,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u Radiant303 --password-stdin
 
 3. 域名反向代理指向 `127.0.0.1:3000`（或在部署目录 `.env` 中将 `HONOBLOG_BIND` 改为 `0.0.0.0` 并自行配置防火墙与 HTTPS）。
 
-### 首次部署
+#### Docker 首次部署
 
 在服务器执行一条命令：
 
@@ -236,7 +304,7 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/dep
 
 脚本会等待容器通过 `/api/health` 健康检查后才报告部署完成。管理员首次通过 `/admin/login` 注册成功后，请清空 `.env` 中的 `ADMIN_PASSWORD_MD5` 并再次执行部署命令使配置生效。
 
-### 日常更新、回滚与数据
+#### Docker 日常更新、回滚与数据
 
 - 日常发布：推送代码到 `main`（或推送 `v*` 标签）→ GitHub Actions 自动校验并构建镜像 → 登录服务器重新执行上面那条部署命令。默认 `HONOBLOG_IMAGE_TAG=latest` 会拉到最新 `main` 镜像；数据库保留在 Docker 命名卷 `honoblog-data` 的 `/data/honoblog.sqlite` 中，升级不会清空数据。
 - 固定版本回滚：把 `/opt/honoblog/.env` 的 `HONOBLOG_IMAGE_TAG` 改为已发布的不可变标签（如 `v1.0.0` 或 `sha-abc1234`），再执行部署命令；或临时覆盖：

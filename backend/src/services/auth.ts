@@ -222,7 +222,17 @@ export class AuthService {
 export function assertSameOrigin(request: { url: string; header(name: string): string | undefined }): void {
   const origin = request.header("origin"), fetchSite = request.header("sec-fetch-site");
   if (fetchSite && !["same-origin", "none"].includes(fetchSite)) throw new AppError("CSRF_REJECTED", "请求来源无效。", 403);
-  if (origin && origin !== new URL(request.url).origin) throw new AppError("CSRF_REJECTED", "请求来源无效。", 403);
+  const expected = new URL(request.url).origin;
+  const forwardedProto = request.header("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const forwardedHost = request.header("x-forwarded-host")?.split(",")[0]?.trim();
+  let expectedOrigin = expected;
+  const validHost = forwardedHost && /^[A-Za-z0-9.\-:\[\]]+$/.test(forwardedHost);
+  if (forwardedProto === "http" || forwardedProto === "https" || validHost) {
+    const protocol = forwardedProto === "http" || forwardedProto === "https" ? forwardedProto : new URL(expected).protocol.slice(0, -1);
+    const host = validHost ? forwardedHost : new URL(expected).host;
+    try { expectedOrigin = new URL(`${protocol}://${host}`).origin; } catch { expectedOrigin = expected; }
+  }
+  if (origin && origin !== expectedOrigin) throw new AppError("CSRF_REJECTED", "请求来源无效。", 403);
   if (!origin && !fetchSite) throw new AppError("CSRF_REJECTED", "缺少请求来源校验信息。", 403);
 }
 

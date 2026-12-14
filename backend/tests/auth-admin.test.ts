@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { createApp } from "../src/app";
 import { createDatabase, PostRepository } from "../src/database";
-import { AuthService } from "../src/services/auth";
+import { AuthService, assertSameOrigin } from "../src/services/auth";
 import { AdminPostService } from "../src/services/posts/admin";
 import { PostQueryService } from "../src/services/posts/query";
 import { PostWriteService } from "../src/services/posts/write";
@@ -301,4 +301,16 @@ describe("管理文章发布、公开边界与工具一致性", () => {
     expect(context.repository.getById(post.id)).toMatchObject({ title: winner, version: 4 });
     expect(context.query.getPost("atomic-post").title).toBe(winner);
   });
+});
+
+test("同源校验兼容 HTTPS 反向代理并拒绝跨站请求", () => {
+  const check = (url: string, headers: Record<string, string>) => () =>
+    assertSameOrigin({ url, header: (name) => headers[name.toLowerCase()] });
+  expect(check("http://127.0.0.1:15565/api/auth/github", { origin: "https://blog.example", "sec-fetch-site": "same-origin", "x-forwarded-proto": "https", "x-forwarded-host": "blog.example" })).not.toThrow();
+  expect(check("http://127.0.0.1:15565/x", { origin: "https://blog.example", "x-forwarded-proto": "https", "x-forwarded-host": "blog.example" })).not.toThrow();
+  expect(check("http://127.0.0.1:15565/api/auth/github", { origin: "https://evil.example", "sec-fetch-site": "same-origin" })).toThrow("请求来源无效");
+  expect(check("http://127.0.0.1:15565/api/auth/github", { origin: "https://evil.example", "sec-fetch-site": "cross-site" })).toThrow("请求来源无效");
+  expect(check("http://127.0.0.1:15565/api/auth/github", { origin: "https://evil.example", "sec-fetch-site": "same-site" })).toThrow("请求来源无效");
+  expect(check("http://127.0.0.1:15565/x", { origin: "https://evil.example" })).toThrow("请求来源无效");
+  expect(check("http://127.0.0.1:15565/x", {})).toThrow("缺少请求来源校验信息");
 });

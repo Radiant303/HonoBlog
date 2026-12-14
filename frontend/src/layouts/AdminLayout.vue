@@ -13,6 +13,7 @@ const quickInput = ref<HTMLInputElement|null>(null), quick = ref<HTMLElement|nul
 const narrow = matchMedia('(max-width: 1023px)'), mobile = ref(narrow.matches);
 try { collapsed.value = localStorage.getItem('blog-admin-sidebar') === 'collapsed'; } catch { /* 默认展开 */ }
 const user = computed(()=>session.user);
+const themeOffset = computed(() => ({ light: 3, system: 33, dark: 63 }[theme.value]));
 const navigation = [
   { path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-home' },
   { path:'/admin/posts', title:'文章管理', detail:'筛选、复制、删除和发布文章', icon:'icon-file-list' },
@@ -90,7 +91,7 @@ onBeforeUnmount(()=>{
         <a class="back-blog" href="/" target="_blank" rel="noopener" aria-label="返回博客"><i class="iconfont icon-arrow-left-up"/><span>返回博客</span><i class="iconfont icon-external-link"/></a>
         <button class="back-blog admin-logout" type="button" aria-label="退出登录" @click="logout"><i class="iconfont icon-close"/><span>退出登录</span></button>
         <span v-if="logoutError" role="alert">{{logoutError}}</span>
-        <div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="后台主题"><div class="theme-thumb"/><div class="theme-buttons">
+        <div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="后台主题"><div class="theme-thumb" :style="{ transform: `translateX(${themeOffset}px)` }" /><div class="theme-buttons">
           <button v-for="item in ['light','system','dark']" :key="item" type="button" :aria-label="item" :aria-checked="theme===item" role="radio" @click="applyTheme(item as 'light' | 'system' | 'dark')"><i class="iconfont" :class="`icon-${item==='light'?'sun':item==='dark'?'moon':'computer'}`"/></button>
         </div></div></div>
       </div>

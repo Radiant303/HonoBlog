@@ -1,6 +1,6 @@
 import { request, json } from './request';
 import type { Paged, SiteSettings } from '../common/types';
-import type { AboutForm, LinkDraft, LinkKind, LinkRecord, SiteConfiguration } from '../common/management';
+import type { AboutForm, LinkDraft, LinkKind, LinkRecord, OAuthForm, OAuthStatus, SiteConfiguration } from '../common/management';
 
 export const management = {
   list: (kind:LinkKind,page:number,signal:AbortSignal) => request<Paged<LinkRecord>>(`/api/admin/${kind}?page=${page}&pageSize=24`,{signal}),
@@ -10,4 +10,5 @@ export const management = {
   saveAbout: (form:AboutForm) => request<AboutForm>('/api/admin/pages/about',json('PUT',form)),
   settings: (signal:AbortSignal) => request<SiteConfiguration>('/api/admin/settings',{signal}),
   saveSettings: (settings:SiteSettings,version:number) => request<Omit<SiteConfiguration,'oauth'>>('/api/admin/settings',json('PUT',{settings,version})),
+  saveOAuth: (form:Omit<OAuthForm,'clientSecret'> & {clientSecret?:string}) => request<OAuthStatus>('/api/admin/oauth',json('PUT',form)),
 };

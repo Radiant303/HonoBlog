@@ -6,6 +6,7 @@ export function createAuthRoutes(auth: AuthService): Hono {
   const routes = new Hono();
   routes.use("*", async (context, next) => { await next(); context.header("cache-control", "no-store"); });
   routes.get("/me", (context) => context.json(auth.me(context.req.header("cookie"))));
+  routes.get("/status", (context) => context.json({ configured: auth.configured(), needsSetup: auth.me().needsSetup }));
   routes.post("/github", async (context) => {
     assertSameOrigin(context.req);
     const body = await jsonBody(context.req);

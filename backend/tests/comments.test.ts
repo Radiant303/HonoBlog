@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { createHash, randomBytes } from 'node:crypto';
+import { createApp } from '../src/app';
+import { HealthService } from '../src/services';
+import { AuthService } from '../src/services/auth';
+import { AdminPostService } from '../src/services/posts/admin';
+import { ModelConfigService } from '../src/services/models';
+import { createOperations } from '../src/services/operations';
+import { createTestContext, inputFromPost, postInput } from './helpers';
 import { operationsFixture } from './operations-fixture';
-import { inputFromPost } from './helpers';
 
 let f: Awaited<ReturnType<typeof operationsFixture>>;
 beforeEach(async () => { f = await operationsFixture(); });
@@ -72,4 +79,33 @@ test('跨页回复拒绝、父链隐藏、恢复、页面改名、撤回、删�
   expect(database.query("SELECT action FROM audit_logs WHERE action LIKE 'comments.%'").all()).toHaveLength(3);
   f.write.unpublishPost(post.id,post.version);
   expect((await call(next)).status).toBe(404);
+});
+
+test('未配置 GitHub OAuth 时开启评论允许游客直接评论；配置后恢复登录限制', async () => {
+  const ctx = await createTestContext(false, true);
+  try {
+    await ctx.write.createPublished(postInput());
+    const encryptionKey = randomBytes(32).toString('hex');
+    const env = { SESSION_SECRET: 'x'.repeat(40), MODEL_CONFIG_ENCRYPTION_KEY: encryptionKey,
+      ADMIN_PASSWORD_MD5: createHash('md5').update('setup-pass').digest('hex') };
+    const auth = new AuthService(ctx.database, { env, cookieSecure: false });
+    const operations = createOperations(ctx.database, { loginAvailable: () => auth.configured() });
+    const app = createApp({ healthService: new HealthService(ctx.database), postQueryService: ctx.query,
+      siteQueryService: ctx.site, authService: auth, adminPostService: new AdminPostService(ctx.database, ctx.repository, ctx.write),
+      modelConfigService: new ModelConfigService(ctx.database, { encryptionKey }), operations });
+    const headers = { origin: 'http://localhost', 'content-type': 'application/json' };
+    expect(await (await app.request('/api/comments?path=/posts/sample-post')).json()).toMatchObject({
+      requireLogin: false, oauthConfigured: false, needsSetup: true });
+    const guest = await app.request('/api/comments', { method: 'POST', headers,
+      body: JSON.stringify({ path: '/posts/sample-post', content: '游客评论青松8201' }) });
+    expect(guest.status).toBe(201);
+    expect(await guest.json()).toMatchObject({ status: 'pending' });
+    const begin = auth.beginAuthorization({ setupPassword: 'setup-pass',
+      oauth: { clientId: 'client', clientSecret: 'secret', callbackUrl: 'https://blog.example/api/auth/github/callback' } });
+    expect(begin.authorizationUrl).toContain('client_id=client');
+    expect(await (await app.request('/api/comments?path=/posts/sample-post')).json()).toMatchObject({
+      requireLogin: true, oauthConfigured: true });
+    expect((await app.request('/api/comments', { method: 'POST', headers,
+      body: JSON.stringify({ path: '/posts/sample-post', content: '未登录评论' }) })).status).toBe(401);
+  } finally { ctx.cleanup(); }
 });

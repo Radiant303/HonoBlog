@@ -10,7 +10,7 @@
 
 - Bun：`1.4.5`（当前验证版本）
 - Node.js：`24.15.0`（Vite 与开发脚本）
-- SQLite：随 Bun 内置的 `bun:sqlite`，当前迁移版本 `8`
+- SQLite：随 Bun 内置的 `bun:sqlite`，当前迁移版本 `9`
 - 后端依赖：Hono、`bun:sqlite`、Pi Agent Core / Pi AI、Markdown 渲染栈
 - 前端依赖：Vue 3、Vue Router、Vite、Vitest
 
@@ -35,12 +35,13 @@ bun install --frozen-lockfile
 | `DATABASE_PATH` | `./data/honoblog.sqlite`（相对 `backend/` 工作目录） | SQLite 持久化文件。实际路径为 `backend/data/honoblog.sqlite`，WAL 模式的 `-wal`、`-shm` 文件必须与主库位于同一卷 |
 | `FRONTEND_DIST` | `../frontend/dist/client` | 前端生产静态产物目录 |
 | `FRONTEND_SSR_MODULE` | `../frontend/dist/server/entry-server.js` | 前端 SSR 入口模块 |
-| `GITHUB_CLIENT_ID` | 必填 | GitHub OAuth App Client ID |
-| `GITHUB_CLIENT_SECRET` | 必填，保密 | GitHub OAuth App Client Secret |
-| `GITHUB_CALLBACK_URL` | 必填，路径必须以 `/api/auth/github/callback` 结尾 | GitHub OAuth 回调地址，例如本地 `http://127.0.0.1:5173/api/auth/github/callback` 或生产域名地址 |
 | `SESSION_SECRET` | 至少 32 字节的独立随机值 | 会话令牌摘要密钥；丢失后已有会话失效，需要重新登录 |
 | `ADMIN_PASSWORD_MD5` | 32 位小写十六进制 MD5 | 仅首次初始化使用：部署者设置一次性初始化口令原文按 UTF-8 计算 MD5 后写入；首次管理员注册成功后应从环境移除并重启服务 |
-| `MODEL_CONFIG_ENCRYPTION_KEY` | 独立的 32 字节密钥：64 位十六进制或 Base64 | 加密/解密数据库中的模型 API Key（AES-256-GCM）；备份恢复后必须使用同一密钥才能继续解密已保存的模型凭据 |
+| `MODEL_CONFIG_ENCRYPTION_KEY` | 独立的 32 字节密钥：64 位十六进制或 Base64 | 加密/解密 SQLite 中的模型 API Key 与 GitHub OAuth Client Secret（AES-256-GCM）；备份恢复后必须使用同一密钥才能继续解密已保存的凭据 |
+
+GitHub OAuth 的 `Client ID`、`Client Secret` 与回调地址不再要求在部署环境变量中填写，也不在部署脚本中强制校验。它们保存在 SQLite 的 `oauth_config` 表中（Client Secret 加密保存），可在首次打开 `/admin/login` 的初始化表单中填写，管理员登录后也可在“站点设置 → 服务与评论”中修改。数据库配置优先于旧版环境变量；如果旧部署曾设置 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GITHUB_CALLBACK_URL`，仍会作为兼容回退读取，但新部署无需设置。已有管理员且数据库尚无 OAuth 配置的旧部署，请先保留旧环境变量登录一次，在后台保存一次 GitHub 登录配置后再移除环境变量。
+
+评论登录策略：当 GitHub OAuth 尚未配置时，即使站点设置中的“仅允许登录用户评论”保持开启，评论区也不会强制登录，游客可以直接评论（仍需遵守“评论审核”和文章/友链的评论开关）；配置 GitHub 登录后，“仅允许登录用户评论”恢复生效。
 
 前端开发与联调可选变量：
 
@@ -56,10 +57,10 @@ bun install --frozen-lockfile
 
 ### 首次初始化
 
-1. 准备上述后端环境变量，设置一次性的 `ADMIN_PASSWORD_MD5`（初始化口令原文只交给部署者），保留好随机生成的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`。
-2. 按下方“开发启动”或“生产启动”启动服务。
-3. 打开 `/admin/login`，在“首次初始化口令”中填写原始初始化口令，然后使用 GitHub 授权。首个成功登录的 GitHub 账号成为唯一管理员，不依据邮箱判断。
-4. 管理员创建成功后，从环境变量（及 `.env`）移除 `ADMIN_PASSWORD_MD5` 并重启服务。之后其他 GitHub 账号从评论区或登录页授权时成为普通用户；系统始终只保留首个管理员。
+1. 准备后端环境变量，至少设置一次性的 `ADMIN_PASSWORD_MD5`（初始化口令原文只交给部署者），保留好随机生成的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`。不需要提前配置 `GITHUB_CLIENT_*` 环境变量。
+2. 按下方“开发启动”或“生产启动”启动服务。此时站点公开页面、搜索与文章正常可用；未配置 GitHub 登录时评论区允许游客直接评论。
+3. 打开 `/admin/login`。在尚未配置 GitHub 登录且尚未创建管理员时，页面会显示 GitHub `Client ID`、`Client Secret`、回调地址（默认 `当前站点域名/api/auth/github/callback`）和首次初始化口令。提交后配置写入 SQLite `oauth_config`（Client Secret 用 `MODEL_CONFIG_ENCRYPTION_KEY` 加密），随后跳转 GitHub 授权；首个成功登录的 GitHub 账号成为唯一管理员，不依据邮箱判断。若已有旧部署环境变量或已配置过 OAuth，页面则直接显示初始化口令与 GitHub 登录按钮。
+4. 管理员创建成功后，从环境变量（及 `.env`）移除 `ADMIN_PASSWORD_MD5` 并重启服务。之后其他 GitHub 账号从评论区或登录页授权时成为普通用户；系统始终只保留首个管理员。之后可在后台“站点设置 → 服务与评论”中修改 GitHub 登录配置，Client Secret 留空表示沿用已保存密钥。
 5. 管理员登录后台，在 `/admin/settings#settings-ai` 填写模型协议、接口地址、API Key、模型与上下文长度并保存。API Key 加密保存在 SQLite 的模型配置中，前端只能看到“已保存密钥”，模型列表由后端代理接口 `/api/admin/model-config/models` 获取。
 
 ### 开发启动
@@ -114,7 +115,7 @@ bun run start:prod
 
 启动后验证：
 
-- `GET /api/health` 返回 `status: "ok"`、`database: "ok"`、`migrationVersion: 8`。
+- `GET /api/health` 返回 `status: "ok"`、`database: "ok"`、`migrationVersion: 9`。
 - 请求一篇已发布文章，例如 `GET /posts/<slug>`，返回的首份 HTML 包含文章标题与正文。
 - 后台 `/admin` 未登录时跳转登录页，普通用户访问后台被拒绝，管理员可正常进入。
 
@@ -154,7 +155,7 @@ DEEPSEEK_API_KEY=... bun --no-env-file tests/chat-live.ts --insufficient
 
 ### 迁移
 
-- 服务启动时会自动执行未应用的迁移；迁移定义位于 `backend/src/database/migrations.ts`，当前为版本 8。
+- 服务启动时会自动执行未应用的迁移；迁移定义位于 `backend/src/database/migrations.ts`，当前为版本 9（版本 9 新增 `oauth_config` 表保存 GitHub OAuth 配置）。
 - 手动执行 `bun run db:migrate` 应用迁移；`bun run db:check` 输出迁移版本、外键与完整性检查。
 - 注意：`db:check` 命令也会先执行迁移，因此不要拿唯一的旧备份文件直接运行 `db:check`；应先复制到新路径再检查或启动。
 
@@ -210,20 +211,14 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 首次运行会：
 
 1. 在 `/etc/honoblog/honoblog.env` 生成权限为 `600` 的配置文件，自动写入随机的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`，并把数据库路径设为 `/var/lib/honoblog/honoblog.sqlite`。
-2. 因为缺少 GitHub OAuth 信息而退出，并提示缺失的键名。
+2. 不再要求填写或校验 `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`GITHUB_CALLBACK_URL`；脚本会继续下载并启动服务。若 `ADMIN_PASSWORD_MD5` 为空会给出提示。
 
-编辑 `/etc/honoblog/honoblog.env`：
+首次部署前建议编辑 `/etc/honoblog/honoblog.env`：
 
-- `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`：真实 GitHub OAuth App 凭据。
-- `GITHUB_CALLBACK_URL`：必须为 `https://你的域名/api/auth/github/callback`，并与 GitHub OAuth App 设置一致。
-- `ADMIN_PASSWORD_MD5`：仅首次初始化使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成。
+- `ADMIN_PASSWORD_MD5`：仅首次初始化管理员使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成；管理员创建成功后清空。
 - 可选：`HOST`（默认 `127.0.0.1`）、`PORT`（默认 `3000`）。
 
-文件保存后重新执行同一条命令：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/native-deploy.sh | sudo bash
-```
+如果部署时尚未设置 `ADMIN_PASSWORD_MD5`，修改配置文件后重新执行同一条部署命令即可生效。GitHub OAuth 配置无需写入该文件：部署后打开 `/admin/login`，在首次初始化表单中填写 Client ID、Client Secret、回调地址与初始化口令，配置会加密保存到 SQLite；管理员登录后也可在“站点设置 → 服务与评论”里修改。
 
 部署结果：
 
@@ -287,22 +282,14 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/dep
 
 1. 把 `docker-compose.yml` 和默认 `.env` 模板下载到 `/opt/honoblog/`。
 2. 生成权限为 `600` 的 `.env`，并自动写入随机的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`。
-3. 因为缺少 GitHub OAuth 和回调地址而停止，并提示需要填写的键名。
+3. 不再要求或校验 GitHub OAuth 环境变量；脚本会继续拉取镜像并启动服务。若 `ADMIN_PASSWORD_MD5` 为空会给出提示。
 
-编辑 `/opt/honoblog/.env`：
+建议编辑 `/opt/honoblog/.env`：
 
-- `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`：真实 GitHub OAuth App 凭据。
-- `GITHUB_CALLBACK_URL`：必须为 `https://你的域名/api/auth/github/callback`，并与 GitHub OAuth App 设置一致。
-- `ADMIN_PASSWORD_MD5`：仅首次初始化使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成。
+- `ADMIN_PASSWORD_MD5`：仅首次初始化管理员使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成；管理员创建成功后清空并重新执行部署命令。
 - 如需修改站点端口或数据卷名，可调整 `HONOBLOG_PORT`（默认 `3000`）、`HONOBLOG_BIND`（默认 `127.0.0.1`）、`HONOBLOG_DATA_VOLUME`（默认 `honoblog-data`）。
 
-然后重新执行同一条命令完成拉取、启动和健康检查：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/deploy.sh | sudo bash
-```
-
-脚本会等待容器通过 `/api/health` 健康检查后才报告部署完成。管理员首次通过 `/admin/login` 注册成功后，请清空 `.env` 中的 `ADMIN_PASSWORD_MD5` 并再次执行部署命令使配置生效。
+脚本会等待容器通过 `/api/health` 健康检查后才报告部署完成。GitHub OAuth 配置在部署后首次打开 `/admin/login` 时按页面表单填写，随后加密保存到 SQLite；未配置时只要评论功能开启，游客无需登录即可评论。管理员登录后可在“站点设置 → 服务与评论”中更新配置。
 
 #### Docker 日常更新、回滚与数据
 
@@ -328,6 +315,6 @@ docker run --rm -v honoblog-data:/data -v "$PWD:/backup" oven/bun:1.4.5-slim bun
 - 真实 GitHub OAuth 联调需要部署者准备真实 OAuth App 与回调地址；隔离验收使用本地测试替身验证了 OAuth 状态、首次管理员、普通用户权限、改名资料同步与备份恢复，但不能替代真实第三方账号登录。
 - 真实模型效果依赖真实授权模型与网络。隔离验收使用可编排模型替身驱动真实 SQLite 工具与回答核验，覆盖成功、缺证、伪造引用、旧版本、取消、超时与断流；真实模型成功/缺证脚本已提供，但需要在安全注入 `DEEPSEEK_API_KEY` 的环境中另行执行。
 - 当前是单节点 SQLite 部署；问答限流与进行中请求状态保存在进程内存中，重启或多实例之间不共享。Docker 一键部署默认只发布 `linux/amd64` 镜像，ARM 服务器需在 CI 工作流或本地构建时增加对应平台。
-- 会话与模型配置恢复依赖相同的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`；丢失初始化口令对应 MD5 不会破坏已创建管理员，但无法再通过初始化流程创建新管理员。
+- 会话与模型配置恢复依赖相同的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`；GitHub OAuth Client Secret 同样使用 `MODEL_CONFIG_ENCRYPTION_KEY` 加密，恢复备份时应保持该密钥不变。丢失初始化口令对应 MD5 不会破坏已创建管理员，但无法再通过初始化流程创建新管理员；若恢复后 `oauth_config` 无法解密，需要在后台或重新初始化时保存新的 Client Secret。
 - 浏览器复制依赖安全上下文与剪贴板权限，朗读依赖系统语音合成；权限不足或没有语音时会显示提示并保留手动复制路径。
 - 文章正文自动读取与回答仅覆盖公开文章、标签与目录数据；草稿、软删除文章和非公开独立页面不会进入公开搜索、RSS、站点地图或 AI 工具。

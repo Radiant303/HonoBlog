@@ -129,7 +129,7 @@ else
 fi
 
 missing=""
-for key in GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GITHUB_CALLBACK_URL SESSION_SECRET MODEL_CONFIG_ENCRYPTION_KEY; do
+for key in SESSION_SECRET MODEL_CONFIG_ENCRYPTION_KEY; do
   value="$(env_value "$key")"
   if is_placeholder "$value"; then
     missing="${missing} ${key}"
@@ -137,19 +137,13 @@ for key in GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GITHUB_CALLBACK_URL SESSION_SEC
 done
 if [ -n "$missing" ]; then
   printf '\n请先编辑 %s 并填写：%s\n' "$ENV_FILE" "$missing" >&2
-  printf '首次部署还需要填写 ADMIN_PASSWORD_MD5（初始化口令的 MD5），管理员创建成功后清空它。\n' >&2
-  printf 'GITHUB_CALLBACK_URL 必须以 /api/auth/github/callback 结尾，并与 GitHub OAuth App 回调地址一致。\n' >&2
   printf '填写完成后重新执行同一条部署命令。\n' >&2
   exit 1
 fi
-callback="$(env_value GITHUB_CALLBACK_URL)"
-case "$callback" in
-  */api/auth/github/callback) ;;
-  *) fail "GITHUB_CALLBACK_URL 必须以 /api/auth/github/callback 结尾。" ;;
-esac
 if [ -z "$(env_value ADMIN_PASSWORD_MD5)" ]; then
-  printf '提示：ADMIN_PASSWORD_MD5 为空；如果尚未创建管理员，请先填写后重新部署。\n'
+  printf '提示：ADMIN_PASSWORD_MD5 为空；首次创建管理员前请在 %s 填写初始化口令的 MD5，创建成功后清空。\n' "$ENV_FILE"
 fi
+printf 'GitHub OAuth 配置无需写入环境变量：部署后首次打开 /admin/login 按页面引导填写，将加密保存到 SQLite。\n'
 
 bundle_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/honoblog-server.tar.gz"
 checksum_url="${bundle_url}.sha256"

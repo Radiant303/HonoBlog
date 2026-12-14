@@ -3,8 +3,9 @@ import type { MeResponse, ModelConfig, ModelItem, Post, PostPayload, Taxonomy, U
 export { request };
 export const authApi = {
   me: () => request<MeResponse>("/api/auth/me"),
-  login: (returnTo: string, setupPassword?: string) => request<{ authorizationUrl: string }>("/api/auth/github", {
-    method: "POST", body: JSON.stringify({ returnTo, ...(setupPassword === undefined ? {} : { setupPassword }) }) }),
+  status: () => request<{ configured: boolean; needsSetup: boolean }>("/api/auth/status"),
+  login: (returnTo: string, setupPassword?: string, oauth?: { clientId: string; clientSecret: string; callbackUrl: string }) => request<{ authorizationUrl: string }>("/api/auth/github", {
+    method: "POST", body: JSON.stringify({ returnTo, ...(setupPassword === undefined ? {} : { setupPassword }), ...(oauth === undefined ? {} : { oauth }) }) }),
   logout: () => request<{ ok: true }>("/api/auth/logout", { method: "POST", body: "{}" }),
 };
 export interface AdminPostFilters { page: number; pageSize: number; title?: string; content?: string; tags?: string; category?: string; status?: string; from?: string; to?: string; }

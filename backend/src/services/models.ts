@@ -1,9 +1,9 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { AppError } from "../common/common";
 import type { InferenceConfig, ModelConfigInput, ModelListItem, ModelProtocol, PublicModelConfig, ReasoningLevel } from "../common/models";
 import type { AppDatabase } from "../database/connection";
 import { ModelRepository, type StoredModelConfig } from "../database/models";
 import { AuthRepository } from "../database/auth";
+import { decrypt, encrypt, encryptionKey } from "./secrets";
 
 export interface ModelServiceOptions { encryptionKey?: string; fetch?: typeof fetch; now?: () => Date; requestTimeoutMs?: number; }
 const protocols = new Set<ModelProtocol>(["openai", "openai-responses", "anthropic", "gemini"]);
@@ -19,26 +19,6 @@ export function normalizeBaseUrl(value: unknown): string {
   }
   url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/models$/, "");
   return url.href.replace(/\/$/, "");
-}
-function encryptionKey(value: string | undefined): Buffer {
-  if (!value) throw new AppError("MODEL_ENCRYPTION_NOT_CONFIGURED", "模型密钥加密尚未配置，请联系部署者。", 503);
-  const key = /^[a-fA-F0-9]{64}$/.test(value) ? Buffer.from(value, "hex") : Buffer.from(value, "base64");
-  if (key.length !== 32) throw new AppError("MODEL_ENCRYPTION_NOT_CONFIGURED", "模型加密主密钥必须为 32 字节。", 503);
-  return key;
-}
-function encrypt(value: string, key: Buffer): string {
-  const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", key, iv);
-  const body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
-  return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), body.toString("base64url")].join(".");
-}
-function decrypt(value: string, key: Buffer): string {
-  try {
-    const [version, iv, tag, body] = value.split(".");
-    if (version !== "v1" || !iv || !tag || !body) throw new Error();
-    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-    decipher.setAuthTag(Buffer.from(tag, "base64url"));
-    return Buffer.concat([decipher.update(Buffer.from(body, "base64url")), decipher.final()]).toString("utf8");
-  } catch { throw new AppError("MODEL_CONFIG_INVALID", "已保存的模型密钥无法解密，请重新配置。", 503); }
 }
 function inputProtocol(value: unknown): ModelProtocol {
   if (typeof value !== "string" || !protocols.has(value as ModelProtocol)) throw new AppError("INVALID_ARGUMENT", "API 协议无效。", 400);

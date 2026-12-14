@@ -22,11 +22,11 @@ const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Lati
           <a class="comment-tool" aria-label="Markdown 语法指南" href="https://docs.github.com/zh/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer"><b>M↓</b></a>
           <button class="comment-tool" type="button" aria-label="预览" :aria-pressed="preview" @click="preview = !preview"><i class="iconfont icon-search" /></button>
           <span class="comment-word-count">{{ count }} 字</span>
-          <button v-if="!data?.viewer" class="comment-button" type="button" aria-label="使用 GitHub 登录" :disabled="!data || busy || loading" @click="login">登录</button>
+          <button v-if="!data?.viewer && data?.oauthConfigured !== false" class="comment-button" type="button" aria-label="使用 GitHub 登录" :disabled="!data || busy || loading" @click="login">登录</button>
           <button v-if="data && (data.viewer || !data.requireLogin)" class="comment-button comment-submit" :disabled="busy || loading">提交</button>
         </div>
       </div>
-      <p role="status" class="comment-notice">{{ notice || (data?.needsSetup ? '站点尚未初始化。' : '') }}</p>
+      <p role="status" class="comment-notice">{{ notice || (data?.needsSetup && data?.oauthConfigured !== false ? '站点尚未初始化。' : '') }}</p>
     </form>
     <div class="comment-heading"><h2>{{ data?.total || '' }} 评论</h2><button v-for="(label,key) in sorts" :key="key" :disabled="busy || loading" :aria-pressed="order === key" @click="load(1,key)">{{ label }}</button></div>
     <div class="comment-list">

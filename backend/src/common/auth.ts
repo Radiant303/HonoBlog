@@ -23,6 +23,7 @@ export interface AuthEnv {
   GITHUB_CALLBACK_URL?: string;
   SESSION_SECRET?: string;
   ADMIN_PASSWORD_MD5?: string;
+  MODEL_CONFIG_ENCRYPTION_KEY?: string;
 }
 
 export const SESSION_COOKIE = "honoblog_session";

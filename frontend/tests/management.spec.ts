@@ -39,3 +39,33 @@ test('模型回读失败、模型草稿不完整时可保存常规配置，切�
   expect(view.get('#api-key').attributes('type')).toBe('password');
   view.unmount();
 });
+
+test('GitHub 登录配置在后台保存到 SQLite，密钥留空沿用且回读不回显密钥', async () => {
+  const initial = { version: 0, oauth: { configured: false, clientId: null, callbackUrl: null, hasClientSecret: false, source: null },
+    settings: { title: '旧标题', author: 'Admin', keywords: [], social: [], signature: { mode: 'auto', paths: [] }, reward: {} } };
+  const oauthBodies: unknown[] = [];
+  const requests = vi.fn(async (path: string, init: RequestInit) => {
+    if (path.endsWith('model-config')) return Response.json({ config: null });
+    if (path === '/api/admin/oauth' && init.method === 'PUT') {
+      const body = JSON.parse(String(init.body)); oauthBodies.push(body);
+      return Response.json({ configured: true, clientId: body.clientId, callbackUrl: body.callbackUrl, hasClientSecret: true, source: 'database' });
+    }
+    return Response.json(initial);
+  });
+  vi.stubGlobal('fetch', requests);
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/settings', component: SettingsView }] });
+  await router.push('/settings#settings-services');
+  const view = mount(SettingsView, { global: { plugins: [router] } }); await flushPromises();
+  await view.get('#oauth-client-id').setValue('db-client');
+  await view.get('#oauth-client-secret').setValue('db-secret');
+  await view.get('#oauth-callback-url').setValue('https://blog.example/api/auth/github/callback');
+  await view.get('#save-oauth').trigger('click'); await flushPromises();
+  expect(oauthBodies[0]).toEqual({ clientId: 'db-client', clientSecret: 'db-secret', callbackUrl: 'https://blog.example/api/auth/github/callback' });
+  expect(view.text()).toContain('状态：已配置');
+  expect((view.get('#oauth-client-secret').element as HTMLInputElement).value).toBe('');
+  expect(view.html()).not.toContain('db-secret');
+  await view.get('#oauth-client-id').setValue('db-client-2');
+  await view.get('#save-oauth').trigger('click'); await flushPromises();
+  expect(oauthBodies[1]).toEqual({ clientId: 'db-client-2', callbackUrl: 'https://blog.example/api/auth/github/callback' });
+  view.unmount();
+});

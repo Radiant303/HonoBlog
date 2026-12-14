@@ -4,6 +4,7 @@ import { OAUTH_BROWSER_COOKIE, SESSION_COOKIE, type AuthEnv, type AuthUser, type
 import type { AppDatabase } from "../database/connection";
 import { mergeLikes } from "../database/comments";
 import { AuthRepository, type OAuthStateRecord } from "../database/auth";
+import { OAuthConfigService, type OAuthPublicStatus } from "./oauth";
 
 export interface AuthServiceOptions {
   env: AuthEnv;
@@ -50,12 +51,14 @@ export class AuthService {
   private readonly sessionDays: number;
   private readonly cookieSecure: boolean;
   private attempts: { count: number; resetAt: number } = { count: 0, resetAt: 0 };
+  private readonly oauth: OAuthConfigService;
   constructor(private readonly database: AppDatabase, private readonly options: AuthServiceOptions) {
     this.repository = new AuthRepository(database);
     this.request = options.fetch ?? globalThis.fetch;
     this.now = options.now ?? (() => new Date());
     this.sessionDays = options.sessionDays ?? 7;
     this.cookieSecure = options.cookieSecure ?? true;
+    this.oauth = new OAuthConfigService(database, { env: options.env, encryptionKey: options.env.MODEL_CONFIG_ENCRYPTION_KEY, now: this.now });
   }
   private readonly fallback = randomToken();
   visitor(header?: string) {
@@ -72,21 +75,34 @@ export class AuthService {
     if (!secret || secret.length < 32) throw new AppError("AUTH_NOT_CONFIGURED", "登录服务尚未配置。", 503);
     return createHmac("sha256", secret).update(token).digest("hex");
   }
-  configured(): boolean {
-    const env = this.options.env;
-    return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.GITHUB_CALLBACK_URL && env.SESSION_SECRET && env.SESSION_SECRET.length >= 32);
+  private sessionConfigured(): boolean {
+    const secret = this.options.env.SESSION_SECRET;
+    return Boolean(secret && secret.length >= 32);
   }
-  oauthStatus() {
+  private oauthConfig() {
     try {
-      this.assertConfigured();
-      const url = new URL(this.options.env.GITHUB_CALLBACK_URL!);
-      return { configured: true, callbackUrl: url.origin + url.pathname };
-    } catch { return { configured: false, callbackUrl: null }; }
+      const config = this.oauth.authConfig();
+      return config && this.sessionConfigured() ? config : null;
+    } catch { return null; }
   }
-  private assertConfigured(): void {
-    if (!this.configured()) throw new AppError("AUTH_NOT_CONFIGURED", "GitHub 登录尚未配置，请联系部署者。", 503);
-    const callback = new URL(this.options.env.GITHUB_CALLBACK_URL!);
-    if (callback.pathname !== "/api/auth/github/callback" || !["https:", "http:"].includes(callback.protocol)) throw new AppError("AUTH_NOT_CONFIGURED", "GitHub 回调配置无效。", 503);
+  configured(): boolean {
+    return Boolean(this.oauthConfig());
+  }
+  oauthStatus(): OAuthPublicStatus {
+    const status = this.oauth.publicStatus();
+    return { ...status, configured: Boolean(status.configured && this.sessionConfigured()) };
+  }
+  private assertConfigured() {
+    const config = this.oauthConfig();
+    if (!config) throw new AppError("AUTH_NOT_CONFIGURED", "GitHub 登录尚未配置，请联系部署者。", 503);
+    return config;
+  }
+  saveOAuthConfig(input: unknown, actorUserId: number): OAuthPublicStatus {
+    return this.database.transaction(() => {
+      this.oauth.save(input);
+      this.repository.audit(actorUserId, "oauth.update", "oauth_config", this.time());
+      return this.oauthStatus();
+    });
   }
   me(cookieHeader?: string): { needsSetup: boolean; user: AuthUser | null } {
     return { needsSetup: this.repository.countUsers() === 0, user: this.userFromCookies(cookieHeader) };
@@ -112,31 +128,37 @@ export class AuthService {
     const actual = createHash("md5").update(password, "utf8").digest("hex");
     return timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
   }
-  beginAuthorization(input: { returnTo?: unknown; setupPassword?: unknown }): { authorizationUrl: string; cookies: string[] } {
-    this.assertConfigured();
+  beginAuthorization(input: { returnTo?: unknown; setupPassword?: unknown; oauth?: unknown }): { authorizationUrl: string; cookies: string[] } {
+    if (!this.sessionConfigured()) throw new AppError("AUTH_NOT_CONFIGURED", "登录服务尚未配置。", 503);
     const now = this.now().getTime();
     if (now >= this.attempts.resetAt) this.attempts = { count: 0, resetAt: now + 15 * 60_000 };
     if (++this.attempts.count > 10) throw new AppError("RATE_LIMITED", "登录尝试过于频繁，请稍后再试。", 429, true);
     const needsSetup = this.repository.countUsers() === 0;
     if (needsSetup && safeReturnTo(input.returnTo).endsWith('#comments')) throw new AppError('INITIALIZATION_REQUIRED','站点尚未初始化，请先由管理员完成注册。',403);
     if (needsSetup && !this.setupValid(input.setupPassword)) throw new AppError("INVALID_SETUP_PASSWORD", "初始化口令缺失或不正确。", 403);
+    if (input.oauth !== undefined) {
+      if (!needsSetup) throw new AppError("INVALID_ARGUMENT", "初始化阶段已结束，请在后台设置中更新 GitHub 登录配置。", 400);
+      this.oauth.save(input.oauth);
+      this.repository.audit(null, "oauth.update", "oauth_config", this.time());
+    }
+    const config = this.assertConfigured();
     const token = randomToken(), browser = randomToken();
     const state: OAuthStateRecord = { tokenHash: this.hash(token), browserHash: this.hash(browser),
       returnTo: safeReturnTo(input.returnTo), setupAuthorized: needsSetup,
       expiresAt: new Date(now + 10 * 60_000).toISOString() };
     this.database.transaction(() => this.repository.saveState(state, this.time()));
     const target = new URL("https://github.com/login/oauth/authorize");
-    target.searchParams.set("client_id", this.options.env.GITHUB_CLIENT_ID!);
-    target.searchParams.set("redirect_uri", this.options.env.GITHUB_CALLBACK_URL!);
+    target.searchParams.set("client_id", config.clientId);
+    target.searchParams.set("redirect_uri", config.callbackUrl);
     target.searchParams.set("state", token);
     target.searchParams.set("scope", "read:user");
     return { authorizationUrl: target.href, cookies: [cookie(OAUTH_BROWSER_COOKIE, browser, this.cookieSecure, 600)] };
   }
-  private async githubProfile(code: string): Promise<GithubProfile> {
+  private async githubProfile(code: string, config: { clientId: string; clientSecret: string; callbackUrl: string }): Promise<GithubProfile> {
     const tokenResponse = await this.request("https://github.com/login/oauth/access_token", {
       method: "POST", headers: { accept: "application/json", "content-type": "application/json", "user-agent": "HonoBlog" },
-      body: JSON.stringify({ client_id: this.options.env.GITHUB_CLIENT_ID, client_secret: this.options.env.GITHUB_CLIENT_SECRET,
-        code, redirect_uri: this.options.env.GITHUB_CALLBACK_URL }), redirect: "error", signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret,
+        code, redirect_uri: config.callbackUrl }), redirect: "error", signal: AbortSignal.timeout(10_000),
     });
     if (!tokenResponse.ok) throw new AppError("GITHUB_AUTH_FAILED", "GitHub 授权交换失败，请重新登录。", 403);
     const token = await tokenResponse.json() as TokenResponse;
@@ -156,13 +178,13 @@ export class AuthService {
       avatarUrl: optionalUrl(data.avatar_url, null), profileUrl: optionalUrl(data.html_url, `https://github.com/${data.login}`) };
   }
   async completeAuthorization(input: { state?: string; code?: string; cookieHeader?: string }): Promise<{ token: string; user: AuthUser; returnTo: string; cookies: string[] }> {
-    this.assertConfigured();
+    const config = this.assertConfigured();
     if (!input.state || !input.code) throw new AppError("OAUTH_INVALID", "GitHub 授权已取消或回调不完整。", 400);
     const browser = cookies(input.cookieHeader)[OAUTH_BROWSER_COOKIE];
     if (!browser) throw new AppError("OAUTH_INVALID", "登录流程已失效，请重新发起授权。", 400);
     const claim = this.database.transaction(() => this.repository.claimState(this.hash(input.state!), this.hash(browser), this.time())) as StateClaim | null;
     if (!claim) throw new AppError("OAUTH_INVALID", "登录流程已过期或已使用，请重新发起授权。", 400);
-    const profile = await this.githubProfile(input.code);
+    const profile = await this.githubProfile(input.code, config);
     const token = randomToken(), now = this.time();
     const user = this.database.transaction(() => {
       const count = this.repository.countUsers();

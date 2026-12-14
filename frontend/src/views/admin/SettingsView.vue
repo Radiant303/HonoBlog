@@ -2,11 +2,12 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import GeneralSettings from '../../components/admin/GeneralSettings.vue';
+import OAuthSettings from '../../components/admin/OAuthSettings.vue';
 import { useGeneralSettings } from '../../composables/useGeneralSettings';
 import { useModelConfig } from '../../composables/useModelConfig';
 
 const route = useRoute(), router = useRouter(), model = useModelConfig();
-const { draft, oauth, saving, loading, notice, error, load, save } = useGeneralSettings();
+const { draft, oauth, oauthForm, saving, oauthSaving, loading, notice, error, oauthError, load, save, saveOAuth } = useGeneralSettings();
 const sections = {basic:'基础设置',hero:'首页 Hero',appearance:'外观设置',services:'服务与评论',ai:'AI 模型'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
 const highlight = ref(-1);
@@ -55,7 +56,8 @@ function modelKeydown(event:KeyboardEvent) {
         <p v-if="loading" class="settings-message" role="status">正在读取设置…</p>
         <p v-if="error" role="alert" class="settings-message error">{{error}} <button v-if="!draft" class="btn" @click="load">重试</button></p>
         <p v-if="notice" role="status" class="settings-message success">{{notice}}</p>
-        <GeneralSettings v-if="draft" v-model="draft" :section="section" :oauth="oauth" :busy="saving"/>
+        <GeneralSettings v-if="draft" v-model="draft" :section="section" :busy="saving"/>
+        <OAuthSettings v-if="draft && section==='services'" v-model="oauthForm" :oauth="oauth" :saving="oauthSaving" :error="oauthError" @save="saveOAuth"/>
       </section>
       <section v-show="section==='ai'" id="settings-ai" class="admin-card settings-panel active" aria-label="AI 模型">
         <p v-if="!model.ready.value" class="settings-message" role="status">正在读取模型…</p>

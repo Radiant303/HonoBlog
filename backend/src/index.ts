@@ -35,6 +35,7 @@ const usage = new ChatRepository(database);
 const chat = new ChatService({ posts: new PostTools(posts), reference: slug => repository.publicReference(slug),
   loadModel: () => models.forInference(), record: entry => usage.record(entry) });
 const site = new SiteQueryService(new SiteRepository(database));
+const auth = new AuthService(database, { env: process.env as AuthEnv });
 let renderSite: SiteRenderer | undefined;
 try {
   const entry = await import(pathToFileURL(serverModule).href) as { renderSitePage: SiteRenderer };
@@ -44,8 +45,8 @@ try {
 }
 const adminHtmlPath = resolve(frontendDist, "admin.html");
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
-  siteQueryService: site, frontendDist, renderSite, operations: createOperations(database),
-  authService: new AuthService(database, { env: process.env as AuthEnv }),
+  siteQueryService: site, frontendDist, renderSite, operations: createOperations(database, { loginAvailable: () => auth.configured() }),
+  authService: auth,
   adminPostService: new AdminPostService(database, repository),
   modelConfigService: models, chatService: chat,
   adminHtml: existsSync(adminHtmlPath) ? readFileSync(adminHtmlPath, "utf8") : undefined });

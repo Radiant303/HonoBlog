@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { SiteConfiguration } from '../../common/management';
 import SignatureEditor from './SignatureEditor.vue';
-const props = defineProps<{ section:string; oauth?:SiteConfiguration['oauth']; busy:boolean }>();
+const props = defineProps<{ section:string; busy:boolean }>();
 const form = defineModel<SiteConfiguration['settings']>({required:true});
 const colors = ['random','#F55555','#0396FF','#FB7287','#F072B6','#9F44D3','#32CCBC'];
 const avatarFailed = ref('');
@@ -72,13 +72,9 @@ const localDate = computed({
     </section>
     <div v-show="section==='services'">
       <section class="settings-section">
-        <h2>GitHub 登录</h2>
-        <span>OAuth：{{ oauth?.configured ? '已配置' : '待配置' }}</span>
-        <label class="form-group">回调地址<input class="form-control" readonly :value="oauth?.callbackUrl || '请在服务端配置'"/></label>
-      </section>
-      <section class="settings-section">
         <h2>评论与友链</h2>
         <label><input v-model="form.requireLogin" type="checkbox"> 仅允许登录用户评论</label>
+        <p class="form-help">未配置 GitHub 登录时，此限制暂不生效，游客可直接评论；配置后按此开关执行。</p>
         <label><input v-model="form.moderateComments" type="checkbox"> 新评论需要审核</label>
         <label><input v-model="form.friendsComments" type="checkbox"> 开启友链评论</label>
         <label class="form-group">友链申请说明<textarea v-model="form.friendsApplication" class="form-control" rows="4" maxlength="3000"/></label>

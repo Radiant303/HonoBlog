@@ -30,6 +30,22 @@ test('匿名预览、单次恢复草稿、排序保留输入、失败点赞与�
   expect(wrapper.text()).toContain('等待审核'); expect(wrapper.get('textarea').element.value).toBe(''); wrapper.unmount();
 });
 
+test('未配置 GitHub 登录时隐藏登录按钮并允许游客直接提交评论',async () => {
+  vi.stubGlobal('IntersectionObserver', undefined);
+  const fetch = vi.fn(async (_path: string, init: RequestInit) => {
+    if (init.method === 'POST') return Response.json({ status: 'pending' });
+    return Response.json({ items: [], viewer: null, total: 0, requireLogin: false, oauthConfigured: false, needsSetup: true });
+  });
+  vi.stubGlobal('fetch', fetch);
+  const wrapper = mount(CommentsPanel, { props: { path: '/friends' } }); await flushPromises();
+  expect(wrapper.find('[aria-label="使用 GitHub 登录"]').exists()).toBe(false);
+  expect(wrapper.find('.comment-submit').exists()).toBe(true);
+  await wrapper.get('textarea').setValue('游客直接评论'); await wrapper.get('form').trigger('submit'); await flushPromises();
+  expect(wrapper.text()).toContain('等待审核');
+  expect(JSON.parse(String(fetch.mock.calls.at(-1)![1].body))).toMatchObject({ path: '/friends', content: '游客直接评论' });
+  wrapper.unmount();
+});
+
 test('审核刷新只使用已提交筛选，重置立即生效',async () => {
   const fetch = vi.fn(async (path:string) => Response.json(path.endsWith('review')?{updated:1,pending:0}:{items:[row],total:1,pending:1}));
   vi.stubGlobal('fetch',fetch);

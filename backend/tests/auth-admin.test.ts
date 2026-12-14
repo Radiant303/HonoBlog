@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createApp } from "../src/app";
 import { createDatabase, PostRepository } from "../src/database";
 import { AuthService } from "../src/services/auth";
@@ -156,6 +156,78 @@ describe("GitHub OAuth、唯一管理员与会话", () => {
     auth.repository.createUser({ githubUserId: "99", login: "orphan", displayName: "orphan", avatarUrl: null, profileUrl: null }, "user", new Date().toISOString());
     await expect(authorize(auth, "next")).rejects.toMatchObject({ code: "ADMIN_STATE_INVALID" });
     expect(context.database.query("SELECT COUNT(*) AS count FROM users;").get()!).toEqual({ count: 1 });
+  });
+
+  test("GitHub OAuth 配置存入 SQLite：初始化写入、后台更新、旧密钥沿用与环境变量非必需", async () => {
+    const context = await createTestContext(false); contexts.push(context);
+    const encryptionKey = randomBytes(32).toString("hex");
+    const noEnv = { ...env, GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined, GITHUB_CALLBACK_URL: undefined, MODEL_CONFIG_ENCRYPTION_KEY: encryptionKey };
+    const calls: { url: string; body: string }[] = [];
+    const baseFetch = github({ first: { id: "1", login: "first", name: "First" }, second: { id: "2", login: "second", name: "Second" } });
+    const recordingFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(input instanceof Request ? input.url : input), body: String(init?.body ?? "") });
+      return baseFetch(input, init);
+    }) as typeof fetch;
+    const auth = new AuthService(context.database, { env: noEnv, fetch: recordingFetch, cookieSecure: false });
+    expect(auth.configured()).toBe(false);
+    expect(auth.oauthStatus()).toMatchObject({ configured: false, clientId: null, callbackUrl: null, hasClientSecret: false, source: null });
+    expect(() => auth.beginAuthorization({ setupPassword: password })).toThrow("尚未配置");
+    expect(() => auth.beginAuthorization({ setupPassword: password,
+      oauth: { clientId: "db-client", clientSecret: "db-secret", callbackUrl: "https://blog.example/wrong/callback" } })).toThrow("回调地址");
+    const app = appFor(context, auth);
+    expect(await (await app.request("/api/auth/status")).json()).toEqual({ configured: false, needsSetup: true });
+    const beginResponse = await app.request("/api/auth/github", { method: "POST", headers: writeHeaders,
+      body: JSON.stringify({ setupPassword: password, returnTo: "/admin",
+        oauth: { clientId: "db-client", clientSecret: "db-secret", callbackUrl: "https://blog.example/api/auth/github/callback" } }) });
+    expect(beginResponse.status).toBe(200);
+    const authorization = new URL((await beginResponse.json() as { authorizationUrl: string }).authorizationUrl);
+    expect(authorization.searchParams.get("client_id")).toBe("db-client");
+    expect(authorization.searchParams.get("redirect_uri")).toBe("https://blog.example/api/auth/github/callback");
+    const browserCookie = beginResponse.headers.getSetCookie().find((value) => value.startsWith("honoblog_oauth="))!.split(";")[0]!;
+    const stored = context.database.query<{ client_id: string; client_secret_encrypted: string; callback_url: string }>("SELECT * FROM oauth_config WHERE id = 1;").get()!;
+    expect(stored).toMatchObject({ client_id: "db-client", callback_url: "https://blog.example/api/auth/github/callback" });
+    expect(stored.client_secret_encrypted).not.toContain("db-secret");
+    expect(stored.client_secret_encrypted.startsWith("v1.")).toBe(true);
+    const first = await auth.completeAuthorization({ state: authorization.searchParams.get("state")!, code: "first", cookieHeader: browserCookie });
+    expect(first.user.role).toBe("admin");
+    expect(JSON.parse(calls.find((call) => call.url.includes("access_token"))!.body)).toMatchObject({
+      client_id: "db-client", client_secret: "db-secret", redirect_uri: "https://blog.example/api/auth/github/callback" });
+    expect(auth.oauthStatus()).toMatchObject({ configured: true, clientId: "db-client", callbackUrl: "https://blog.example/api/auth/github/callback",
+      hasClientSecret: true, source: "database" });
+    expect(JSON.stringify(auth.oauthStatus())).not.toContain("db-secret");
+    expect(await (await app.request("/api/auth/status")).json()).toEqual({ configured: true, needsSetup: false });
+
+    const adminCookie = first.cookies[0]!.split(";")[0]!;
+    const secondStart = auth.beginAuthorization({ returnTo: "/" });
+    const second = await auth.completeAuthorization({ state: new URL(secondStart.authorizationUrl).searchParams.get("state")!,
+      code: "second", cookieHeader: secondStart.cookies[0]!.split(";")[0]! });
+    expect(second.user.role).toBe("user");
+    const body = { clientId: "db-client-2", clientSecret: "db-secret-2", callbackUrl: "https://blog.example/api/auth/github/callback" };
+    expect((await app.request("/api/admin/oauth", { method: "PUT", headers: { ...writeHeaders, cookie: second.cookies[0]!.split(";")[0]! }, body: JSON.stringify(body) })).status).toBe(403);
+    expect((await app.request("/api/admin/oauth", { method: "PUT", headers: writeHeaders, body: JSON.stringify(body) })).status).toBe(401);
+    expect((await app.request("/api/admin/oauth", { method: "PUT", headers: { ...writeHeaders, cookie: adminCookie },
+      body: JSON.stringify({ ...body, callbackUrl: "https://blog.example/api/auth/wrong" }) })).status).toBe(400);
+    const changed = await app.request("/api/admin/oauth", { method: "PUT", headers: { ...writeHeaders, cookie: adminCookie },
+      body: JSON.stringify({ ...body, clientSecret: "db-secret-2" }) });
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({ configured: true, clientId: "db-client-2", hasClientSecret: true, source: "database" });
+    const kept = await app.request("/api/admin/oauth", { method: "PUT", headers: { ...writeHeaders, cookie: adminCookie },
+      body: JSON.stringify({ clientId: "db-client-3", callbackUrl: "https://blog.example/api/auth/github/callback" }) });
+    expect(kept.status).toBe(200);
+    expect(await kept.json()).toMatchObject({ clientId: "db-client-3", hasClientSecret: true });
+
+    const restarted = new AuthService(context.database, { env: { ...noEnv, ADMIN_PASSWORD_MD5: undefined }, fetch: recordingFetch, cookieSecure: false });
+    expect(restarted.configured()).toBe(true);
+    const next = restarted.beginAuthorization({ returnTo: "/admin" });
+    expect(new URL(next.authorizationUrl).searchParams.get("client_id")).toBe("db-client-3");
+    const loggedIn = await restarted.completeAuthorization({ state: new URL(next.authorizationUrl).searchParams.get("state")!,
+      code: "second", cookieHeader: next.cookies[0]!.split(";")[0]! });
+    expect(loggedIn.user.role).toBe("user");
+    expect(JSON.parse(calls.filter((call) => call.url.includes("access_token")).at(-1)!.body)).toMatchObject({ client_id: "db-client-3", client_secret: "db-secret-2" });
+    const audits = context.database.query<{ action: string; metadata_json: string | null }>("SELECT action, metadata_json FROM audit_logs WHERE action = 'oauth.update' ORDER BY id;").all();
+    expect(audits.length).toBeGreaterThanOrEqual(2);
+    expect(audits.every((row) => row.metadata_json === null)).toBe(true);
+    expect(JSON.stringify(audits) + JSON.stringify(stored)).not.toContain("db-secret");
   });
 });
 

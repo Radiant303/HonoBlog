@@ -276,6 +276,21 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: 'github_oauth_config',
+    up(database) {
+      database.exec(`
+        CREATE TABLE oauth_config (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          client_id TEXT NOT NULL,
+          client_secret_encrypted TEXT NOT NULL,
+          callback_url TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

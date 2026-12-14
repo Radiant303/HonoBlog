@@ -4,7 +4,7 @@ export interface Comment {
 }
 export type Order = 'asc' | 'desc' | 'hot';
 export interface Comments {
-  items: Comment[]; total: number; page: number; hasMore: boolean; requireLogin: boolean; needsSetup: boolean;
+  items: Comment[]; total: number; page: number; hasMore: boolean; requireLogin: boolean; needsSetup: boolean; oauthConfigured?: boolean;
   viewer: { displayName: string; login: string; avatarUrl: string | null; profileUrl: string | null } | null;
 }
 export interface ManagedComment extends Omit<Comment,'liked' | 'rootId'> {

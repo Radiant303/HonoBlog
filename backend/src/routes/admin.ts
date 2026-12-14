@@ -27,6 +27,7 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
     return parsed;
   };
   const actor = (context: { get(name: "adminUser"): { id: number } }) => context.get("adminUser").id;
+  routes.put('/oauth', async c => c.json(auth.saveOAuthConfig(await write(c), actor(c))));
   if (operations) {
     const { comments, management, overview } = operations;
     routes.get('/overview', c => c.json(overview.read(c.req.query('range'))));

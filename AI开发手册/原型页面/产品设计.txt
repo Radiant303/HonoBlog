@@ -166,7 +166,7 @@ projects 与 friends 使用独立卡片式页面骨架；about 使用带目录�
 身份与会话（GitHub 注册，全站唯一管理员）：
 
 首次部署与登录
-- 后台与评论共用一套 GitHub OAuth、users 和 sessions。部署者先在 backend/.env 配置 GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET、GITHUB_CALLBACK_URL 和 SESSION_SECRET。回调地址对应本站 /api/auth/github/callback，在首次登录前即可使用。缺少必要配置时登录提示服务未配置，公开阅读与搜索可用。
+- 后台与评论共用一套 GitHub OAuth、users 和 sessions。GitHub OAuth 的 Client ID、Client Secret 与回调地址保存在 SQLite 的 oauth_config 表中（Client Secret 使用部署主密钥加密），不要求在部署环境变量中填写；首次打开 /admin/login 时由初始化表单连同初始化口令写入 SQLite，管理员登录后也可在后台“站点设置 → 服务与评论”中修改。回调地址对应本站 /api/auth/github/callback。未配置 GitHub OAuth 时登录提示服务未配置，公开阅读与搜索可用；只要评论功能开启，评论区允许游客不登录直接评论，配置 OAuth 后由 requireLogin 决定是否必须登录。
 - 站点尚无账号时，只允许部署者通过 /admin/login 发起首次注册。部署者生成一次性高强度随机口令，在 backend/.env 的 ADMIN_PASSWORD_MD5 中保存摘要（原文按 UTF-8 计算的 32 位小写十六进制 MD5）。仅初始化时通过 HTTPS 提交原文，后端限流、校验配置并恒定时间比较；缺失、格式错误、空口令或不匹配均不得开始首次授权。校验结果只绑定本次浏览器的短时授权流程。评论入口此时提示站点尚未初始化。
 - 校验口令、打开登录页或跳转 GitHub 均不创建账号。首次注册提交成功后关闭初始化入口，部署者可移除该配置。此后新老用户均直接使用 GitHub；初始化口令不能登录、重置或转移管理员。口令及摘要不进数据库、日志、响应、前端产物或 AI 上下文。
 
@@ -742,7 +742,7 @@ startTime 为 ISO 时间，控制运行天数和版权起始年。未来日期�
 
 8. 评论与 GitHub 授权
 
-页面 comments 控制是否展示评论；站点 comments.requireLogin 控制是否必须登录后发表和回复。GitHub OAuth 的授权参数和密钥独立于公开配置。
+页面 comments 控制是否展示评论；站点 comments.requireLogin 控制 GitHub OAuth 已配置时是否必须登录后发表和回复。GitHub OAuth 未配置（oauth_config 为空且无兼容环境变量）时，即使 requireLogin 开启也允许游客直接评论。GitHub OAuth 的授权参数和密钥保存在受保护的 SQLite 配置中，独立于公开配置，不通过公开 API 返回密钥。
 
 9. sponsor
 
@@ -766,7 +766,7 @@ Tailwind 的暗色选择器为 [data-theme="dark"]；主内容最小高度为 ca
 
 13. 未来后端配置职责
 
-- DATABASE_PATH、SESSION_SECRET、GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET 和 GITHUB_CALLBACK_URL 由后端部署配置提供。ADMIN_PASSWORD_MD5 只在首次初始化时使用。模型密钥的加密主密钥与 SQLite 分开保管。
+- DATABASE_PATH、SESSION_SECRET 和模型密钥加密主密钥由后端部署配置提供；GitHub OAuth 的 Client ID、Client Secret 与回调地址保存在 SQLite 的 oauth_config 中，由初始化表单或管理员后台维护，不再强制配置在环境变量中（旧部署的 GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET、GITHUB_CALLBACK_URL 仅作为兼容回退）。ADMIN_PASSWORD_MD5 只在首次初始化时使用。模型密钥的加密主密钥与 SQLite 分开保管，同时用于加密 GitHub Client Secret。
 - PUBLIC_API_URL 等公开地址可以进入前端公开配置，但不能包含凭据。
 - 后台站点设置的常规配置只保存非敏感业务配置；AI 模型配置单独保存，不进入公开站点配置；密码、会话密钥和数据库凭据不得在设置页显示、编辑或通过 API 返回。
 - 生产、测试、开发环境使用不同数据库和会话密钥，禁止使用真实生产数据做公开原型演示。

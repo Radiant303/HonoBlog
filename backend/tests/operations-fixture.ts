@@ -18,7 +18,7 @@ export async function operationsFixture(options: Partial<CreateAppOptions> = {})
     const name = new Headers(init?.headers).get('authorization')!.slice(7);
     return Response.json({ id: name === 'owner' ? 1 : 2, login: name, name: `昵称-${name}`, avatar_url: `https://avatars.githubusercontent.com/${name}` });
   }) as typeof fetch });
-  const operations = createOperations(database);
+  const operations = createOperations(database, { loginAvailable: () => auth.configured() });
   const app = createApp({ healthService: new HealthService(database), postQueryService: query, siteQueryService: site, authService: auth,
     adminPostService: new AdminPostService(database, repository, write), modelConfigService: new ModelConfigService(database, {}), operations, ...options });
   const call = async (path: string, cookie = '', body?: unknown, method = body == null ? 'GET' : 'POST') => {

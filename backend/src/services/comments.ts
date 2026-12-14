@@ -13,10 +13,13 @@ export class CommentService {
   private readonly repo: CommentRepository;
   private readonly site: SiteRepository;
   private readonly audit: AuthRepository;
-  constructor(private readonly db: AppDatabase) {
+  constructor(private readonly db: AppDatabase, private readonly loginAvailable: () => boolean = () => true) {
     this.repo = new CommentRepository(db);
     this.site = new SiteRepository(db);
     this.audit = new AuthRepository(db);
+  }
+  private requireLogin(settings: ReturnType<SiteRepository["getSettings"]>): boolean {
+    return settings?.requireLogin !== false && this.loginAvailable();
   }
   private resolve(path: unknown) {
     if (typeof path !== "string") invalid("请指定评论页。");
@@ -32,7 +35,7 @@ export class CommentService {
     if (!["asc", "desc", "hot"].includes(order)) invalid("评论排序无效。");
     const viewer = user && { displayName: user.displayName, login: user.login, avatarUrl: user.avatarUrl, profileUrl: user.profileUrl };
     return { ...this.repo.list(this.resolve(query.path), actor, order as CommentOrder, page, pageSize), viewer,
-      requireLogin: this.site.getSettings()?.requireLogin !== false, needsSetup };
+      requireLogin: this.requireLogin(this.site.getSettings()), oauthConfigured: this.loginAvailable(), needsSetup };
   }
   submit(body: Record<string,unknown>, user: AuthUser | null) {
     objectFields(body, ["path","parentId","content"]);
@@ -40,7 +43,7 @@ export class CommentService {
     const parent = body.parentId == null ? null : positive(body.parentId);
     return this.db.transaction(() => {
       const settings = this.site.getSettings();
-      if (!user && settings?.requireLogin !== false) throw new AppError("UNAUTHENTICATED", "请先使用 GitHub 登录。", 401);
+      if (!user && this.requireLogin(settings)) throw new AppError("UNAUTHENTICATED", "请先使用 GitHub 登录。", 401);
       const key = this.resolve(body.path);
       if (parent && this.repo.visiblePage(parent) !== key) unavailable();
       const status = settings?.moderateComments === false ? "approved" : "pending";

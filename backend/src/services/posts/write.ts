@@ -176,10 +176,10 @@ export class PostWriteService {
     return this.create(input, "published");
   }
 
-  async editPost(id: number, input: PostWriteInput, expectedVersion?: number): Promise<PostRecord> {
+  async editPost(id: number, input: PostWriteInput, expectedVersion?: number, status?: PostStatus): Promise<PostRecord> {
     const current = this.requiredPost(id);
     this.checkVersion(current, expectedVersion);
-    const prepared = await this.persistence(input, current.status, current);
+    const prepared = await this.persistence(input, status ?? current.status, current);
 
     try {
       this.database.transaction(() => {

@@ -136,8 +136,7 @@ export class ModelConfigService {
       contextLength: input.contextLength!, apiKeyEncrypted: encrypted };
     this.database.transaction(() => {
       this.repository.save(config, this.now().toISOString());
-      this.audit.audit(actorUserId, "model.save", "model_config", this.now().toISOString(),
-        { protocol, baseUrl, modelId: config.modelId, reasoning: config.reasoning, contextLength: config.contextLength });
+      this.audit.audit(actorUserId, "model.save", "model_config", this.now().toISOString());
     });
     return this.get() as { config: PublicModelConfig };
   }

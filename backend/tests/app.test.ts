@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createApp } from "../src/app";
 import {
@@ -61,18 +61,11 @@ describe("SQLite migrations", () => {
   });
 
   test("test databases are isolated from the development database", () => {
-    const developmentPath = resolveDatabasePath("./data/honoblog.sqlite");
-    const developmentBefore = existsSync(developmentPath) ? readFileSync(developmentPath) : null;
     const database = createIsolatedDatabase();
     database.runMigrations();
-    database.close();
-
-    const developmentAfter = existsSync(developmentPath) ? readFileSync(developmentPath) : null;
     expect(database.databasePath).toContain(join("data", ".test-"));
-    expect(developmentAfter === null).toBe(developmentBefore === null);
-    if (developmentBefore && developmentAfter) {
-      expect(developmentAfter.equals(developmentBefore)).toBe(true);
-    }
+    const main = database.query<{ file: string }>("SELECT file FROM pragma_database_list WHERE name='main'").get()!;
+    expect(resolveDatabasePath(main.file)).toBe(database.databasePath);
   });
 });
 
@@ -132,12 +125,16 @@ describe("Hono application", () => {
       throw new Error("private database details");
     };
     const unexpectedApp = createApp({ healthService: unexpectedService });
-    const unexpectedResponse = await unexpectedApp.request("/api/health");
-    expect(unexpectedResponse.status).toBe(500);
-    const unexpectedBody = (await unexpectedResponse.json()) as ApiErrorResponse;
-    expect(unexpectedBody.code).toBe("INTERNAL_ERROR");
-    expect(unexpectedBody.requestId).toBe(unexpectedResponse.headers.get("x-request-id")!);
-    expect(JSON.stringify(unexpectedBody)).not.toContain("private database details");
+    const log = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const unexpectedResponse = await unexpectedApp.request("/api/health");
+      expect(unexpectedResponse.status).toBe(500);
+      const unexpectedBody = (await unexpectedResponse.json()) as ApiErrorResponse;
+      expect(unexpectedBody.code).toBe("INTERNAL_ERROR");
+      expect(unexpectedBody.requestId).toBe(unexpectedResponse.headers.get("x-request-id")!);
+      expect(JSON.stringify(unexpectedBody)).not.toContain("private database details");
+      expect(log.mock.calls).toEqual([[JSON.stringify({ level: "error", requestId: unexpectedBody.requestId, code: "INTERNAL_ERROR" })]]);
+    } finally { log.mockRestore(); }
   });
 
   test("a closed database produces a retryable 503 health response", async () => {

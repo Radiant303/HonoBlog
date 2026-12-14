@@ -192,4 +192,41 @@ describe("管理文章发布、公开边界与工具一致性", () => {
     expect(await (await app.request("/rss.xml")).text()).not.toContain("stage-four-renamed");
     expect(await (await app.request("/sitemap.xml")).text()).not.toContain("stage-four-renamed");
   });
+
+  test("保存与撤回原子提交，版本必填，并发编辑只允许一个成功", async () => {
+    const { context, auth } = await setup({ admin: { id: "1", login: "admin" } });
+    const admin = await authorize(auth, "admin", password), app = appFor(context, auth);
+    const headers = { ...writeHeaders, cookie: admin.cookie };
+    const created = await app.request("/api/admin/posts", { method: "POST", headers,
+      body: JSON.stringify({ status: "published", post: postInput({ slug: "atomic-post", title: "原题" }) }) });
+    let post = (await created.json() as any).post;
+    expect(post.version).toBe(1);
+    const send = (body: unknown, method = "PUT") => app.request(`/api/admin/posts/${post.id}`, { method, headers, body: JSON.stringify(body) });
+    expect((await send({ status: "draft", post: inputFromPost(post) })).status).toBe(400);
+    expect((await app.request(`/api/admin/posts/${post.id}/unpublish`, { method: "POST", headers, body: "{}" })).status).toBe(400);
+    expect((await send({}, "DELETE")).status).toBe(400);
+    expect(context.repository.getById(post.id)).toMatchObject({ status: "published", version: 1 });
+    context.database.query(`CREATE TRIGGER reject_withdraw BEFORE UPDATE OF status ON posts
+      WHEN NEW.status = 'draft' BEGIN SELECT RAISE(ABORT, 'forced withdraw failure'); END;`).run();
+    expect((await send({ status: "draft", version: post.version, post: inputFromPost(post, { title: "不应提交" }) })).status).toBe(500);
+    context.database.query("DROP TRIGGER reject_withdraw;").run();
+    expect(context.repository.getById(post.id)).toMatchObject({ title: "原题", status: "published", version: 1 });
+    expect((await app.request("/api/public/posts/atomic-post")).status).toBe(200);
+    const withdrawn = await send({ status: "draft", version: post.version, post: inputFromPost(post, { title: "撤回并修改", contentMarkdown: "撤回后的正文。" }) });
+    expect(withdrawn.status).toBe(200);
+    post = (await withdrawn.json() as any).post;
+    expect(post).toMatchObject({ title: "撤回并修改", status: "draft", version: 2 });
+    expect((await app.request("/api/public/posts/atomic-post")).status).toBe(404);
+    const republished = await app.request(`/api/admin/posts/${post.id}/publish`, { method: "POST", headers, body: JSON.stringify({ version: post.version }) });
+    post = (await republished.json() as any).post;
+    expect(post.version).toBe(3);
+    const edits = await Promise.all([
+      send({ status: "published", version: post.version, post: inputFromPost(post, { title: "并发甲", contentMarkdown: "甲正文。" }) }),
+      send({ status: "published", version: post.version, post: inputFromPost(post, { title: "并发乙", contentMarkdown: "乙正文。" }) }),
+    ]);
+    expect(edits.map((response) => response.status).sort()).toEqual([200, 409]);
+    const winner = edits[0].status === 200 ? "并发甲" : "并发乙";
+    expect(context.repository.getById(post.id)).toMatchObject({ title: winner, version: 4 });
+    expect(context.query.getPost("atomic-post").title).toBe(winner);
+  });
 });

@@ -39,8 +39,8 @@ let renderSite: SiteRenderer | undefined;
 try {
   const entry = await import(pathToFileURL(serverModule).href) as { renderSitePage: SiteRenderer };
   renderSite = entry.renderSitePage;
-} catch (error) {
-  console.warn(`[frontend] SSR module unavailable: ${error instanceof Error ? error.message : "unknown error"}`);
+} catch {
+  console.warn("[frontend] SSR module unavailable.");
 }
 const adminHtmlPath = resolve(frontendDist, "admin.html");
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
@@ -71,5 +71,4 @@ function shutdown(signal: string): void {
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 console.log(JSON.stringify({ service: "honoblog-backend", url: `http://${hostname}:${server.port}`,
-  database: database.databasePath, migrationVersion: migration.currentVersion,
-  appliedMigrations: migration.applied, frontendDist, ssr: Boolean(renderSite) }));
+  migrationVersion: migration.currentVersion, appliedMigrations: migration.applied, ssr: Boolean(renderSite) }));

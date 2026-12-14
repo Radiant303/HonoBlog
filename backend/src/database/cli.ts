@@ -16,7 +16,7 @@ try {
     JSON.stringify(
       {
         command,
-        database: database.databasePath,
+        database: database.databasePath === ":memory:" ? "memory" : "file",
         migration,
         check,
       },

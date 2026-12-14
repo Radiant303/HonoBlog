@@ -43,7 +43,7 @@ export function renderSitemap(posts: PostQueryService, site: SiteQueryService, r
   const origin = siteOrigin(settings, requestOrigin);
   const { items, total } = allPosts(posts, "home");
   const paths = ["/", "/archives", "/tags", "/projects", "/about", "/friends"];
-  for (let page = 2; page <= Math.ceil(total / 10); page++) paths.push(`/page/${page}`);
+  for (let page = 2; page <= Math.ceil(total / settings.pageSize); page++) paths.push(`/page/${page}`);
   items.forEach((post) => paths.push(post.url));
   for (const kind of ["tags", "categories"] as const) {
     const taxonomies = posts.listTaxonomies(kind, { page: 1, pageSize: 50 });

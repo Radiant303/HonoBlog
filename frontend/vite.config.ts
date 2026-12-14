@@ -19,8 +19,6 @@ function siteRenderer(backendOrigin: string): Plugin {
             response.statusCode = 302; response.setHeader("location", `/admin/login?returnTo=${encodeURIComponent(target.pathname + target.search)}`); response.end(); return;
           } else if (auth.user.role !== "admin") {
             response.statusCode = 302; response.setHeader("location", "/admin/login?reason=forbidden"); response.end(); return;
-          } else if (target.pathname === "/admin") {
-            response.statusCode = 302; response.setHeader("location", "/admin/posts"); response.end(); return;
           }
           const html = await server.transformIndexHtml(request.url!, readFileSync(resolve(import.meta.dirname, "admin.html"), "utf8"));
           response.statusCode = 200; response.setHeader("content-type", "text/html; charset=utf-8");
@@ -44,7 +42,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   const backendOrigin = env.BACKEND_ORIGIN || "http://127.0.0.1:3000";
   return { plugins: [vue(), siteRenderer(backendOrigin)],
-    server: { host: "127.0.0.1", port: 5173, proxy: Object.fromEntries(["/api", "/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/robots.txt"].map((path) => [path, { target: backendOrigin, changeOrigin: true }])) },
+    server: { host: "127.0.0.1", port: 5173, proxy: Object.fromEntries(["/api", "/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/robots.txt"].map((path) => [path, { target: backendOrigin }])) },
     build: { target: "es2022", rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin.html") } } },
     test: { environment: "happy-dom", include: ["tests/**/*.spec.ts"] },
   };

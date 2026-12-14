@@ -56,6 +56,8 @@ describe("模型列表与加密配置", () => {
     const stored = context.database.query<{ api_key_encrypted: string }>("SELECT api_key_encrypted FROM model_config;").get()!;
     expect(stored.api_key_encrypted).not.toContain("test-secret-key");
     expect(stored.api_key_encrypted.startsWith("v1.")).toBe(true);
+    expect(context.database.query("SELECT action, target, metadata_json FROM audit_logs WHERE action='model.save'").all())
+      .toEqual([{ action: "model.save", target: "model_config", metadata_json: null }]);
     const listed = await service.list({ protocol: "openai", baseUrl: "https://api.openai.com/v1" });
     expect(listed.items).toEqual([]);
     expect(() => service.save({ protocol: "openai", baseUrl: "https://api.example.com/v1", modelId: "gpt-test",

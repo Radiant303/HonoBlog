@@ -63,10 +63,7 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
   routes.put("/posts/:id", async (context) => {
     const body = await write(context), status = posts.status(body), postId = id(context.req.param("id"));
     const input = posts.postInput(body);
-    const updated = await posts.write.editPost(postId, input, posts.version(body));
-    const post = status !== updated.status
-      ? status === "published" ? posts.write.publishPost(postId, updated.version) : posts.write.unpublishPost(postId, updated.version)
-      : updated;
+    const post = await posts.write.editPost(postId, input, posts.version(body), status);
     posts.audit(actor(context), `posts.${status === "draft" ? "save_draft" : "update"}`, post.id, post.version);
     return context.json({ post });
   });

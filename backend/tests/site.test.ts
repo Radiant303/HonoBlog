@@ -57,6 +57,13 @@ describe("public site storage and feeds", () => {
     expect(sitemap).toContain("/tags/typography");
     expect(await (await ctx.app.request("/sitemap-index.xml")).text()).toContain("<sitemapindex");
     expect(await (await ctx.app.request("/robots.txt")).text()).toContain("Sitemap: http://localhost/sitemap-index.xml");
+    const settings = ctx.site.getSettings();
+    ctx.siteImport.saveSettings({ ...settings, pageSize: 5 });
+    const paged = await (await ctx.app.request("/sitemap.xml")).text();
+    expect(paged).toContain("http://localhost/page/4");
+    expect(paged).not.toContain("http://localhost/page/5");
+    ctx.siteImport.saveSettings({ ...ctx.site.getSettings(), pageSize: 50 });
+    expect(await (await ctx.app.request("/sitemap.xml")).text()).not.toContain("http://localhost/page/2");
   });
 });
 

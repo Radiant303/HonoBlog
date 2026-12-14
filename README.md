@@ -1,103 +1,197 @@
 # HonoBlog
 
-当前已完成第一、二阶段：Bun + Hono、Vue + TypeScript 工程联通，SQLite 文章与标签分类模型、公开查询 API，以及五个不依赖模型的只读文章工具。暂不包含登录、后台管理界面、博客业务页面或模型问答。
+一个基于 Bun、Hono、Vue 3、TypeScript 与 SQLite 的博客与站内 AI 阅读助手项目。
+
+当前实现包含：文章草稿/发布/版本与 Markdown 渲染、标签与分类、归档与分页、RSS/站点地图/robots、独立页面与友链/项目、GitHub OAuth 登录（首个注册账号为唯一管理员，与邮箱无关）、评论与审核/点赞、阅读与访问统计、站点常规配置、AI 模型配置（加密保存 API Key，后端代理获取模型列表），以及站内文章问答助手。
+
+站内助手只依据本轮工具读取的公开文章作答，提供五个只读工具：`list_posts`、`list_tags`、`search_posts_by_tag`、`search_posts`、`read_post`。回答中的事实必须关联原文短句，来源编号与站内链接由服务端校验后生成。公开页面左下角提供对话入口（404 页面同样可用），后台不挂载对话组件。
 
 ## 环境与安装
 
-- Bun：验证版本 `1.4.5`
-- TypeScript：`5.9.3`
-- 后端：Hono、`bun:sqlite`
-- 前端：Vue、Vite、Vitest
+- Bun：`1.4.5`（当前验证版本）
+- Node.js：`24.15.0`（Vite 与开发脚本）
+- SQLite：随 Bun 内置的 `bun:sqlite`，当前迁移版本 `8`
+- 后端依赖：Hono、`bun:sqlite`、Pi Agent Core / Pi AI、Markdown 渲染栈
+- 前端依赖：Vue 3、Vue Router、Vite、Vitest
 
-分别在两个目录安装依赖：
+仓库包含 `backend/bun.lock` 与 `frontend/bun.lock`，建议使用锁文件安装：
 
 ```bash
 cd backend
-bun install
+bun install --frozen-lockfile
 
 cd ../frontend
-bun install
+bun install --frozen-lockfile
 ```
 
-## 开发启动
+## 环境变量
 
-先启动后端（默认 `127.0.0.1:3000`）：
+后端读取进程环境变量，也可放在不提交到版本库的 `backend/.env`。示例见 `backend/.env.example`。
 
-```bash
-cd backend
-bun run dev
-```
+| 变量 | 默认值 / 要求 | 用途 |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | 后端监听地址 |
+| `PORT` | `3000` | 后端监听端口 |
+| `DATABASE_PATH` | `./data/honoblog.sqlite`（相对 `backend/` 工作目录） | SQLite 持久化文件。实际路径为 `backend/data/honoblog.sqlite`，WAL 模式的 `-wal`、`-shm` 文件必须与主库位于同一卷 |
+| `FRONTEND_DIST` | `../frontend/dist/client` | 前端生产静态产物目录 |
+| `FRONTEND_SSR_MODULE` | `../frontend/dist/server/entry-server.js` | 前端 SSR 入口模块 |
+| `GITHUB_CLIENT_ID` | 必填 | GitHub OAuth App Client ID |
+| `GITHUB_CLIENT_SECRET` | 必填，保密 | GitHub OAuth App Client Secret |
+| `GITHUB_CALLBACK_URL` | 必填，路径必须以 `/api/auth/github/callback` 结尾 | GitHub OAuth 回调地址，例如本地 `http://127.0.0.1:5173/api/auth/github/callback` 或生产域名地址 |
+| `SESSION_SECRET` | 至少 32 字节的独立随机值 | 会话令牌摘要密钥；丢失后已有会话失效，需要重新登录 |
+| `ADMIN_PASSWORD_MD5` | 32 位小写十六进制 MD5 | 仅首次初始化使用：部署者设置一次性初始化口令原文按 UTF-8 计算 MD5 后写入；首次管理员注册成功后应从环境移除并重启服务 |
+| `MODEL_CONFIG_ENCRYPTION_KEY` | 独立的 32 字节密钥：64 位十六进制或 Base64 | 加密/解密数据库中的模型 API Key（AES-256-GCM）；备份恢复后必须使用同一密钥才能继续解密已保存的模型凭据 |
 
-再启动前端（默认 `127.0.0.1:5173`）：
+前端开发与联调可选变量：
+
+- `BACKEND_ORIGIN`：Vite 开发代理与开发 SSR 访问的后端地址，默认 `http://127.0.0.1:3000`。
+- `BACKEND_PORT`：`frontend/scripts/dev.mjs` 启动的内置后端端口，默认 `3000`。
+- `HOST`、`PORT`：`frontend/scripts/dev.mjs` 传给 Vite 的监听地址与端口，默认 `127.0.0.1`、`5173`。
+- `BUN_BIN`：开发脚本查找 Bun 可执行文件时的可选覆盖。
+- `SITE_DEMO=1`：让内置后端改用站点演示脚本；仅用于本地演示。
+
+不得把真实 `.env`、模型 API Key、OAuth Secret 或加密主密钥提交到仓库或写入构建产物。
+
+## 初始化与日常启动
+
+### 首次初始化
+
+1. 准备上述后端环境变量，设置一次性的 `ADMIN_PASSWORD_MD5`（初始化口令原文只交给部署者），保留好随机生成的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`。
+2. 按下方“开发启动”或“生产启动”启动服务。
+3. 打开 `/admin/login`，在“首次初始化口令”中填写原始初始化口令，然后使用 GitHub 授权。首个成功登录的 GitHub 账号成为唯一管理员，不依据邮箱判断。
+4. 管理员创建成功后，从环境变量（及 `.env`）移除 `ADMIN_PASSWORD_MD5` 并重启服务。之后其他 GitHub 账号从评论区或登录页授权时成为普通用户；系统始终只保留首个管理员。
+5. 管理员登录后台，在 `/admin/settings#settings-ai` 填写模型协议、接口地址、API Key、模型与上下文长度并保存。API Key 加密保存在 SQLite 的模型配置中，前端只能看到“已保存密钥”，模型列表由后端代理接口 `/api/admin/model-config/models` 获取。
+
+### 开发启动
+
+推荐只运行一条命令，由 `frontend/scripts/dev.mjs` 同时启动后端与 Vite：
 
 ```bash
 cd frontend
 bun run dev
 ```
 
-也可使用 `npm run dev`；主机和端口参数会转发给 Vite，例如：
+- 后端默认监听 `http://127.0.0.1:3000`。
+- Vite 默认监听 `http://127.0.0.1:5173`，打开该地址。
+- 开发代理保留原始 Host 与 `Origin`，写请求的 CSRF 来源校验可正常工作；`/admin` 由同一后台 SPA 提供。
+
+仅需后端接口时可运行：
 
 ```bash
-npm run dev -- --host 127.0.0.1 --port 5173
+cd backend
+bun run dev
 ```
 
-打开 `http://127.0.0.1:5173/`。前端通过同源 `/api/health` 访问后端，Vite 默认代理到 `http://127.0.0.1:3000`；需要变更时，在 `frontend/.env` 设置 `BACKEND_ORIGIN`。
-
-后端配置示例见 `backend/.env.example`。默认数据库为 `backend/data/honoblog.sqlite`，可用 `DATABASE_PATH` 指定其他持久化路径。无需模型或 GitHub 配置即可启动基础服务。
-
-## 检查入口
-
-在 `backend/` 执行：
+需要完全隔离地验证时，可显式禁止 Bun 读取 `.env`，并把数据库指向临时文件：
 
 ```bash
-bun run typecheck
-bun test
+cd backend
+DATABASE_PATH=/tmp/honoblog-isolated.sqlite bun --no-env-file run start
+```
+
+Windows PowerShell 下把 `/tmp/...` 换成临时目录路径。测试脚本默认使用 `backend/data/.test-*` 下的独立临时库，不会写入开发库。
+
+### 生产构建与启动顺序
+
+必须先构建前端，再构建后端，最后用后端进程同时提供 SSR 页面、静态资源与 `/api/*`：
+
+```bash
+cd frontend
+bun install --frozen-lockfile
 bun run build
-bun run db:migrate
-bun run db:check
+
+cd ../backend
+bun install --frozen-lockfile
+bun run build
+bun run start:prod
+```
+
+构建产物与运行依赖：
+
+- `frontend/dist/client/`：浏览器资源、`admin.html` 与 `assets/`（包含 Vite manifest）；`FRONTEND_DIST` 指向该目录。
+- `frontend/dist/server/entry-server.js`：公开页面 SSR 模块；`FRONTEND_SSR_MODULE` 指向该文件。
+- `backend/dist/index.js`：后端生产包，入口为 `bun dist/index.js`（`bun run start:prod`）。
+
+启动后验证：
+
+- `GET /api/health` 返回 `status: "ok"`、`database: "ok"`、`migrationVersion: 8`。
+- 请求一篇已发布文章，例如 `GET /posts/<slug>`，返回的首份 HTML 包含文章标题与正文。
+- 后台 `/admin` 未登录时跳转登录页，普通用户访问后台被拒绝，管理员可正常进入。
+
+## 检查、测试与手动联调
+
+在 `backend/` 执行（不希望读取本地 `.env` 时加 `--no-env-file`）：
+
+```bash
+bun --no-env-file run typecheck
+bun --no-env-file test
+bun --no-env-file run build
+bun --no-env-file run db:migrate
+bun --no-env-file run db:check
+bun --no-env-file run demo:tools
 ```
 
 在 `frontend/` 执行：
 
 ```bash
 bun run typecheck
-bun test
+bun run test
 bun run build
 ```
 
-后端测试使用 `backend/data/.test-*` 下的独立临时库并在结束后清理，不读写默认开发库。迁移版本 1 为初始基线，版本 2 增加文章、标签、分类及关联表；重复执行不会重复应用。规范样本仅在显式创建隔离测试上下文时写入，不会自动导入开发或生产数据库。
-
-可直接运行五个工具的真实演示，并逐项对照公共 API：
+- 前端测试使用 Vitest（`bun run test`），不要直接用 `bun test` 代替。
+- 真实模型手动脚本需要部署者在本地进程环境安全注入新授权的 `DEEPSEEK_API_KEY`，不会从仓库或构建产物读取密钥：
 
 ```bash
 cd backend
-bun run demo:tools
+DEEPSEEK_API_KEY=... bun --no-env-file tests/chat-live.ts
+DEEPSEEK_API_KEY=... bun --no-env-file tests/chat-live.ts --insufficient
 ```
 
-## 生产构建与启动
+第一个场景验证“标签内查词 → 读取末段 → 带出处作答”；第二个验证缺证时返回 `insufficient`、空来源且不编造参数。脚本默认使用 `deepseek-flash`、`openai-responses` 协议与 `https://api.deepseek.com/responses`，可加 `--chat-completions` 改用 Chat Completions 端点。没有凭据时脚本会直接提示缺少 `DEEPSEEK_API_KEY` 并退出，不发送供应商请求。
 
-先构建前端，再构建并启动后端：
+## 数据库、迁移、备份与恢复
+
+### 迁移
+
+- 服务启动时会自动执行未应用的迁移；迁移定义位于 `backend/src/database/migrations.ts`，当前为版本 8。
+- 手动执行 `bun run db:migrate` 应用迁移；`bun run db:check` 输出迁移版本、外键与完整性检查。
+- 注意：`db:check` 命令也会先执行迁移，因此不要拿唯一的旧备份文件直接运行 `db:check`；应先复制到新路径再检查或启动。
+
+### 备份
+
+数据库使用 WAL 模式，运行中不要只复制主数据库文件。使用 SQLite 一致性备份：
 
 ```bash
-cd frontend
-bun run build
-
-cd ../backend
-bun run build
-bun run start:prod
+# 在 backend/ 下，将当前数据库备份到独立文件路径
+BACKUP_PATH=/path/to/backup.sqlite bun --no-env-file -e 'import { Database } from "bun:sqlite"; const source = new Database(process.env.DATABASE_PATH ?? "./data/honoblog.sqlite"); const target = process.env.BACKUP_PATH; if (!target) throw new Error("BACKUP_PATH required"); source.query("VACUUM INTO ?").run(target); source.close();'
 ```
 
-后端检测到 `frontend/dist/index.html` 后，会在同一端口提供静态页面和 `/api/*`。`FRONTEND_DIST` 可覆盖前端产物目录。
+或停止服务并确认进程完全退出后再复制主库及其 WAL 文件。备份文件应放在独立位置，并保护其中的用户数据、评论、会话摘要与加密模型配置。
 
-## 当前路由
+### 恢复
 
-- `GET /api/health`：服务、SQLite、迁移版本和请求标识。
-- `GET /api/public/posts`：公开文章分页；支持 `tag`、`category`、`sort=home|latest`。
-- `GET /api/public/posts/:slug`：公开文章详情与清洗后的 HTML。
-- `GET /api/public/tags`：有公开文章的标签及文章数。
-- `GET /api/public/categories`：有公开文章的分类及文章数。
-- `GET /api/public/search`：公开文章的字面子串搜索；支持 `query`、`scope`、`tag`、`category` 和分页。
-- `GET /`：最小工程联通页面。
-- 未知 `/api/*`：统一 JSON `404`，包含 `code`、`message`、`requestId`；公开命名空间未注册任何写入路由。
+1. 停止服务，保留原数据库与 `-wal`、`-shm` 文件作为回滚副本，不要原地覆盖唯一备份。
+2. 把备份复制到新的目标文件路径。
+3. 对新路径执行检查（会核对迁移、外键与完整性），确认 `check.ok` 为真。
+4. 使用恢复后的 `DATABASE_PATH` 启动，并保持 `MODEL_CONFIG_ENCRYPTION_KEY` 与备份时一致；否则已保存的模型 API Key 无法解密，需要在后台重新填写。
+5. 以 `bun --no-env-file` 等隔离方式验证 `/api/health`、管理员/普通用户角色、文章数量与正文检索、标签与版本、评论作者昵称/头像、模型配置可读取（`hasApiKey: true` 即可，不回显密钥）。
+6. 验证通过后再切换服务；失败时切回原库。生产部署、真实数据变更与生产恢复须另行获得操作授权。
 
-`backend/src/services/agents/` 定义 `list_posts`、`list_tags`、`search_posts_by_tag`、`search_posts`、`read_post` 的契约和只读实现，复用同一公开查询服务，不依赖模型或前端。
+## 主要目录与接口
+
+- `backend/src/database/`：SQLite 连接、迁移与各仓储。默认数据库路径 `backend/data/honoblog.sqlite`。
+- `backend/src/services/`：文章查询与写入、站点内容与配置、GitHub 会话认证、模型配置加密、评论、概览统计、问答核验等。
+- `backend/src/services/agents/`：五个文章工具、提示词预算、Pi Agent 调用、回答核验与取消/超时/限流。
+- `backend/src/routes/`：`/api/public/*`、`/api/auth/*`、`/api/admin/*`、`/api/comments`、`/api/chat`。
+- `frontend/src/views/site/`、`frontend/src/views/admin/`：公开博客页面与后台页面。
+- `frontend/src/components/site/BlogChat.vue`、`ChatReply.vue`：公开布局（含 404）左下的对话组件。
+
+## 已知限制与验证边界
+
+- 真实 GitHub OAuth 联调需要部署者准备真实 OAuth App 与回调地址；隔离验收使用本地测试替身验证了 OAuth 状态、首次管理员、普通用户权限、改名资料同步与备份恢复，但不能替代真实第三方账号登录。
+- 真实模型效果依赖真实授权模型与网络。隔离验收使用可编排模型替身驱动真实 SQLite 工具与回答核验，覆盖成功、缺证、伪造引用、旧版本、取消、超时与断流；真实模型成功/缺证脚本已提供，但需要在安全注入 `DEEPSEEK_API_KEY` 的环境中另行执行。
+- 当前是单节点 SQLite 部署；问答限流与进行中请求状态保存在进程内存中，重启或多实例之间不共享。
+- 会话与模型配置恢复依赖相同的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`；丢失初始化口令对应 MD5 不会破坏已创建管理员，但无法再通过初始化流程创建新管理员。
+- 浏览器复制依赖安全上下文与剪贴板权限，朗读依赖系统语音合成；权限不足或没有语音时会显示提示并保留手动复制路径。
+- 文章正文自动读取与回答仅覆盖公开文章、标签与目录数据；草稿、软删除文章和非公开独立页面不会进入公开搜索、RSS、站点地图或 AI 工具。

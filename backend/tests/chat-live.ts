@@ -5,6 +5,8 @@ import { ask, fixture, question } from "./chat-fixtures";
 
 const apiKey = process.env.DEEPSEEK_API_KEY;
 if (!apiKey) throw new Error("请通过进程环境变量 DEEPSEEK_API_KEY 注入本次测试凭据。");
+const insufficient = process.argv.includes("--insufficient");
+const liveQuestion = insufficient ? "video 标签里视频的默认分辨率是多少？" : question;
 const chat = process.argv.includes("--chat-completions");
 const endpoint = `https://api.deepseek.com/${chat ? "chat/completions" : "responses"}`;
 const statuses: number[] = [];
@@ -43,13 +45,16 @@ const site = await fixture(observe, { protocol: chat ? "openai" : "openai-respon
   baseUrl: chat ? "https://api.deepseek.com" : endpoint, modelId: "deepseek-flash",
   reasoning: "auto", contextLength: 32768, apiKey });
 try {
-  const r = await site.chat(ask(question));
+  const r = await site.chat(ask(liveQuestion));
   const cited = r.items?.find(item => item.url === "/posts/video-note");
   const located = Boolean(cited?.quote && cited.quote.includes("bvid") &&
     site.query.readPostText("video-note", version).contentText.includes(cited.quote));
-  const ok = r.log?.status === "answer" && r.text?.includes("bvid") && hit !== undefined && hit > 5000 &&
-    readOffset !== undefined && readOffset > 4500 && hasQuote && located;
-  console.log(JSON.stringify({ endpoint, statuses, ok: Boolean(ok), hit, readOffset, version, located,
+  const ok = insufficient
+    ? r.log?.status === "insufficient" && r.log?.error_code === null && r.items?.length === 0 &&
+      (r.log?.tool_calls ?? 0) >= 1 && !r.raw.includes("1920") && !r.raw.includes("1080")
+    : r.log?.status === "answer" && r.text?.includes("bvid") && hit !== undefined && hit > 5000 &&
+      readOffset !== undefined && readOffset > 4500 && hasQuote && located;
+  console.log(JSON.stringify({ endpoint, mode: insufficient ? "insufficient" : "answer", statuses, ok: Boolean(ok), hit, readOffset, version, located,
     events: r.events, modelCalls: r.log?.model_calls, toolCalls: r.log?.tool_calls,
     usage: JSON.parse(r.log?.usage_json ?? "[]"), error: r.log?.error_code }, null, 2));
   if (!ok) process.exitCode = 1;

@@ -58,8 +58,7 @@ export function createApp(options: CreateAppOptions): Hono {
   app.onError((error, context) => {
     if (error instanceof AppError) return errorResponse(context, error.code, error.message,
       error.status, error.retryable);
-    console.error(JSON.stringify({ level: "error", requestId: context.get("requestId"),
-      message: error instanceof Error ? error.message : "Unknown error" }));
+    console.error(JSON.stringify({ level: "error", requestId: context.get("requestId"), code: "INTERNAL_ERROR" }));
     return errorResponse(context, "INTERNAL_ERROR", "服务器暂时无法处理请求。", 500, true);
   });
 

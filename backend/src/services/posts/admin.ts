@@ -73,8 +73,9 @@ export class AdminPostService {
     if (body.status !== "draft" && body.status !== "published") throw new AppError("INVALID_ARGUMENT", "status 只能是 draft 或 published。", 400);
     return body.status;
   }
-  version(body: Record<string, unknown>): number | undefined {
-    return body.version === undefined ? undefined : assertInteger(body.version, "version", 1, Number.MAX_SAFE_INTEGER);
+  version(body: Record<string, unknown>): number {
+    if (body.version === undefined) throw new AppError("INVALID_ARGUMENT", "version 必须是正整数。", 400);
+    return assertInteger(body.version, "version", 1, Number.MAX_SAFE_INTEGER);
   }
   filterText(value: unknown, field: string): string | undefined {
     return typeof value === "string" && value.trim() ? assertText(value, field, 200) : undefined;

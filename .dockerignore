@@ -1,0 +1,17 @@
+.git
+.github
+.kimi-temp
+.tools
+AI开发手册
+**/node_modules
+**/dist
+backend/data
+**/.env
+**/.env.*
+!**/.env.example
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+deploy
+docker-compose.yml
+*.log

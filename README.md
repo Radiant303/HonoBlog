@@ -187,11 +187,79 @@ BACKUP_PATH=/path/to/backup.sqlite bun --no-env-file -e 'import { Database } fro
 - `frontend/src/views/site/`、`frontend/src/views/admin/`：公开博客页面与后台页面。
 - `frontend/src/components/site/BlogChat.vue`、`ChatReply.vue`：公开布局（含 404）左下的对话组件。
 
+## GitHub Actions CI 与服务器一键部署
+
+仓库内置两条自动化链路：
+
+- `.github/workflows/ci.yml` 在推送到 `main`、`v*` 标签、Pull Request 和手动触发时运行：后端类型检查/测试/构建、空库迁移冒烟检查、前端类型检查/测试/构建。
+- 同一工作流的 `publish-image` 任务在 `verify` 通过后（仅 `main`、`v*` 标签或手动触发的非 PR 运行）使用仓库自带的 `GITHUB_TOKEN` 构建并推送 GHCR 镜像，无需额外配置部署密钥。镜像名为 `ghcr.io/radiant303/honoblog`，`latest` 跟随 `main`，并发布分支名、标签名、`sha-<短哈希>` 与 `sha-<完整哈希>` 不可变标签。
+
+Docker 镜像由根目录 `Dockerfile` 多阶段构建，运行时只包含后端生产包、前端 SSR/静态产物和生产依赖；SQLite 数据放在 `/data` 卷中，容器内 `HOST=0.0.0.0`、`PORT=3000`。`deploy/docker-compose.yml` 使用 `.env` 保存站点密钥，默认只把端口暴露在服务器本机 `127.0.0.1:3000`，供 Nginx/Caddy 等反向代理转发 HTTPS。
+
+### 服务器前置条件
+
+1. Linux 服务器已安装 Docker Engine 与 Docker Compose v2 插件（`docker compose version` 可用）。
+2. 首次 CI 推送镜像后，在 GitHub 的 Packages 页面把 `honoblog` 包可见性设为 `Public`；如果希望保持私有，先在服务器执行一次交互登录（令牌需要 `read:packages` 权限）：
+
+```bash
+echo "$GHCR_TOKEN" | docker login ghcr.io -u Radiant303 --password-stdin
+```
+
+3. 域名反向代理指向 `127.0.0.1:3000`（或在部署目录 `.env` 中将 `HONOBLOG_BIND` 改为 `0.0.0.0` 并自行配置防火墙与 HTTPS）。
+
+### 首次部署
+
+在服务器执行一条命令：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/deploy.sh | sudo bash
+```
+
+首次运行会：
+
+1. 把 `docker-compose.yml` 和默认 `.env` 模板下载到 `/opt/honoblog/`。
+2. 生成权限为 `600` 的 `.env`，并自动写入随机的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`。
+3. 因为缺少 GitHub OAuth 和回调地址而停止，并提示需要填写的键名。
+
+编辑 `/opt/honoblog/.env`：
+
+- `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`：真实 GitHub OAuth App 凭据。
+- `GITHUB_CALLBACK_URL`：必须为 `https://你的域名/api/auth/github/callback`，并与 GitHub OAuth App 设置一致。
+- `ADMIN_PASSWORD_MD5`：仅首次初始化使用，按 `printf '%s' '你的初始化口令' | md5sum | awk '{print $1}'` 生成。
+- 如需修改站点端口或数据卷名，可调整 `HONOBLOG_PORT`（默认 `3000`）、`HONOBLOG_BIND`（默认 `127.0.0.1`）、`HONOBLOG_DATA_VOLUME`（默认 `honoblog-data`）。
+
+然后重新执行同一条命令完成拉取、启动和健康检查：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/deploy.sh | sudo bash
+```
+
+脚本会等待容器通过 `/api/health` 健康检查后才报告部署完成。管理员首次通过 `/admin/login` 注册成功后，请清空 `.env` 中的 `ADMIN_PASSWORD_MD5` 并再次执行部署命令使配置生效。
+
+### 日常更新、回滚与数据
+
+- 日常发布：推送代码到 `main`（或推送 `v*` 标签）→ GitHub Actions 自动校验并构建镜像 → 登录服务器重新执行上面那条部署命令。默认 `HONOBLOG_IMAGE_TAG=latest` 会拉到最新 `main` 镜像；数据库保留在 Docker 命名卷 `honoblog-data` 的 `/data/honoblog.sqlite` 中，升级不会清空数据。
+- 固定版本回滚：把 `/opt/honoblog/.env` 的 `HONOBLOG_IMAGE_TAG` 改为已发布的不可变标签（如 `v1.0.0` 或 `sha-abc1234`），再执行部署命令；或临时覆盖：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/deploy.sh | sudo env HONOBLOG_IMAGE_TAG=sha-abc1234 bash
+```
+
+- 部署目录默认为 `/opt/honoblog`，可用 `HONOBLOG_HOME` 覆盖；镜像源与部署文件分支可用 `HONOBLOG_REPO`、`HONOBLOG_REF` 覆盖；`HONOBLOG_DATA_VOLUME` 可指定独立数据卷名。
+- 不要执行 `docker compose down -v`，否则会连同 SQLite 数据卷删除。
+- Docker 卷中的数据库备份（WAL 模式使用 `VACUUM INTO`）：
+
+```bash
+docker run --rm -v honoblog-data:/data -v "$PWD:/backup" oven/bun:1.4.5-slim bun -e 'import { Database } from "bun:sqlite"; const db = new Database("/data/honoblog.sqlite"); db.query("VACUUM INTO ?").run("/backup/honoblog-backup.sqlite"); db.close();'
+```
+
+恢复时先停止容器并把备份复制到新卷路径，保留原卷作为回滚副本，并保持 `MODEL_CONFIG_ENCRYPTION_KEY` 不变，然后重新启动并验证 `/api/health`、管理员登录与文章检索。
+
 ## 已知限制与验证边界
 
 - 真实 GitHub OAuth 联调需要部署者准备真实 OAuth App 与回调地址；隔离验收使用本地测试替身验证了 OAuth 状态、首次管理员、普通用户权限、改名资料同步与备份恢复，但不能替代真实第三方账号登录。
 - 真实模型效果依赖真实授权模型与网络。隔离验收使用可编排模型替身驱动真实 SQLite 工具与回答核验，覆盖成功、缺证、伪造引用、旧版本、取消、超时与断流；真实模型成功/缺证脚本已提供，但需要在安全注入 `DEEPSEEK_API_KEY` 的环境中另行执行。
-- 当前是单节点 SQLite 部署；问答限流与进行中请求状态保存在进程内存中，重启或多实例之间不共享。
+- 当前是单节点 SQLite 部署；问答限流与进行中请求状态保存在进程内存中，重启或多实例之间不共享。Docker 一键部署默认只发布 `linux/amd64` 镜像，ARM 服务器需在 CI 工作流或本地构建时增加对应平台。
 - 会话与模型配置恢复依赖相同的 `SESSION_SECRET` 与 `MODEL_CONFIG_ENCRYPTION_KEY`；丢失初始化口令对应 MD5 不会破坏已创建管理员，但无法再通过初始化流程创建新管理员。
 - 浏览器复制依赖安全上下文与剪贴板权限，朗读依赖系统语音合成；权限不足或没有语音时会显示提示并保留手动复制路径。
 - 文章正文自动读取与回答仅覆盖公开文章、标签与目录数据；草稿、软删除文章和非公开独立页面不会进入公开搜索、RSS、站点地图或 AI 工具。

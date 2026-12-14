@@ -5,7 +5,8 @@ import { THEME_KEY } from "../stores/theme";
 import ThemeSwitch from "../components/site/ThemeSwitch.vue";
 import SiteNavigation from "../components/site/SiteNavigation.vue";
 import PageOutlet from "../components/site/PageOutlet.vue";
-import AiPlaceholder from "../components/site/AiPlaceholder.vue";
+import BlogChat from "../components/site/BlogChat.vue";
+import { useChat } from "../composables/useChat";
 import { useFocusTrap } from "../composables/useFocusTrap";
 
 const state = inject(SITE_STATE_KEY)!, theme = inject(THEME_KEY)!;
@@ -15,6 +16,8 @@ const drawer = ref(false), drawerElement = ref<HTMLElement | null>(null);
 const scrollY = ref(0), direction = ref<"up" | "down">("down"), mobile = ref(false);
 let lastY = 0, frame = 0;
 const isNotFound = computed(() => state.page.kind === "notfound");
+const articleSlug = computed(() => state.page.kind === "post" ? state.page.post.slug : undefined);
+const { turns, busy, send, stop, reset } = useChat(() => articleSlug.value);
 const headerMeta = computed(() => {
   if (state.page.kind === "post") return { title: state.page.post.title, description: [...state.page.post.categories, ...state.page.post.tags].map((item) => item.name).join(" / "), slug: state.page.post.url };
   if (state.page.kind === "about") return { title: "自述", description: state.page.description, slug: "/about" };
@@ -99,5 +102,5 @@ onBeforeUnmount(() => {
       <div class="back-top-wrap"><button class="circle-button back-top" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>
   </div>
-  <AiPlaceholder :slug="state.page.kind === 'post' ? state.page.post.slug : undefined" />
+  <BlogChat :slug="articleSlug" :turns="turns" :busy="busy" @send="send" @stop="stop" @reset="reset" />
 </template>

@@ -1,10 +1,10 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import AiPlaceholder from "../src/components/site/AiPlaceholder.vue";
+import BlogChat from "../src/components/site/BlogChat.vue";
 
 describe("AI launcher", () => {
   it("keeps the button accessible while separating its animated SVG details", async () => {
-    const wrapper = mount(AiPlaceholder);
+    const wrapper = mount(BlogChat, { props: { turns: [], busy: false } });
     const button = wrapper.get(".bc-launch");
     expect(button.attributes("aria-label")).toBe("打开 AI 对话");
     expect(wrapper.get(".bc-launch-icon").attributes("aria-hidden")).toBe("true");

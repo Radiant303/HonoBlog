@@ -25,8 +25,8 @@ export async function renderSitePage(context: RenderContext): Promise<{ html: st
     scripts = '<script type="module" src="/@vite/client"></script><script type="module" src="/src/entry-client.ts"></script>';
   } else {
     const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "../client/.vite/manifest.json"), "utf8")) as Record<string, ManifestEntry>;
-    const entry = Object.values(manifest).find((candidate) => candidate.isEntry);
-    if (!entry) throw new Error("生产客户端入口未出现在 Vite manifest 中。");
+    const entry = manifest["index.html"];
+    if (!entry?.isEntry) throw new Error("生产客户端入口未出现在 Vite manifest 中。");
     styles = (entry.css ?? []).map((file) => `<link rel="stylesheet" href="/${safe(file)}">`).join("");
     scripts = `<script type="module" src="/${safe(entry.file)}"></script>`;
   }

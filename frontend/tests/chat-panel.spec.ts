@@ -1,0 +1,191 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { defineComponent, h, nextTick, ref } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import BlogChat from "../src/components/site/BlogChat.vue";
+import SearchDialog from "../src/components/site/SearchDialog.vue";
+import { useChat } from "../src/composables/useChat";
+
+const headers = { "content-type": "application/x-ndjson; charset=utf-8" };
+const quote = "嵌入 Bilibili 时，id 填 bvid。";
+const sources = { type: "sources", items: [{ index: 1, title: "视频笔记", url: "/posts/video-note", quote }] };
+const text = { type: "text", text: "id 填 bvid。[1]" };
+function stream(...events: unknown[]) {
+  return new Response(events.map(item => JSON.stringify(item)).join("\n") + "\n", { headers });
+}
+function answer() {
+  return stream({ type: "tool", name: "search_posts", status: "ok", count: 1 },
+    { type: "tool", name: "read_post", status: "ok", count: 1 }, sources, text, { type: "done", status: "answer" });
+}
+const wrappers: { unmount: () => void }[] = [];
+afterEach(() => {
+  wrappers.splice(0).forEach(wrapper => wrapper.unmount());
+  vi.restoreAllMocks(); vi.unstubAllGlobals();
+});
+async function setup(touch = false) {
+  const fetcher = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetcher);
+  const slug = ref<string>();
+  const media = window.matchMedia("(pointer: fine)");
+  Object.defineProperty(media, "matches", { value: !touch });
+  vi.spyOn(window, "matchMedia").mockReturnValue(media);
+  const wrapper = mount(defineComponent({ setup() {
+    const chat = useChat(() => slug.value);
+    return () => [h(BlogChat, { slug: slug.value, turns: chat.turns.value, busy: chat.busy.value,
+      onSend: chat.send, onStop: chat.stop, onReset: chat.reset }), h(SearchDialog)];
+  } }), { attachTo: document.body });
+  wrappers.push(wrapper);
+  const launcher = wrapper.get(".bc-launch");
+  await launcher.trigger("click");
+  await nextTick();
+  const input = wrapper.get("textarea");
+  async function ask(question: string) {
+    await input.setValue(question);
+    await input.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+  }
+  return { wrapper, input, launcher, ask, slug, fetcher };
+}
+
+describe("公开站点对话", () => {
+  it("keeps the empty state minimal, ignores IME/Shift+Enter, restores focus and hands Ctrl/Cmd+K to search", async () => {
+    const { wrapper, input, launcher, fetcher } = await setup();
+    expect(document.activeElement).toBe(input.element);
+    expect(wrapper.get(".bc-thread").text()).toBe("想了解些什么？");
+    expect(wrapper.get(".bc-new").attributes("disabled")).toBeDefined();
+    await input.setValue("正在输入");
+    await input.trigger("compositionstart");
+    await input.trigger("keydown", { key: "Enter" });
+    await input.trigger("compositionend");
+    await input.trigger("keydown", { key: "Enter", shiftKey: true });
+    await input.trigger("keydown", { key: "Enter", keyCode: 229 });
+    expect(fetcher).not.toHaveBeenCalled();
+    await input.trigger("keydown", { key: "Escape" });
+    expect(document.activeElement).toBe(launcher.element);
+    for (const modifier of ["ctrlKey", "metaKey"]) {
+      await launcher.trigger("click");
+      expect(input.element.value).toBe("正在输入");
+      await input.trigger("keydown", { key: "k", [modifier]: true });
+      await flushPromises();
+      expect(launcher.attributes("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(document.querySelector(".search-input"));
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await nextTick();
+    }
+    await launcher.trigger("click");
+    await input.setValue("字".repeat(2001));
+    expect(wrapper.get(".bc-note").text()).toContain("2000");
+    expect(wrapper.get(".bc-send").attributes("disabled")).toBeDefined();
+    await wrapper.get(".bc-new").trigger("click");
+    expect(input.element.value).toBe("");
+  });
+
+  it("Q04–05 links verified sources, follows the current slug and clears page history on reset", async () => {
+    const { wrapper, launcher, fetcher, ask, slug } = await setup();
+    fetcher.mockImplementation(async () => answer());
+    await ask("video 标签的文章说 Bilibili 的 id 填什么？");
+    expect(wrapper.get(".bc-tool summary").text()).toBe("搜索文章 → 阅读原文");
+    expect(wrapper.get(".bc-text").text()).toBe(text.text);
+    expect(wrapper.get("blockquote").text()).toBe(quote);
+    expect(wrapper.get(".bc-text a").attributes("href")).toBe("/posts/video-note");
+    expect(wrapper.get(".bc-sources a").attributes("href")).toBe("/posts/video-note");
+    await wrapper.get(".bc-close").trigger("click");
+    slug.value = "video-note";
+    await launcher.trigger("click");
+    await ask("总结这篇");
+    const payload = JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body));
+    expect(payload.pageSlug).toBe("video-note");
+    expect(payload.messages).toHaveLength(3);
+    expect(payload.messages[1]).toEqual({ role: "assistant", content: text.text });
+    slug.value = undefined;
+    await wrapper.get(".bc-new").trigger("click");
+    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: "你指的是哪篇文章？" },
+      { type: "done", status: "clarify" }));
+    await ask("总结这篇");
+    expect(JSON.parse(String(fetcher.mock.calls[2]?.[1]?.body))).toEqual({ messages: [{ role: "user", content: "总结这篇" }] });
+    expect(wrapper.get(".bc-hint").text()).toBe("需要补充信息");
+    expect(wrapper.find(".bc-sources").exists()).toBe(false);
+  });
+
+  it("Q06–07 keeps missing evidence, failed tools and rejected answers distinct", async () => {
+    const { wrapper, fetcher, ask, input } = await setup();
+    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: "已读内容没有说明默认分辨率。" },
+      { type: "done", status: "insufficient" }));
+    await ask("默认分辨率呢？");
+    expect(wrapper.get(".bc-hint").text()).toBe("依据不足");
+    fetcher.mockResolvedValueOnce(stream({ type: "tool", name: "read_post", status: "error" },
+      { type: "error", code: "UNVERIFIED_ANSWER", message: "无法核实回答及出处，请换个问法。", retryable: false }));
+    await ask("那篇文章呢？");
+    expect(wrapper.get(".bc-tool").text()).toContain("失败");
+    expect(wrapper.get(".bc-tool").text()).not.toContain("0 篇");
+    expect(wrapper.get(".bc-failure").text()).toContain("无法核实");
+    expect(wrapper.findAll(".bc-text")).toHaveLength(1);
+    expect(wrapper.find(".bc-sources").exists()).toBe(false);
+    await wrapper.get(".bc-retry").trigger("click");
+    expect(input.element.value).toBe("那篇文章呢？");
+  });
+
+  it("Q10 preserves the question across missing configuration, 429, disconnect, retry and stop", async () => {
+    const { wrapper, fetcher, ask, input } = await setup();
+    fetcher.mockResolvedValueOnce(Response.json({ code: "MODEL_NOT_CONFIGURED", message: "尚未配置模型。", retryable: false }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ code: "RATE_LIMITED", message: "提问过于频繁。", retryable: true }, { status: 429 }))
+      .mockResolvedValueOnce(stream(sources, text)).mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce(answer());
+    await ask("提问");
+    expect(wrapper.get(".bc-failure").text()).toContain("尚未配置");
+    await ask("提问");
+    expect(wrapper.get(".bc-failure").text()).toContain("过于频繁");
+    await wrapper.get(".bc-retry").trigger("click");
+    await flushPromises();
+    expect(wrapper.get(".bc-failure").text()).toContain("回复中断");
+    expect(wrapper.find(".bc-tools").exists()).toBe(false);
+    await wrapper.get(".bc-retry").trigger("click");
+    await input.setValue("下一条草稿");
+    await input.trigger("keydown", { key: "Enter" });
+    await wrapper.get(".bc-busy").trigger("click", { detail: 2 });
+    expect(wrapper.get(".bc-send").attributes("aria-label")).toBe("停止生成");
+    await wrapper.get(".bc-busy").trigger("click");
+    expect(wrapper.get(".bc-failure").text()).toContain("已停止");
+    await wrapper.get(".bc-retry").trigger("click");
+    await flushPromises();
+    expect(input.element.value).toBe("下一条草稿");
+    expect(fetcher).toHaveBeenCalledTimes(5);
+    expect(new Set(fetcher.mock.calls.map(call => call[1]?.body)).size).toBe(1);
+    expect(wrapper.findAll(".bc-user")).toHaveLength(1);
+    expect(wrapper.get(".bc-text").text()).toBe(text.text);
+  });
+
+  it("fits a touch keyboard and cancels speech on close, reset and pagehide; copy uses only the reply", async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    const speech = { speak: vi.fn(), cancel: vi.fn() };
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const { wrapper, fetcher, ask, launcher } = await setup(true);
+    expect(document.activeElement).toBe(wrapper.get(".bc-close").element);
+    viewport.height = 360;
+    viewport.offsetTop = 10;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(wrapper.get(".bc-compact").attributes("style")).toContain("--bc-height: 360px");
+    fetcher.mockImplementation(async () => answer());
+    await ask("id");
+    await wrapper.get('[aria-label="复制回复"]').trigger("click");
+    expect(write).toHaveBeenCalledWith(text.text);
+    expect(wrapper.text()).toContain("已复制回复");
+    const voice = () => wrapper.get('[aria-label="朗读回复"]').trigger("click");
+    await voice();
+    expect(speech.speak.mock.calls[0]![0].text).toBe(text.text);
+    await launcher.trigger("click");
+    await launcher.trigger("click");
+    await voice();
+    speech.speak.mock.calls[0]![0].onend(new Event("end"));
+    expect(wrapper.get('[aria-label="停止朗读"]').attributes("aria-pressed")).toBe("true");
+    await wrapper.get(".bc-new").trigger("click");
+    await ask("id");
+    await voice();
+    window.dispatchEvent(new Event("pagehide"));
+    await nextTick();
+    expect(speech.cancel).toHaveBeenCalledTimes(3);
+    expect(wrapper.find(".bc-user").exists()).toBe(false);
+  });
+});

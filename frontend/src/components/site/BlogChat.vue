@@ -1,0 +1,211 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import type { ChatTurn } from "../../common/chat";
+import { copyText } from "../../utils/clipboard";
+import ChatReply from "./ChatReply.vue";
+
+const props = defineProps<{ slug?: string; turns: ChatTurn[]; busy: boolean }>();
+const emit = defineEmits<{ send: [question: string]; stop: []; reset: [] }>();
+const root = ref<HTMLElement>(), thread = ref<HTMLElement>(), input = ref<HTMLTextAreaElement>();
+const launcher = ref<HTMLButtonElement>(), closeButton = ref<HTMLButtonElement>();
+const open = ref(false), draft = ref(""), composing = ref(false), note = ref("");
+const tooLong = computed(() => Array.from(draft.value.trim()).length > 2000);
+const canSend = computed(() => !composing.value && !tooLong.value && !!draft.value.trim() && !props.busy);
+const sendLabel = computed(() => props.busy ? "停止生成" : "发送消息");
+const speaking = ref<number>();
+let utterance: SpeechSynthesisUtterance | undefined;
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+let action = 0;
+
+function notify(message: string) {
+  clearTimeout(noteTimer);
+  note.value = message;
+  if (message) noteTimer = setTimeout(() => { note.value = ""; }, 3500);
+}
+async function copy(text: string) {
+  const id = ++action;
+  try {
+    await copyText(text);
+    if (id === action) notify("已复制回复");
+  } catch {
+    if (id === action) notify("复制失败，请选中文字手动复制");
+  }
+}
+function silence() {
+  if (!utterance) return;
+  utterance = undefined;
+  speaking.value = undefined;
+  window.speechSynthesis.cancel();
+}
+function speak(turn: ChatTurn) {
+  const playing = speaking.value === turn.id;
+  silence();
+  if (playing) return;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return notify("当前浏览器不支持朗读");
+  const voice = new SpeechSynthesisUtterance(turn.text);
+  voice.lang = document.documentElement.lang || "zh-CN";
+  voice.onend = voice.onerror = (event: SpeechSynthesisEvent) => {
+    if (utterance !== voice) return;
+    speaking.value = undefined;
+    utterance = undefined;
+    if (event.type === "error") notify("暂时无法朗读，请检查系统语音设置");
+  };
+  utterance = voice;
+  speaking.value = turn.id;
+  try { window.speechSynthesis.speak(voice); }
+  catch { silence(); notify("暂时无法朗读，请检查系统语音设置"); }
+}
+function clearActions() { action++; silence(); notify(""); }
+
+function fit() {
+  if (!open.value || !root.value) return;
+  const viewport = window.visualViewport;
+  const height = viewport?.height || window.innerHeight;
+  root.value.style.marginBottom = `${Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0))}px`;
+  root.value.style.setProperty("--bc-height", `${height}px`);
+  root.value.classList.toggle("bc-compact", height <= 490);
+  resizeInput();
+}
+function resizeInput() {
+  const field = input.value;
+  if (!field || !open.value) return;
+  field.style.height = "auto";
+  field.style.height = `${Math.max(32, Math.min(field.scrollHeight, 98))}px`;
+}
+function scrollToEnd() {
+  if (open.value && thread.value) thread.value.scrollTop = thread.value.scrollHeight;
+}
+watch(draft, resizeInput, { flush: "post" });
+watch(() => {
+  const last = props.turns.at(-1);
+  return [last?.id, last?.tools.length, last?.text, last?.status, last?.failure, note.value];
+}, ([id], [previous]) => {
+  const el = thread.value;
+  if (el && (id !== previous || el.scrollHeight - el.scrollTop - el.clientHeight < 48)) void nextTick(scrollToEnd);
+});
+async function show() {
+  open.value = true;
+  await nextTick();
+  if (!open.value) return;
+  fit();
+  const target = window.matchMedia("(pointer: fine)").matches ? input : closeButton;
+  target.value?.focus({ preventScroll: true });
+  scrollToEnd();
+}
+function close(restore = true) {
+  if (!open.value) return;
+  clearActions();
+  if (restore) launcher.value?.focus({ preventScroll: true });
+  open.value = false;
+  composing.value = false;
+  root.value?.style.removeProperty("margin-bottom");
+}
+function outside(event: PointerEvent) {
+  if (!root.value?.contains(event.target as Node)) close(false);
+}
+function shortcut(event: KeyboardEvent) {
+  if (!open.value || event.isComposing || event.keyCode === 229 || composing.value) return;
+  if (event.key === "Escape" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) close();
+}
+function reset() {
+  clearActions();
+  draft.value = "";
+  composing.value = false;
+  emit("reset");
+  input.value?.focus({ preventScroll: true });
+}
+function edit(question: string) {
+  draft.value = question;
+  input.value?.focus({ preventScroll: true });
+}
+function send(retry?: string) {
+  if (props.busy || (!retry && !canSend.value)) return;
+  clearActions();
+  emit("send", retry ?? draft.value.trim());
+  if (!retry) draft.value = "";
+  input.value?.focus({ preventScroll: true });
+}
+function enter(event: KeyboardEvent) {
+  if (event.shiftKey || event.isComposing || event.keyCode === 229 || composing.value) return;
+  event.preventDefault();
+  if (!event.repeat) send();
+}
+function pageHide() { close(false); draft.value = ""; }
+onMounted(() => {
+  document.addEventListener("keydown", shortcut, true);
+  document.addEventListener("pointerdown", outside);
+  window.addEventListener("pagehide", pageHide);
+  window.addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("scroll", fit);
+});
+onBeforeUnmount(() => {
+  clearActions();
+  document.removeEventListener("keydown", shortcut, true);
+  document.removeEventListener("pointerdown", outside);
+  window.removeEventListener("pagehide", pageHide);
+  window.removeEventListener("resize", fit);
+  window.visualViewport?.removeEventListener("resize", fit);
+  window.visualViewport?.removeEventListener("scroll", fit);
+});
+</script>
+
+<template>
+  <div ref="root" id="ai-assistant" class="blog-chat" data-ai-mount :data-post-slug="slug">
+    <button ref="launcher" class="bc-launch" type="button" :aria-label="open ? '收起 AI 对话' : '打开 AI 对话'"
+      :aria-expanded="open" aria-controls="bc-panel" aria-haspopup="dialog" @click="open ? close() : show()">
+      <svg class="bc-launch-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="bc-launch-bubble" d="M12 3H8a6 6 0 0 0-6 6v4a6 6 0 0 0 4 5.66V22l5-3h5a6 6 0 0 0 6-6v-1"/>
+        <path class="bc-launch-trace" pathLength="1" d="M12 3H8a6 6 0 0 0-6 6v4a6 6 0 0 0 4 5.66V22l5-3h5a6 6 0 0 0 6-6v-1"/>
+        <path class="bc-launch-spark" d="M18 1c.6 3.7 1.3 4.4 5 5-3.7.6-4.4 1.3-5 5-.6-3.7-1.3-4.4-5-5 3.7-.6 4.4-1.3 5-5Z"/>
+        <path class="bc-launch-eye" d="M7 11v1"/>
+        <path class="bc-launch-eye" d="M12 11v1"/>
+        <path class="bc-launch-smile" d="M8.5 14c.9.8 2.1.8 3 0"/>
+      </svg>
+    </button>
+    <Transition>
+    <section v-show="open" id="bc-panel" class="bc-panel" role="dialog" aria-labelledby="bc-title" :inert="!open">
+      <div class="bc-head">
+        <svg class="bc-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c1.2 7.3 2.7 8.8 10 10-7.3 1.2-8.8 2.7-10 10C8.8 15.7 7.3 14.2 0 13 7.3 11.8 8.8 10.3 10 3Z"/><path d="M19 0v7m-3.5-3.5h7"/></svg>
+        <h2 id="bc-title">博客助手</h2>
+        <button type="button" class="bc-icon bc-new" aria-label="新对话" title="新对话" :disabled="!turns.length && !draft" @click="reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/><path d="m16.5 4.5 3 3M10 14l.8-3.8L18 3a2.1 2.1 0 0 1 3 3l-7.2 7.2Z"/></svg>
+        </button>
+        <button ref="closeButton" type="button" class="bc-icon bc-close" aria-label="关闭 AI 对话" title="关闭" @click="close()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div ref="thread" class="bc-thread" :tabindex="turns.length ? 0 : undefined">
+        <div v-if="!turns.length" class="bc-intro">
+          <svg class="bc-art" viewBox="0 0 84 68" aria-hidden="true">
+            <path class="bc-tint" d="M17 45c0-16 11-27 27-27s29 10 29 26c0 11-9 16-28 16S17 55 17 45Z"/>
+            <path d="M11 41C10 32 15 20 26 16q2-5 9-4 5-4 11 0 7-1 9 4c10 4 16 15 15 25-1 9-11 13-30 13S12 50 11 41Z"/>
+            <path d="M26 16q-3 3-3 8m12-12q-4 4-4 9m15-9q4 4 4 9m5-5q3 3 3 8M30 34v3m21-3v3m-14 1q3.5 4 7 0"/>
+            <path class="bc-glint" d="M68 3c.8 6 2 7.2 8 8-6 .8-7.2 2-8 8-.8-6-2-7.2-8-8 6-.8 7.2-2 8-8ZM8 17v8m-4-4h8m58 32v9m-4.5-4.5h9"/>
+          </svg>
+          <h3>想了解些什么？</h3>
+        </div>
+        <div class="bc-log" role="log" aria-label="对话记录" aria-live="polite" aria-relevant="additions text">
+          <template v-for="turn in turns" :key="turn.id">
+            <div class="bc-user">{{ turn.question }}</div>
+            <ChatReply :turn="turn" :busy="busy" :speaking="speaking === turn.id" @copy="copy(turn.text)"
+              @speak="speak(turn)" @retry="send(turn.question)" @edit="edit(turn.question)" @navigate="close()" />
+          </template>
+        </div>
+      </div>
+      <div class="bc-foot">
+        <div class="bc-note" role="status">{{ tooLong ? '问题最多 2000 字，请缩短后再发送。' : note }}</div>
+        <form class="bc-composer" @submit.prevent="send()">
+          <textarea ref="input" v-model="draft" aria-label="输入消息" rows="1" placeholder="输入消息…" autocomplete="off"
+            :aria-invalid="tooLong" @keydown.enter="enter" @compositionstart="composing = true" @compositionend="composing = false"></textarea>
+          <button class="bc-send" :class="{ 'bc-busy': busy }" type="button" :aria-label="sendLabel" :title="sendLabel"
+            :disabled="!busy && !canSend" @click="$event.detail < 2 && (busy ? emit('stop') : send())">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </form>
+        <p>AI 回答仅供参考，请勿输入敏感信息</p>
+      </div>
+    </section>
+    </Transition>
+  </div>
+</template>

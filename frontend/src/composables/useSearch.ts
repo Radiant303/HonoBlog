@@ -55,6 +55,7 @@ export function useSearch(open: Ref<boolean>, input: Ref<HTMLInputElement | null
     else { cancel(); query.value = ""; results.value = []; error.value = ""; }
   });
   const shortcut = (event: KeyboardEvent) => {
+    if (event.isComposing || event.keyCode === 229 || event.repeat) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); if (open.value) close(); else open.value = true; }
   };
   if (typeof window !== "undefined") window.addEventListener("keydown", shortcut);

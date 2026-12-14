@@ -7,6 +7,7 @@ const serialized = document.getElementById("__HONOBLOG_STATE__")?.textContent;
 if (!serialized) throw new Error("缺少公开站点首屏数据。");
 const state = reactive(JSON.parse(serialized) as SiteState);
 const { app, router } = createSiteApp(state);
+await router.isReady();
 app.mount("#app");
 
 document.addEventListener("click", (event) => {
@@ -14,7 +15,8 @@ document.addEventListener("click", (event) => {
   const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
   if (!anchor || anchor.target && anchor.target !== "_self" || anchor.hasAttribute("download") || anchor.hasAttribute("data-native")) return;
   const target = new URL(anchor.href, location.href);
-  if (target.origin !== location.origin || target.pathname === location.pathname && target.search === location.search && target.hash) return;
+  if (target.origin !== location.origin || /^\/admin(?:\/|\.html$|$)/.test(target.pathname)) return;
+  if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
   event.preventDefault();
   void router.push(target.pathname + target.search + target.hash);
 });

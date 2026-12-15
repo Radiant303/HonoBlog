@@ -18,7 +18,7 @@ const cards = computed(() => loading.value && !records.value.length ? placeholde
     <span v-if="loading" class="sr-only admin-skeleton" role="status">正在读取{{label}}…</span>
     <p v-if="!cards.length && !error" class="table-empty">还没有{{label}}</p>
     <div v-if="cards.length" class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }" :aria-busy="loading">
-      <article v-for="(row,index) in cards" :key="index" class="admin-card content-card" :style="{ '--item': index }" :aria-hidden="!row">
+      <article v-for="(row,index) in cards" :key="index" class="admin-card content-card" :aria-hidden="!row">
         <AdminImage v-if="kind==='projects'" class="project-cover" :src="row ? row.image || null : undefined" />
         <div class="content-card-top">
           <AdminImage v-if="kind==='friends'" class="content-card-avatar" :src="row ? row.image || null : undefined">{{row?.title.slice(0,1)}}</AdminImage>
@@ -76,6 +76,7 @@ const cards = computed(() => loading.value && !records.value.length ? placeholde
   <ConfirmDialog v-if="removing" :title="`删除${label}？`" :text="`确认删除「${removing.title}」？如需稍后恢复，请使用隐藏开关。`" :busy="busy" @cancel="removing=undefined" @confirm="commit(removing,true)" />
 </template>
 <style scoped>
+.admin-content { scrollbar-gutter: stable; }
 .content-card { min-width: 0; display: flex; flex-direction: column; }
 .content-card-description { flex: 1; overflow-wrap: anywhere; }
 .content-card[aria-hidden=true] { pointer-events: none; }

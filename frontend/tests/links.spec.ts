@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, expect, test, vi } from 'vitest';
+import AdminImage from '../src/components/admin/AdminImage.vue';
 import LinksView from '../src/views/admin/LinksView.vue';
 
 const row = { id: 1, version: 1, title: '测试站点', link: 'https://example.org', description: '简介', image: '/1.png', visible: true, sortOrder: 1 };
@@ -13,7 +14,9 @@ test.each(['friends', 'projects'] as const)('%s 在原位填入文字和操作�
     const image = kind === 'friends' ? '.content-card-avatar' : '.project-cover';
     const card = view.get('.content-card').element;
     expect(view.get('.content-card-grid').attributes('aria-busy')).toBe('true');
-    expect(view.get(image).classes()).toContain('skeleton-block');
+    const [visible, waiting] = view.findAll(image);
+    expect(visible!.classes()).toContain('skeleton-block');
+    await visible!.trigger('animationstart');
     expect(view.find('.content-card-title .skeleton-block').exists()).toBe(true);
     expect(view.find('.content-card-footer .skeleton-block').exists()).toBe(true);
     expect(view.find('.table-empty, .content-card button').exists()).toBe(false);
@@ -24,6 +27,8 @@ test.each(['friends', 'projects'] as const)('%s 在原位填入文字和操作�
     expect(view.get('.content-card-title').text()).toContain(row.title);
     expect(view.findAll('.content-card button')).toHaveLength(4);
     const images = view.findAll(image);
+    expect(images[0]!.element).toBe(visible!.element);
+    expect(images[1]!.element).not.toBe(waiting!.element);
     expect(view.findAll('.skeleton-block')).toHaveLength(2);
     await images[0]!.get('img').trigger('load');
     expect(images[0]!.classes()).not.toContain('skeleton-block');
@@ -33,6 +38,22 @@ test.each(['friends', 'projects'] as const)('%s 在原位填入文字和操作�
     expect(images[1]!.find('img').exists()).toBe(false);
     expect(view.text()).toContain('第二条');
   } finally { view.unmount(); }
+});
+
+test('图片切换到备用地址时延续已显示的占位，加载完成后新地址重新计时', async () => {
+  const image = mount(AdminImage, { props: { src: '/1.png', fallback: '/default.png' } });
+  try {
+    const frame = image.element;
+    await image.trigger('animationstart');
+    await image.get('img').trigger('error');
+    expect(image.element).toBe(frame);
+    expect(image.get('img').attributes('src')).toBe('/default.png');
+    await image.get('img').trigger('load');
+    expect(image.classes()).not.toContain('skeleton-block');
+    await image.setProps({ src: '/2.png' });
+    expect(image.element).not.toBe(frame);
+    expect(image.classes()).toContain('skeleton-block');
+  } finally { image.unmount(); }
 });
 
 test('翻页期间保留卡片，失败重试请求目标页，空结果单独显示', async () => {

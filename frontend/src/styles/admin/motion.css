@@ -10,6 +10,17 @@
   place-items: center;
   min-height: 100dvh;
 }
+#admin {
+  --loading-delay: 150ms;
+  --loading-fade: 150ms;
+  --loading-reveal: adminFade var(--loading-fade) ease-in var(--loading-delay) backwards;
+}
+.admin-skeleton:not(.sr-only),
+.skeleton-mark,
+.skeleton-block,
+.content-card[aria-hidden=true] {
+  animation: var(--loading-reveal);
+}
 :where(.skeleton-block) {
   display: block;
   height: 14px;
@@ -24,8 +35,14 @@
 .skeleton-block.control { height: 32px; border-radius: var(--admin-radius); }
 .skeleton-block.multiline { height: 110px; border-radius: var(--admin-radius); }
 .skeleton-block.switch { border-radius: 999px; }
+.admin-skeleton .skeleton-block,
+.content-card[aria-hidden=true] .skeleton-block:not(.admin-image) {
+  --loading-reveal: none;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-block { animation: skeleton-sweep 1.8s ease-in-out infinite; }
+  .skeleton-block {
+    animation: var(--loading-reveal), skeleton-sweep 1.8s ease-in-out var(--loading-delay) infinite;
+  }
 }
 @keyframes skeleton-sweep {
   from { background-position: 100% 50%; }
@@ -45,13 +62,12 @@
 #admin:has(.admin-skeleton) > .admin-progress {
   opacity: 1;
   transform: scaleX(.8);
+  animation: var(--loading-reveal);
 }
 @media (prefers-reduced-motion: no-preference) {
   #admin { --admin-ease: cubic-bezier(.33, 1, .68, 1); }
-  .admin-progress { transition: transform .15s, opacity .15s .15s; }
   #admin:has(.admin-skeleton) > .admin-progress {
-    animation: admin-progress 8s cubic-bezier(.1,.65,.3,1) forwards;
-    transition: none;
+    animation: var(--loading-reveal), admin-progress 8s cubic-bezier(.1,.65,.3,1) var(--loading-delay) both;
   }
   .admin-route { animation: workspace-enter .15s var(--admin-ease); }
   .admin-route .general > *,
@@ -64,11 +80,9 @@
     animation: admin-row .15s var(--admin-ease) backwards;
     animation-delay: calc(min(var(--item, 0), 7) * 30ms);
   }
-  .admin-route .content-card,
   .admin-route .metrics > section,
   .admin-route .metrics .tile {
-    animation: admin-card-in .25s var(--admin-ease) backwards;
-    animation-delay: calc(min(var(--item, 0), 5) * 50ms);
+    animation: admin-card-in .25s var(--admin-ease);
   }
 }
 @keyframes workspace-enter {

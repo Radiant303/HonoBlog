@@ -81,9 +81,9 @@ const line = computed(() => {
         <g v-for="i in 5" :key="i">
           <line x1="56" :x2="width-30" :y1="36+(i-1)*66" :y2="36+(i-1)*66" stroke="var(--color-border-default)"/>
           <text v-if="data" x="38" :y="40+(i-1)*66" text-anchor="end">{{((5-i)*step).toLocaleString()}}</text>
-          <rect v-else x="14" :y="31+(i-1)*66" width="24" height="10" rx="5" fill="currentColor" opacity=".1" />
+          <rect v-else class="skeleton-mark" x="14" :y="31+(i-1)*66" width="24" height="10" rx="5" fill="currentColor" fill-opacity=".1" />
         </g>
-        <g v-if="!data" fill="currentColor" opacity=".1">
+        <g v-if="!data" class="skeleton-mark" fill="currentColor" fill-opacity=".1">
           <rect v-for="n in 12" :key="n" :x="56+(width-86)*(n-.5)/12-16" y="316" width="32" height="10" rx="5" />
         </g>
         <g v-else-if="!bars" class="area">

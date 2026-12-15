@@ -45,11 +45,13 @@ test('仅首次加载显示骨架屏，切换时间时卡片和图表原位更�
   const chart = wrapper.get('.chart-scroll').element;
   expect(wrapper.get('.total-card h2').text()).toBe('累计内容阅读');
   expect(wrapper.findAll('.metrics strong .skeleton-block')).toHaveLength(5);
+  expect(wrapper.find('.distribution .skeleton-mark').exists()).toBe(true);
+  expect(wrapper.find('.chart-scroll .skeleton-mark').exists()).toBe(true);
   expect(wrapper.get('.traffic h2').text()).toBe('访客统计');
   expect(wrapper.text()).not.toMatch(/暂无数据|暂无访问记录/);
   expect(wrapper.find('.chart-scroll [tabindex]').exists()).toBe(false);
   await flushPromises();
-  expect(wrapper.find('.skeleton-block').exists()).toBe(false);
+  expect(wrapper.find('.skeleton-block, .skeleton-mark').exists()).toBe(false);
   expect(wrapper.get('.total-card').element).toBe(card);
   expect(wrapper.get('.chart-scroll').element).toBe(chart);
   await wrapper.get('.traffic button[aria-pressed=false]').trigger('click');

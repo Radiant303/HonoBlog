@@ -48,13 +48,13 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
           <strong class="ref-main-number"><template v-if="data">{{format(data.reads)}}</template><span v-else class="skeleton-block" /></strong>
         </section>
         <div class="tiles">
-          <section v-for="(metric,key,index) in metrics" :style="{ '--item': index+1 }" :key="key" class="tile">
+          <section v-for="(metric,key) in metrics" :key="key" class="tile">
             <div class="metric-icon"><img :src="iconPath(metric.icon)" alt=""></div>
             <strong class="ref-traffic-value"><template v-if="data">{{format(data[key])}}</template><span v-else class="skeleton-block" /></strong>
             <h2>{{metric.title}}</h2>
           </section>
         </div>
-        <section class="breakdown" style="--item: 5">
+        <section class="breakdown">
           <h2>阅读 / 评论互动占比</h2>
           <div class="distribution">
             <svg viewBox="0 0 340 280" role="img" :aria-hidden="!data" :aria-label="!data ? undefined : ratio===null?'暂无互动和阅读':`阅读占 ${ratio.toFixed(1)}%`">
@@ -76,7 +76,7 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
               <g text-anchor="middle" fill="rgb(var(--color-text-secondary))">
                 <text x="205" y="145" fill="rgb(var(--color-text-primary))" font-size="17" font-weight="600">阅读 / 评论</text>
                 <text v-if="data" x="205" y="168" font-size="13">{{ratio===null?'暂无数据':'互动占比'}}</text>
-                <rect v-else x="172" y="158" width="66" height="12" rx="6" opacity=".15" />
+                <rect v-else class="skeleton-mark" x="172" y="158" width="66" height="12" rx="6" fill-opacity=".15" />
                 <text v-for="(part,i) in shares" :key="part.color" x="205" :y="i===0 ? 51 : 257" font-size="15">{{+part.value.toFixed(1)}}%</text>
               </g>
             </svg>

@@ -31,7 +31,6 @@ export function useChat(pageSlug: () => string | undefined) {
   function fail(turn: ChatTurn, failure: ChatFailure) {
     turn.thinking = undefined;
     turn.text = "";
-    turn.sources = undefined;
     turn.failure = failure;
   }
   function cancel(reason?: ChatFailure) {
@@ -78,9 +77,12 @@ export function useChat(pageSlug: () => string | undefined) {
             break;
           case "thinking_reset": turn.thinking = undefined; break;
           case "tool": turn.tools.push(event); break;
-          case "sources": turn.sources = event.items; break;
           case "text": turn.text += event.text; break;
-          case "done": turn.status = event.status; remember(turn); return;
+          case "done":
+            turn.links = event.links;
+            turn.status = event.status;
+            remember(turn);
+            return;
         }
       }
     } catch (error) {

@@ -1,18 +1,15 @@
 import type { AgentEvent, AgentTool } from "@earendil-works/pi-agent-core";
-import { ChatError, type ChatEvent, type ChatMetrics, type ToolName } from "../../common/chat";
+import { ChatError, type ChatEvent, type ChatLink, type ChatMetrics, type ToolName } from "../../common/chat";
 import type { TaxonomyListItem } from "../../common/posts";
 import { asciiLower } from "../../utils/text";
 import { createToolRuntime, type AgentPostItem, type ReadPostResult, type ToolDefinition, type ToolFailure, type ToolPage } from "./contracts";
 import type { PostTools } from "./posts";
 
-export type Page = ToolPage<AgentPostItem | TaxonomyListItem>;
-export type Result = Page | ReadPostResult;
+export type Result = ToolPage<AgentPostItem | TaxonomyListItem> | ReadPostResult;
 export type Reference = (slug: string) => { id: number; version: number } | null;
 type Args = Record<string, unknown>;
 interface Entry {
-  original: Result;
   visible: Result;
-  replay: () => Result | ToolFailure;
   sent: boolean;
 }
 const invalid: ToolFailure = { code: "INVALID_ARGUMENT", message: "请按工具定义修正参数一次。", retryable: false };
@@ -34,10 +31,7 @@ export class RoundResults {
   private readonly cache = new Map<string, Entry>();
   private readonly versions = new Map<string, { id: number; version: number }>();
   private raw: unknown;
-  private emptySearch?: { tag: unknown; scope: unknown; retries: number };
   private reused = false;
-  private checked = new Set<string>();
-  private articleAttempted = false;
   private fault?: ChatError;
 
   constructor(posts: PostTools, private reference: Reference, private signal: AbortSignal,
@@ -69,21 +63,11 @@ export class RoundResults {
       this.reused = true;
       return previous.visible;
     }
-    if (name === "search_posts" && this.emptySearch) {
-      const first = this.emptySearch;
-      if (first.retries++ >= 1 || first.tag !== args.tag || first.scope !== (args.scope ?? "all")) {
-        this.fault = new ChatError("BUDGET_EXCEEDED");
-        return invalid;
-      }
-    }
     const result = run(args);
     if ("code" in result) {
       if (result.code === "NOT_FOUND" && this.versions.has(String(args.slug))) this.fault = new ChatError("STALE_VERSION");
       return result;
     }
-    if (name === "search_posts" && "items" in result && !result.total) {
-      this.emptySearch ??= { tag: args.tag, scope: args.scope ?? "all", retries: 0 };
-    } else if (name === "search_posts") this.emptySearch = undefined;
     for (const post of "items" in result ? result.items : [result]) {
       if (!("version" in post)) continue;
       const live = this.reference(post.slug), seen = this.versions.get(post.slug);
@@ -93,7 +77,7 @@ export class RoundResults {
       }
       this.versions.set(post.slug, live);
     }
-    const entry: Entry = { original: result, visible: result, replay: () => run(args), sent: false };
+    const entry: Entry = { visible: result, sent: false };
     this.entries.set(result.resultId, entry);
     this.cache.set(key, entry);
     if ("text" in result) this.cache.set(cacheKey(name, { ...args, version: result.version }), entry);
@@ -128,31 +112,21 @@ export class RoundResults {
     }
   }
 
-  startVerification(type: unknown) {
-    this.checked.clear();
-    // A failed evidence check must not be retried as uncited conversation.
-    if (type === "answer" || type === "catalog") this.articleAttempted = true;
-    if (type === "conversation" && (this.articleAttempted || this.metrics.tools.length)) {
-      throw new ChatError("UNVERIFIED_ANSWER");
+  // Check availability without requiring the model to reproduce IDs or quotations.
+  finish(text: string): ChatLink[] {
+    for (const [slug, seen] of this.versions) {
+      const current = this.reference(slug);
+      if (!current || current.id !== seen.id || current.version !== seen.version) throw new ChatError("STALE_VERSION");
     }
-  }
-
-  verify(id: unknown): Result {
-    const entry = typeof id === "string" && this.entries.get(id);
-    if (!entry || !entry.sent) throw new ChatError("UNVERIFIED_ANSWER");
-    if (!this.checked.has(entry.original.resultId)) {
-      const current = entry.replay();
-      if ("code" in current && current.code === "TEMPORARY_FAILURE") throw new ChatError("TEMPORARY_FAILURE");
-      if ("code" in current || JSON.stringify({ ...current, resultId: id }) !== JSON.stringify(entry.original)) {
-        throw new ChatError("STALE_VERSION");
+    const titles = new Map<string, string | null>();
+    for (const { visible, sent } of this.entries.values()) {
+      if (!sent) continue;
+      for (const post of "items" in visible ? visible.items : [visible]) {
+        if (!("title" in post) || !text.includes(`《${post.title}》`)) continue;
+        const url = titles.get(post.title);
+        titles.set(post.title, url === undefined || url === post.url ? post.url : null);
       }
-      for (const post of "items" in current ? current.items : [current]) {
-        if ("version" in post && this.reference(post.slug)?.id !== this.versions.get(post.slug)?.id) {
-          throw new ChatError("STALE_VERSION");
-        }
-      }
-      this.checked.add(entry.original.resultId);
     }
-    return entry.visible;
+    return [...titles].flatMap(([title, url]) => url ? [{ title, url }] : []);
   }
 }

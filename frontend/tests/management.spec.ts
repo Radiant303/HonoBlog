@@ -16,7 +16,7 @@ test('纯路径保留描边、填充和宽度，拒绝脚本、引用、无效�
 });
 
 test('模型回读失败、模型草稿不完整时可保存常规配置，切换后保留草稿并隐藏密钥',async()=>{
-  const initial={version:0,oauth:{configured:true},settings:{title:'旧标题',author:'Admin',keywords:[],social:[],signature:{mode:'auto',paths:[]},reward:{}}};
+  const initial={version:0,oauth:{configured:true},settings:{title:'旧标题',author:'Admin',social:[],signature:{mode:'auto',paths:[]},reward:{}}};
   const requests=vi.fn(async(path:string,init:RequestInit)=>{
     if(path.endsWith('model-config')) return Response.json({message:'模型读取失败'},{status:503});
     return Response.json(init.body?{version:1,settings:JSON.parse(String(init.body)).settings}:initial);
@@ -25,6 +25,8 @@ test('模型回读失败、模型草稿不完整时可保存常规配置，切�
   const router=createRouter({history:createMemoryHistory(),routes:[{path:'/settings',component:SettingsView}]});
   await router.push('/settings');
   const view=mount(SettingsView,{global:{plugins:[router]}}); await flushPromises();
+  expect(view.get('#settings-basic').text()).not.toMatch(/副标题|关键词/);
+  expect(view.get('#settings-basic').text()).toContain('页脚文案');
   await view.get('#site-title').setValue('新标题');
   await router.replace('#settings-ai'); await flushPromises();
   await view.get('#api-key').setValue('draft'); await view.get('#reveal-key').trigger('click');
@@ -45,7 +47,7 @@ test('模型回读失败、模型草稿不完整时可保存常规配置，切�
 
 test('GitHub 登录配置在后台保存到 SQLite，密钥留空沿用且回读不回显密钥', async () => {
   const initial = { version: 0, oauth: { configured: false, clientId: null, callbackUrl: null, hasClientSecret: false, source: null },
-    settings: { title: '旧标题', author: 'Admin', keywords: [], social: [], signature: { mode: 'auto', paths: [] }, reward: {} } };
+    settings: { title: '旧标题', author: 'Admin', social: [], signature: { mode: 'auto', paths: [] }, reward: {} } };
   const oauthBodies: unknown[] = [];
   const requests = vi.fn(async (path: string, init: RequestInit) => {
     if (path.endsWith('model-config')) return Response.json({ config: null });

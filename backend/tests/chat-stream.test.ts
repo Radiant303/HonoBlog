@@ -6,39 +6,56 @@ import { ThinkingStream } from "../src/services/agents/thinking";
 import { ask, fixture, scripted } from "./chat-fixtures";
 
 const headers = { "content-type": "text/event-stream" };
-function chunk(delta: Record<string, string>, finish = false) {
+function chunk(delta: Record<string, unknown>, finish: "stop" | "tool_calls" | null = null) {
   return "data: " + JSON.stringify({ id: "local", object: "chat.completion.chunk", model: "fixture", created: 1,
-    choices: [{ index: 0, delta, finish_reason: finish ? "stop" : null }] }) + "\n\n";
+    choices: [{ index: 0, delta, finish_reason: finish }] }) + "\n\n";
 }
 function complete(content: string) {
-  return chunk({ content }) + chunk({}, true) + "data: [DONE]\n\n";
+  return chunk({ content }) + chunk({}, "stop") + "data: [DONE]\n\n";
 }
 function provider(reply: () => Response): StreamFn {
   const fetch = (async () => reply()) as unknown as typeof globalThis.fetch;
   return (model, context, opts) => streamPi(model, context, { ...opts, fetch });
 }
 
-test("compatible providers can answer a greeting without fabricated citations", async () => {
-  const text = "你好呀，见到你很开心。";
-  const json = JSON.stringify({ type: "conversation", text });
+test("ordinary replies need no JSON wrapper or format repair, and hidden blocks stay private", async () => {
   let reply = "";
   const s = await fixture(provider(() => new Response(complete(reply), { headers })));
   try {
-    for (reply of [text, json, "```json\n" + json + "\n```", "<think>discard me</think>\n" + json,
-      JSON.stringify({ type: "conversation", content: text })]) {
-      const r = await s.chat(ask("你好啊", "video-note"));
+    for (const text of ["你好呀。", "我可以帮你找文章。", "示例参数为 [1, 2]，进度 50%。"]) {
+      reply = "<think>discard me</think>\n" + text;
+      const r = await s.chat(ask("你能干嘛", "video-note"));
       expect(r.log).toMatchObject({ status: "conversation", model_calls: 1, tool_calls: 0 });
-      expect(r.events).toEqual([{ type: "sources", items: [] }, { type: "text", text }, { type: "done", status: "conversation" }]);
+      expect(r.events).toEqual([{ type: "text", text }, { type: "done", status: "conversation" }]);
     }
-    reply = "未经校验的结论";
-    const mixed = await s.chat(ask("你好啊，帮我总结这篇", "video-note"));
-    expect(mixed.log).toMatchObject({ error_code: "INVALID_REPLY_FORMAT", model_calls: 2 });
-    expect(mixed.raw).not.toContain(reply);
-    for (reply of ["<think>unclosed", "你好，点击 https://bad.example", "引文[1]"]) {
-      expect((await s.chat(ask("你好啊"))).text).toBeUndefined();
+    for (reply of ["<think>unclosed", "test-credential-only", " "]) {
+      const r = await s.chat(ask("你好啊"));
+      expect(r.events).toEqual([{ type: "error", code: "MODEL_UNAVAILABLE", message: expect.any(String), retryable: true }]);
+      expect(r.log.model_calls).toBe(1);
     }
   } finally { s.cleanup(); }
 }, 15000);
+
+test("ReAct: provider summaries and a real tool call precede only the final natural answer", async () => {
+  let calls = 0;
+  const first = chunk({ reasoning_summary: "定位当前文章" }) + chunk({ content: "调用前的过渡文字" })
+    + chunk({ tool_calls: [{ index: 0, id: "read1", type: "function", function: {
+      name: "read_post", arguments: JSON.stringify({ slug: "video-note" }),
+    } }] }) + chunk({}, "tool_calls") + "data: [DONE]\n\n";
+  const last = chunk({ reasoning_summary: "标题已找到" }) + chunk({ content: "文章标题是" }) + complete("《视频笔记》。");
+  const s = await fixture(provider(() => new Response(calls++ ? last : first, { headers })));
+  try {
+    const r = await s.chat(ask("这篇文章标题是什么", "video-note"));
+    expect(r.events).toEqual([
+      { type: "thinking", kind: "summary", text: "定位当前文章" },
+      { type: "tool", name: "read_post", status: "ok", count: 1 },
+      { type: "thinking", kind: "summary", text: "\n\n标题已找到" },
+      { type: "text", text: "文章标题是《视频笔记》。" },
+      { type: "done", status: "answer", links: [{ title: "视频笔记", url: "/posts/video-note" }] },
+    ]);
+    expect(calls).toBe(2);
+  } finally { s.cleanup(); }
+});
 
 test("provider deltas arrive before the final answer exists and never enter the usage log", async () => {
   const encoder = new TextEncoder(), decoder = new TextDecoder();
@@ -60,7 +77,7 @@ test("provider deltas arrive before the final answer exists and never enter the 
       if (next.done) break;
       events.push(JSON.parse(decoder.decode(next.value)));
     }
-    expect(events).toEqual([{ type: "sources", items: [] }, { type: "text", text: "你好呀。" }, { type: "done", status: "conversation" }]);
+    expect(events).toEqual([{ type: "text", text: "你好呀。" }, { type: "done", status: "conversation" }]);
     expect(JSON.stringify(s.log(response.headers.get("x-request-id")!))).not.toMatch(/第一段|第二段|hidden/);
   } finally { await reader.cancel(); s.cleanup(); }
 }, 10000);
@@ -83,48 +100,35 @@ test("summary channels are distinct, redactions, signatures, ordinary answer tex
     { type: "thinking", kind: "summary", text: "摘要二" }, { type: "thinking", kind: "process", text: "片段一" }]);
 });
 
-test("a format-only repair keeps the visible summary when the provider returns just the answer", async () => {
+test("a provider summary remains visible after a plain reply and a blank delta", async () => {
   const text = "我可以帮你查找本站的公开文章。";
-  let calls = 0;
-  const s = await fixture(provider(() => {
-    const stream = calls++ === 0
-      ? chunk({ reasoning_summary: "摘要片段" }) + complete(text)
-      : chunk({ reasoning_content: "\n" }) + complete(JSON.stringify({ type: "conversation", text }));
-    return new Response(stream, { headers });
-  }));
+  const s = await fixture(provider(() => new Response(
+    chunk({ reasoning_summary: "摘要片段" }) + chunk({ reasoning_content: "\n" }) + complete(text), { headers })));
   try {
     const r = await s.chat(ask("你能干嘛"));
-    expect(r.log).toMatchObject({ status: "conversation", model_calls: 2 });
     expect(r.events).toEqual([
       { type: "thinking", kind: "summary", text: "摘要片段" },
-      { type: "sources", items: [] }, { type: "text", text }, { type: "done", status: "conversation" },
+      { type: "text", text }, { type: "done", status: "conversation" },
     ]);
+    expect(r.log.model_calls).toBe(1);
   } finally { s.cleanup(); }
 });
 
-test("a format repair appends a distinct summary even when it starts with the same words", async () => {
-  const text = "我可以帮你查找本站的公开文章。";
-  let calls = 0;
-  const s = await fixture(provider(() => {
-    const stream = calls++ === 0
-      ? chunk({ reasoning_summary: "第一段摘要" }) + complete(text)
-      : chunk({ reasoning_summary: "第" }) + chunk({ reasoning_summary: "二段摘要" })
-        + complete(JSON.stringify({ type: "conversation", text }));
-    return new Response(stream, { headers });
-  }));
-  try {
-    const r = await s.chat(ask("你能干嘛"));
-    expect(r.events).toEqual([
-      { type: "thinking", kind: "summary", text: "第一段摘要" },
-      { type: "thinking", kind: "summary", text: "\n\n第二段摘要" },
-      { type: "sources", items: [] }, { type: "text", text }, { type: "done", status: "conversation" },
-    ]);
-  } finally { s.cleanup(); }
+test("a second model turn with a shared prefix appends a distinct section", () => {
+  const events: ChatEvent[] = [];
+  const thinking = new ThinkingStream("openai", new AbortController().signal, event => events.push(event));
+  thinking.forAttempt()({ choices: [{ delta: { reasoning_summary: "第一段摘要" } }] });
+  const next = thinking.forAttempt();
+  for (const text of ["第", "二段摘要"]) next({ choices: [{ delta: { reasoning_summary: text } }] });
+  expect(events).toEqual([
+    { type: "thinking", kind: "summary", text: "第一段摘要" },
+    { type: "thinking", kind: "summary", text: "\n\n第二段摘要" },
+  ]);
 });
 
 test("a silent retry with no new text retains the visible summary", async () => {
   let calls = 0;
-  const success = scripted(() => ({ type: "conversation", text: "你好呀。" }));
+  const success = scripted(() => "你好呀。");
   const s = await fixture(async (model, context, options) => {
     if (!calls++) {
       await options?.onProviderStreamEvent?.({ choices: [{ delta: { reasoning_summary: "摘要片段" } }] }, model);
@@ -134,7 +138,7 @@ test("a silent retry with no new text retains the visible summary", async () => 
   });
   try {
     const r = await s.chat(ask("你好啊"));
-    expect(r.events.map(e => e.type)).toEqual(["thinking", "sources", "text", "done"]);
+    expect(r.events.map(e => e.type)).toEqual(["thinking", "text", "done"]);
   } finally { s.cleanup(); }
 });
 
@@ -181,7 +185,7 @@ test("a blocked fragment always removes prior text, including across attempts", 
 
 test("a silent retry appends the next section without adding a retry message", async () => {
   let calls = 0;
-  const success = scripted(() => ({ type: "conversation", text: "你好呀。" }));
+  const success = scripted(() => "你好呀。");
   const s = await fixture(async (model, context, options) => {
     await options?.onProviderStreamEvent?.({ choices: [{ delta: { reasoning_content: calls ? "B" : "A" } }] }, model);
     if (!calls++) throw new Error("ConnectionError");
@@ -189,7 +193,7 @@ test("a silent retry appends the next section without adding a retry message", a
   });
   try {
     const r = await s.chat(ask("你好啊"));
-    expect(r.events.map(e => e.type)).toEqual(["thinking", "thinking", "sources", "text", "done"]);
+    expect(r.events.map(e => e.type)).toEqual(["thinking", "thinking", "text", "done"]);
     expect(r.events.slice(0, 2)).toEqual([
       { type: "thinking", kind: "process", text: "A" },
       { type: "thinking", kind: "process", text: "\n\nB" },

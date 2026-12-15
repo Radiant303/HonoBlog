@@ -37,6 +37,19 @@ test('关于单例、Markdown 与目录来源、版本冲突及检索隔离',asy
   expect((await call('/api/comments?path=/about')).status).toBe(404);
 });
 
+test('旧站点的副标题和关键词不再返回，重新保存时仅移除废弃字段', async () => {
+  const { call, admin, site, siteImport, database } = f;
+  const current = { ...site.getSettings(), heroBio: '我的简介', footer: '我的页脚' };
+  const legacy = { ...current, subtitle: '旧副标题', keywords: ['旧关键词'] };
+  siteImport.saveSettings(legacy);
+  const { settings, version } = (await call('/api/admin/settings', admin)).data;
+  expect(settings).toEqual(current);
+  expect((await call('/api/public/settings')).data).toEqual(current);
+  expect((await call('/api/admin/settings', admin, { settings, version }, 'PUT')).status).toBe(200);
+  const row = database.query<{ value_json: string }>("SELECT value_json FROM public_settings WHERE key='site'").get()!;
+  expect(JSON.parse(row.value_json)).toEqual(current);
+});
+
 test('模型为空、草稿隔离、常规设置白名单、签名与评论开关',async()=>{
   const {call,admin,site} = f, url='/api/admin/settings';
   const config = (await call(url,admin)).data;

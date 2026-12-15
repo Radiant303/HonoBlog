@@ -41,6 +41,9 @@ describe("public first-screen HTML", () => {
     expect((home.html.match(/<a class="post-card"/g) ?? []).length).toBe(10);
     expect(home.html.indexOf("分页文章 03")).toBeLessThan(home.html.indexOf("分页文章 02"));
     expect(home.html).toContain('class="hero"');
+    expect(home.html).toContain('A static blog template built with Hono and Vue.');
+    expect(home.html).toContain('<meta name="description"');
+    expect(home.html).not.toContain('<meta name="keywords"');
     const second = await page("/page/2");
     expect(second.response.status).toBe(200);
     expect(second.html).not.toContain('class="hero"');

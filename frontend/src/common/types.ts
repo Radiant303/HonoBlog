@@ -16,8 +16,8 @@ export interface Stroke { d: string; width: number; duration: number; filled: bo
 export interface Signature { mode: 'auto' | 'draw' | 'upload'; paths: Stroke[] }
 export interface SiteSettings {
   signature?: Signature; twitter?: string; pageSize?: number; language?: string; accent?: string; grayDays?: boolean; reduceMotion?: boolean;
-  title: string; subtitle: string; description: string; url: string | null; author: string;
-  avatar: string | null; keywords: string[]; footer: string; startTime: string;
+  title: string; description: string; url: string | null; author: string;
+  avatar: string | null; footer: string; startTime: string;
   social: { name: string; url: string; icon?: string; color?: string }[];
   heroName: string; heroBio: string; heroDescription: string; heroQuote: string;
   requireLogin?: boolean; moderateComments?: boolean; friendsComments?: boolean;
@@ -48,7 +48,7 @@ export type PageData = { totalWords?: number } & (
   | { kind: "friends"; title: string; description: string; items: PublicLink[]; applicationHtml: string }
   | { kind: "notfound"; title: string; description: string });
 export interface SiteState { path: string; origin: string; page: PageData; settings: SiteSettings; }
-export interface HeadMeta { title: string; description: string; keywords: string; author: string; canonical: string; image?: string; noindex: boolean; }
+export interface HeadMeta { title: string; description: string; author: string; canonical: string; image?: string; noindex: boolean; }
 export interface ApiFailure { code: string; message: string; status: number; }
 export interface PageTransitionHooks {
   /** 只完成当前导航等待的滚动与焦点，过期页面不能结束新导航。 */

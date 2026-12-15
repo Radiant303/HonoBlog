@@ -1,14 +1,13 @@
 import { runAgentLoop, type StreamFn } from "@earendil-works/pi-agent-core";
 import { isContextOverflow, type AssistantMessage, type Message } from "@earendil-works/pi-ai";
-import { ChatError, type ChatEvent, type ChatInput, type ChatMetrics, type VerifiedReply } from "../../common/chat";
+import { ChatError, type ChatEvent, type ChatInput, type ChatMetrics, type ChatReply } from "../../common/chat";
 import type { InferenceConfig } from "../../common/models";
-import { checkConversationLength, PromptBudget, systemPrompt, userMessage } from "./context";
+import { checkConversationLength, PromptBudget, systemPrompt } from "./context";
 import type { PostTools } from "./posts";
 import { resolveModel, streamPi } from "./provider";
 import { RoundResults, type Reference } from "./results";
 import { withModelRetries } from "./retry";
 import { ThinkingStream } from "./thinking";
-import { verifyReply } from "./verify";
 
 interface RunOptions {
   input: ChatInput;
@@ -50,15 +49,13 @@ export function prepareAgent(options: RunOptions) {
     budget.fit([{ ...prompts[0]!, role: "system", content: system, toolsAdded: round.tools }, prompts[1]!], round);
     return { budget, round, prompts };
   }
-  let state = start(false);
-  let refreshed = false, corrected = false;
-  return async (): Promise<VerifiedReply> => {
-    let previous: Message[] = [];
-    for (;;) {
+  const initial = start(false);
+  return async (): Promise<ChatReply> => {
+    for (let attempt = 0; ; attempt++) {
       check();
-      const { budget, round, prompts } = state;
+      const { budget, round, prompts } = attempt ? start(true) : initial;
       try {
-        const messages = await runAgentLoop(prompts, { messages: previous, tools: round.tools }, {
+        const messages = await runAgentLoop(prompts, { messages: [], tools: round.tools }, {
           model, apiKey: config.apiKey, reasoning: level, maxTokens: model.maxTokens, maxRetries: 0,
           toolExecution: "sequential", convertToLlm: messages => messages,
           prepareRequest: ({ context }) => {
@@ -77,22 +74,19 @@ export function prepareAgent(options: RunOptions) {
         check();
         const last = messages.at(-1);
         if (last?.role !== "assistant") throw new ChatError("MODEL_UNAVAILABLE");
-        const text = last.content.map(part => part.type === "text" ? part.text : "").join("");
-        previous.push(...messages);
-        return verifyReply(text, round, budget.question);
+        // Only the final assistant message is an answer. Some compatible providers
+        // embed reasoning in the text channel instead of sending separate events.
+        const text = last.content.map(part => part.type === "text" ? part.text : "").join("")
+          .replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)/gi, "").trim();
+        if (!text || /<\/?think\b/i.test(text) || (config.apiKey && text.includes(config.apiKey))) {
+          throw new ChatError("MODEL_UNAVAILABLE");
+        }
+        return { text, links: round.finish(text), status: metrics.tools.length ? "answer" : "conversation" };
       } catch (error) {
         check();
         if (!(error instanceof ChatError)) throw new ChatError("MODEL_UNAVAILABLE");
-        if (error.code === "STALE_VERSION" && !refreshed) {
-          thinking.clear();
-          refreshed = true;
-          previous = [];
-          state = start(true);
-        } else if ((error.code === "UNVERIFIED_ANSWER" || error.code === "INVALID_REPLY_FORMAT") && !corrected) {
-          if (error.code === "UNVERIFIED_ANSWER") thinking.clear();
-          corrected = true;
-          state.prompts = [userMessage('只输出 JSON。闲聊用 {"type":"conversation","text":"简短回复"}。用过工具或涉及文章须核对本轮 resultId 和逐字引文，必要时补读，缺证用 insufficient。')];
-        } else throw error;
+        if (error.code !== "STALE_VERSION" || attempt) throw error;
+        thinking.clear();
       }
     }
   };

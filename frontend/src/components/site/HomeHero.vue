@@ -28,7 +28,7 @@ onBeforeUnmount(() => controller?.abort());
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-inner">
       <div class="hero-copy">
-        <h1 id="hero-title">Hi there, I'm <span class="highlight"><span class="highlight-bg" aria-hidden="true"></span>{{ settings.heroName || 'Hanbing' }}</span>👋<br>{{ settings.heroBio || settings.subtitle }}</h1>
+        <h1 id="hero-title">Hi there, I'm <span class="highlight"><span class="highlight-bg" aria-hidden="true"></span>{{ settings.heroName || 'Hanbing' }}</span>👋<template v-if="settings.heroBio"><br>{{ settings.heroBio }}</template></h1>
         <div class="hero-description">{{ settings.heroDescription || "Clean, Cute, Fast." }}</div>
         <ul v-if="socials.length" class="social-list">
           <li v-for="social in socials" :key="social.url"><a class="social-link" :href="social.url" :title="social.name" target="_blank" rel="noopener noreferrer"><span class="social-bg" :style="{ background: social.color }"></span><i class="iconfont" :class="social.icon" aria-hidden="true"></i><span class="sr-only">{{ social.name }}</span></a></li>

@@ -64,9 +64,8 @@ export class ChatService {
         const reply = await Promise.race([agent(), stop.promise]);
         signal.throwIfAborted();
         if (Date.now() >= deadline) throw new ChatError("TIMEOUT");
-        emit({ type: "sources", items: reply.items });
         emit({ type: "text", text: reply.text });
-        emit({ type: "done", status: reply.status });
+        emit({ type: "done", status: reply.status, links: reply.links.length ? reply.links : undefined });
         status = reply.status;
       } catch (error) {
         const failure = error instanceof ChatError ? error : new ChatError("MODEL_UNAVAILABLE");

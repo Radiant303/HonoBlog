@@ -6,7 +6,6 @@ import { streamChat } from "../src/api/chat";
 
 const encoder = new TextEncoder();
 const headers = { "content-type": "application/x-ndjson; charset=utf-8", "x-request-id": "test-id" };
-const sources = { type: "sources", items: [{ index: 1, title: "视频笔记", url: "/posts/video-note", quote: "示例进度为 50%。" }] };
 const done = { type: "done", status: "answer" };
 const text = (value: string) => ({ type: "text", text: value });
 const lines = (...events: unknown[]) => events.map(item => JSON.stringify(item)).join("\r\n") + "\n";
@@ -25,36 +24,43 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 describe("POST /api/chat", () => {
   it("decodes split UTF-8, CRLF, multiple events and a final line without LF", async () => {
     const tool = { type: "tool", name: "read_post", status: "ok", count: 1 };
-    const first = lines(tool, sources, text("示例进度"));
+    const first = lines(tool, text("示例进度"));
     const bytes = new ReadableStream<Uint8Array>({ start(controller) {
       for (const byte of encoder.encode(first)) controller.enqueue(Uint8Array.of(byte));
-      controller.enqueue(encoder.encode("\n" + lines(text("为 50%。[1]"), done).trim()));
+      controller.enqueue(encoder.encode("\n" + lines(text("为 50%。"), done).trim()));
       controller.close();
     } });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(bytes, { headers })));
     const events = [];
     for await (const event of streamChat({ messages: [{ role: "user", content: "进度？" }] }, new AbortController().signal)) events.push(event);
-    expect(events).toEqual([tool, sources, text("示例进度"), text("为 50%。[1]"), done]);
+    expect(events).toEqual([tool, text("示例进度"), text("为 50%。"), done]);
+  });
+
+  it("正文可独立完成，非法链接不会阻断正文或成为可点击链接", async () => {
+    const { wrapper, send, fetcher, turns } = setup();
+    fetcher.mockResolvedValueOnce(reply(text("《原文》"), { ...done, links: [
+      { title: "原文", url: "https://example.org" }, { title: "原文", url: "/posts/%2e%2e" },
+      { title: "原文", url: "/admin/settings" }, { title: "原文", url: "/posts/video-note" },
+    ] }));
+    await send("这篇是什么？");
+    expect(turns.value[0]?.text).toBe("《原文》");
+    expect(turns.value[0]?.links).toEqual([{ title: "原文", url: "/posts/video-note" }]);
+    wrapper.unmount();
   });
 
   it.each([
-    ["无终态", [sources, text("半句")], "INTERRUPTED"],
+    ["无终态", [text("半句")], "INTERRUPTED"],
     ["思考时中断", [{ type: "thinking", kind: "process", text: "片段" }], "INTERRUPTED"],
-    ["思考乱序", [sources, { type: "thinking", kind: "summary", text: "片段" }], "INVALID_RESPONSE"],
+    ["思考乱序", [text("开头"), { type: "thinking", kind: "summary", text: "片段" }], "INVALID_RESPONSE"],
     ["无效思考类型", [{ type: "thinking", kind: "private", text: "片段" }], "INVALID_RESPONSE"],
-    ["缺少来源", [text("不能显示"), done], "INVALID_RESPONSE"],
-    ["重复来源", [sources, sources], "INVALID_RESPONSE"],
-    ["空正文", [sources, text(" "), done], "INVALID_RESPONSE"],
-    ["乱序", [sources, { type: "tool", name: "read_post", status: "error" }], "INVALID_RESPONSE"],
-    ["外部链接", [{ type: "sources", items: [{ index: 1, title: "网址", url: "https://example.org" }] }], "INVALID_RESPONSE"],
-    ["无效路径", [{ type: "sources", items: [{ index: 1, title: "网址", url: "/posts/%2e%2e" }] }], "INVALID_RESPONSE"],
-    ["未核验", [{ type: "error", code: "UNVERIFIED_ANSWER", message: "无法核实回答及出处。", retryable: false }], "UNVERIFIED_ANSWER"],
-  ])("%s 不提交历史或遗留正文和来源", async (_, events, code) => {
+    ["空正文", [text(" "), done], "INVALID_RESPONSE"],
+    ["乱序", [text("开头"), { type: "tool", name: "read_post", status: "error" }], "INVALID_RESPONSE"],
+  ])("%s 不提交历史或遗留正文和链接", async (_, events, code) => {
     const { wrapper, send, fetcher, turns, body } = setup();
-    fetcher.mockResolvedValueOnce(reply(...events)).mockResolvedValueOnce(reply(sources, text("答案"), done));
+    fetcher.mockResolvedValueOnce(reply(...events)).mockResolvedValueOnce(reply(text("答案"), done));
     await send("失败问题");
     expect(turns.value[0]).toMatchObject({ question: "失败问题", text: "", failure: { code, requestId: "test-id" } });
-    expect(turns.value[0]?.sources).toBeUndefined();
+    expect(turns.value[0]?.links).toBeUndefined();
     expect(turns.value[0]?.thinking).toBeUndefined();
     await send("新问题");
     expect(body(1)).toEqual({ messages: [{ role: "user", content: "新问题" }] });
@@ -63,7 +69,7 @@ describe("POST /api/chat", () => {
 
   it("only sends the latest four completed pairs, bounded by code points, and the current article slug", async () => {
     const { wrapper, send, fetcher, body, slug } = setup();
-    fetcher.mockImplementation(async () => reply(sources, text("𠀋".repeat(4001)), done));
+    fetcher.mockImplementation(async () => reply(text("𠀋".repeat(4001)), done));
     await send(" ");
     await send("字".repeat(2001));
     for (let i = 0; i < 5; i++) await send(String(i));
@@ -95,13 +101,13 @@ describe("POST /api/chat", () => {
     reset();
     expect(fetcher.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
     const fresh = send("新会话");
-    for (const resolve of late.slice(0, 2)) resolve(reply(sources, text("旧回复"), done));
+    for (const resolve of late.slice(0, 2)) resolve(reply(text("旧回复"), done));
     await Promise.all([old, retry]);
     expect(busy.value).toBe(true);
     expect(turns.value).toMatchObject([{ question: "新会话", text: "" }]);
-    late[2]!(reply({ type: "sources", items: [] }, text("请提供标题。"), { type: "done", status: "clarify" }));
+    late[2]!(reply(text("请提供标题。"), { type: "done", status: "conversation" }));
     await fresh;
-    expect(turns.value[0]?.status).toBe("clarify");
+    expect(turns.value[0]?.status).toBe("conversation");
     void send("离开");
     wrapper.unmount();
     expect(fetcher.mock.calls[3]?.[1]?.signal?.aborted).toBe(true);

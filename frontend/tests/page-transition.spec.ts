@@ -15,8 +15,8 @@ const to = (fullPath: string, hash = "") => ({ fullPath, hash }) as To;
 const previous = { matched: [{}] } as From;
 
 const settings: SiteState["settings"] = {
-  title: "HonoBlog", subtitle: "", description: "", url: null, author: "Hanbing", avatar: "/images/hanbing.jpg",
-  keywords: [], footer: "", startTime: "2024-04-14T00:00:00.000Z", social: [],
+  title: "HonoBlog", description: "", url: null, author: "Hanbing", avatar: "/images/hanbing.jpg",
+  footer: "", startTime: "2024-04-14T00:00:00.000Z", social: [],
   heroName: "", heroBio: "", heroDescription: "", heroQuote: "", hitokoto: false,
   reward: { alipay: null, wechat: null }, friendsApplication: "",
 };

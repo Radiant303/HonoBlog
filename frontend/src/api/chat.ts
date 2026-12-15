@@ -1,15 +1,14 @@
 import type { ApiErrorPayload } from "../common/api";
-import { ChatFailure, toolLabels, type ChatEvent, type ChatInput, type ChatSource } from "../common/chat";
+import { ChatFailure, toolLabels, type ChatEvent, type ChatInput, type ChatLink } from "../common/chat";
 
-function isSource(item: unknown, position: number): item is ChatSource {
+function isLink(item: unknown): item is ChatLink {
   if (!item || typeof item !== "object") return false;
-  const { index, title, url, quote } = item as Partial<ChatSource>;
-  if (index !== position + 1 || typeof title !== "string" || !title.trim() || typeof url !== "string" ||
-    (quote !== undefined && typeof quote !== "string")) return false;
-  const path = /^\/(posts|tags)\/([^/]+)$/.exec(url);
+  const { title, url } = item as Partial<ChatLink>;
+  if (typeof title !== "string" || !title.trim() || typeof url !== "string") return false;
+  const path = /^\/posts\/([^/]+)$/.exec(url);
   if (!path) return false;
   try {
-    const slug = decodeURIComponent(path[2]!);
+    const slug = decodeURIComponent(path[1]!);
     return /^[\p{L}\p{N}][\p{L}\p{N}._~-]*$/u.test(slug);
   } catch { return false; }
 }
@@ -39,40 +38,35 @@ export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncG
   }
   if (!response.body) throw interrupted();
 
-  let sourcesReceived = false, hasText = false;
+  let started = false, hasText = false;
   function parse(line: string, last: boolean): ChatEvent {
     let event: Record<string, unknown>;
     try { event = JSON.parse(line); }
     catch { throw last ? interrupted() : invalid(); }
     if (!event || typeof event !== "object") throw invalid();
-    const { type, name, status, count, items, text, code, message, retryable } = event;
+    const { type, name, status, count, links, text, code, message, retryable } = event;
     switch (type) {
       case "thinking":
-        if (sourcesReceived || (event.kind !== "process" && event.kind !== "summary") || typeof text !== "string" || !text) break;
+        if (started || (event.kind !== "process" && event.kind !== "summary") || typeof text !== "string" || !text) break;
         return { type, kind: event.kind, text };
       case "thinking_reset":
-        if (sourcesReceived) break;
+        if (started) break;
         return { type };
       case "tool":
-        if (sourcesReceived || typeof name !== "string" || !Object.hasOwn(toolLabels, name)) break;
+        if (started || typeof name !== "string" || !Object.hasOwn(toolLabels, name)) break;
         if (status === "error") return { type, name: name as keyof typeof toolLabels, status };
         if (status === "ok" && typeof count === "number" && Number.isSafeInteger(count) && count >= 0) {
           return { type, name: name as keyof typeof toolLabels, status, count };
         }
         break;
-      case "sources":
-        if (sourcesReceived || !Array.isArray(items) || !items.every(isSource)) break;
-        sourcesReceived = true;
-        return { type, items };
       case "text":
-        if (!sourcesReceived || typeof text !== "string") break;
+        if (typeof text !== "string") break;
+        started = true;
         hasText ||= Boolean(text.trim());
         return { type, text };
       case "done":
-        if (hasText && (status === "conversation" || status === "answer" || status === "catalog" || status === "insufficient" || status === "clarify")) {
-          return { type, status };
-        }
-        break;
+        if (!hasText || (status !== "conversation" && status !== "answer")) break;
+        return Array.isArray(links) ? { type, status, links: links.filter(isLink) } : { type, status };
       case "error":
         if (typeof code === "string" && typeof message === "string" && typeof retryable === "boolean") {
           throw new ChatFailure(code, message, retryable, response.status, requestId);

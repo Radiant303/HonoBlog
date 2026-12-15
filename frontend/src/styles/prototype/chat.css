@@ -301,30 +301,6 @@
 .bc-log {
   flex: none;
 }
-.bc-sources {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  list-style: none;
-  font-size: 13px;
-  line-height: 1.6;
-}
-.bc-sources li {
-  min-width: 0;
-  padding: 6px 10px;
-  border-left: 2px solid var(--bc-bright);
-  border-radius: 0 8px 8px 0;
-  background: var(--bc-soft);
-}
-.bc-sources blockquote {
-  color: var(--bc-sub);
-  margin: 3px 0 0;
-}
-.bc-hint {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--bc-bright);
-}
 .bc-tool summary {
   white-space: normal;
 }

@@ -19,8 +19,6 @@ export const searchArgs = { query: "Bilibili", scope: "content", tag: "video" };
 export const ask = (content: string, pageSlug?: string): ChatInput => ({ messages: [{ role: "user", content }], pageSlug });
 export const call = (name: string, args: ToolCall["arguments"] = {}): ToolCall =>
   ({ type: "toolCall", id: crypto.randomUUID(), name, arguments: args });
-export const answer = (resultId: string, text = "id 填 bvid。", sentence = quote) => ({ type: "answer",
-  blocks: [{ text, evidence: [{ resultId, quote: sentence }] }] });
 export const fakeConfig: InferenceConfig = { modelId: "fixture", protocol: "openai", reasoning: "auto", contextLength: 32768,
   baseUrl: "https://example.invalid/v1", apiKey: "test-credential-only" };
 export type UsageRow = { request_id: string; model_id: string; model_calls: number; tool_calls: number;
@@ -46,7 +44,7 @@ export async function fixture(stream?: StreamFn, config: InferenceConfig | null 
     const raw = await res.text();
     const events = raw.trim().split("\n").map(line => JSON.parse(line) as ChatEvent);
     return { res, raw, events, text: events.find(e => e.type === "text")?.text,
-      items: events.find(e => e.type === "sources")?.items, log: log(res.headers.get("x-request-id")!)! };
+      links: events.find(e => e.type === "done")?.links, log: log(res.headers.get("x-request-id")!)! };
   };
   return { ...ctx, app, models, request, chat, log };
 }
@@ -66,7 +64,7 @@ export function scripted(step: (results: Result[], index: number, context: Trans
     const tools = Array.isArray(reply) ? reply : (reply as ToolCall)?.type === "toolCall" ? [reply as ToolCall] : null;
     const message: AssistantMessage = {
       role: "assistant", model: model.id, api: model.api, provider: model.provider, timestamp: Date.now(),
-      stopReason: tools ? "toolUse" : "stop", content: tools ?? [{ type: "text", text: JSON.stringify(reply) }],
+      stopReason: tools ? "toolUse" : "stop", content: tools ?? [{ type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply) }],
       usage: { input: noUsage ? 0 : 20, output: noUsage ? 0 : 12, totalTokens: noUsage ? 0 : 32,
         cacheRead: 0, cacheWrite: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
     };

@@ -4,8 +4,8 @@ HonoBlog 正式版适用范围（优先阅读）：
 
 1. 本文保留原静态主题的行为说明，供原型对照。HonoBlog 已选用 Bun + Hono + Vue + SQLite。下文“当前静态版本”“原站”“构建期”的数据源、Astro/React、Pagefind 和构建命令仅描述旧主题。“未来后台”及数据库化流程是本项目的交付目标。页面功能、路由、视觉和可访问性要求继续适用。
 2. 文章以 SQLite 的 posts.content_markdown 为唯一正文源。公开前台、普通文章搜索和 AI 文章工具共享公开可见条件。发布、更新、撤回或删除提交后，列表、检索、详情、引用、订阅和站点地图同步反映变化。静态样例仅可用于原型或显式导入。
-3. 前台 AI 对话通过 POST /api/chat 提问。Pi Agent Core 在服务端查文章列表、查标签、按标签筛选、按关键词搜正文、分段读原文。查目录可直接展示匹配结果；解答内容问题必须引用本轮读到的原文。缺证说明范围，技术故障单独提示。所有前台页面可打开对话；“阅读本页”仅在公开文章页解析当前文章，其他页面可检索站内文章。
-4. 具体工具、引用和接口契约见 ../AI文章问答规范.md，工程决策与实施顺序见 ../AI开发提示词.txt、../AI阶段提示词.txt。正式版与旧主题做法冲突时采用以上正式版约定。
+3. 前台 AI 对话通过 POST /api/chat 提问。Pi Agent Core 在服务端查文章列表、查标签、按标签筛选、按关键词搜正文、分段读原文。模型按需调用只读工具，使用本轮公开资料直接组织回答，资料不足时自然说明。展示上游公开的思考内容、工具进度和最终回答。所有前台页面可打开对话；“阅读本页”仅在公开文章页解析当前文章，其他页面可检索站内文章。
+4. 具体工具、回答和接口契约见 ../AI文章问答规范.md，工程决策与实施顺序见 ../AI开发提示词.txt、../AI阶段提示词.txt。正式版与旧主题做法冲突时采用以上正式版约定。
 
 原型说明：
 
@@ -423,7 +423,7 @@ remark-math 与 rehype-katex 负责数学语法，Markdown 布局引入 KaTeX �
 
 12. SEO 与订阅
 
-页面标题格式为“页面标题 - 站点名称”，首页只显示站点名称，原型中为“个人博客”。输出 description、keywords、author、canonical、Open Graph、Twitter card、RSS alternate 和 sitemap 链接。文章有 cover 时输出对应 og:image/twitter:image。
+页面标题格式为“页面标题 - 站点名称”，首页只显示站点名称，原型中为“个人博客”。输出 description、author、canonical、Open Graph、Twitter card、RSS alternate 和 sitemap 链接。文章有 cover 时输出对应 og:image/twitter:image。
 
 RSS 项按首页同一排序输出标题、链接、发布日期和摘要，语言为 zh-CN。robots 允许全站，禁止 /_astro/ 与 /fonts/，并声明 sitemap 地址。
 
@@ -714,7 +714,7 @@ src/config.json 各配置职责如下：
 
 1. site
 
-url、title、description、keywords、lang、favicon、appleTouchIcon。url 必须是最终部署站点地址，用于规范链接、RSS、sitemap、二维码和分享。
+url、title、description、lang、favicon、appleTouchIcon。url 必须是最终部署站点地址，用于规范链接、RSS、sitemap、二维码和分享。
 
 2. author
 

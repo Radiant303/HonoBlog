@@ -32,14 +32,14 @@ export function validateSettings(input: unknown):PublicSiteSettings {
   if (!['zh-CN','en-US'].includes(language)) invalid('语言无效。');
   if (!['random','#F55555','#0396FF','#FB7287','#F072B6','#9F44D3','#32CCBC'].includes(accent)) invalid('强调色无效。');
   if (twitter && !/^\w{1,15}$/.test(twitter)) invalid('Twitter ID 无效。');
-  if (!Array.isArray(s.keywords) || s.keywords.length>20 || !Array.isArray(s.social) || s.social.length>20) invalid('关键词或社交链接过多。');
+  if (!Array.isArray(s.social) || s.social.length>20) invalid('社交链接最多可添加 20 个。');
   const url = s.url===null || s.url==='' ? null : urlField(s.url,'站点地址').replace(/\/$/,'');
   if (url && new URL(url).origin!==url) invalid('站点地址请填写站点根地址。');
   return {
-    title:assertText(s.title,'站点名称',80),subtitle:text('subtitle'),description:text('description',2000),author:assertText(s.author,'作者名称',40),
+    title:assertText(s.title,'站点名称',80),description:text('description',2000),author:assertText(s.author,'作者名称',40),
     url,avatar:image(s.avatar) ?? defaultSiteSettings.avatar,footer:text('footer'),startTime:isoDate(s.startTime),language,twitter,accent,
     pageSize:assertInteger(s.pageSize,'每页文章数',1,50),signature:signature(s.signature),
-    keywords:s.keywords.map(v=>assertText(v,'关键词',60)),grayDays:booleanField(s.grayDays,'特殊日期灰度'),reduceMotion:booleanField(s.reduceMotion,'减少动效'),
+    grayDays:booleanField(s.grayDays,'特殊日期灰度'),reduceMotion:booleanField(s.reduceMotion,'减少动效'),
     heroName:text('heroName',80),heroBio:text('heroBio'),heroDescription:text('heroDescription'),heroQuote:text('heroQuote'),hitokoto:booleanField(s.hitokoto,'一言'),
     social:s.social.map(v=>{
       const {name,url,icon,color}=objectFields(v,['name','url','icon','color']);

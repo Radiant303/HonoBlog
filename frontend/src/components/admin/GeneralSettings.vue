@@ -8,10 +8,6 @@ const props = defineProps<{ section:string; busy:boolean }>();
 const form = defineModel<SiteConfiguration['settings']>({required:true});
 const colors = ['random','#F55555','#0396FF','#FB7287','#F072B6','#9F44D3','#32CCBC'];
 const avatarFailed = ref('');
-const keywords = computed({
-  get:()=> form.value.keywords.join(', '),
-  set:(val:string)=> { form.value.keywords=val.split(/[,，]/).map(k=>k.trim()).filter(Boolean); },
-});
 const localDate = computed({
   get:()=>{
     const date = new Date(form.value.startTime);
@@ -48,8 +44,6 @@ const localDate = computed({
       </section>
       <section class="settings-section">
         <h2>其他站点信息</h2>
-        <label class="form-group">副标题<input v-model="form.subtitle" class="form-control" maxlength="500"></label>
-        <label class="form-group">关键词（逗号分隔）<input v-model.lazy="keywords" class="form-control"></label>
         <label class="form-group">页脚文案<input v-model="form.footer" class="form-control" maxlength="500"></label>
       </section>
     </div>

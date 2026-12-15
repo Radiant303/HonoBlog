@@ -15,7 +15,6 @@ watch(() => props.turn.thinking?.text, () => {
 });
 const voiceLabel = computed(() => props.speaking ? "停止朗读" : "朗读回复");
 const progress = computed(() => {
-  if (props.turn.sources) return "正在整理回答…";
   const last = props.turn.tools.at(-1);
   if (!last) return "正在思考…";
   return last.name === "read_post" && last.status === "ok" ? "正在阅读原文…" : "正在查找文章…";
@@ -25,9 +24,10 @@ function describe(step: ToolStep) {
   if (step.name === "read_post") return step.count ? "已读取原文" : "已读至文末";
   return `本页 ${step.count} ${step.name === "list_tags" ? "个标签" : "篇文章"}`;
 }
-const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text, i) => ({
-  text, source: i % 2 ? props.turn.sources?.[Number(text.slice(1, -1)) - 1] : undefined,
-})));
+const parts = computed(() => {
+  const links = new Map(props.turn.links?.map(({ title, url }) => [`《${title}》`, url]));
+  return props.turn.text.split(/(《[^《》\n]+》)/g).map(text => ({ text, url: links.get(text) }));
+});
 </script>
 
 <template>
@@ -53,18 +53,8 @@ const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text,
       <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">修改问题</button>
     </div>
     <span v-else-if="!turn.status && !turn.text && !turn.thinking?.text.trim()" class="bc-progress" role="status">{{ progress }}</span>
-    <span v-else-if="turn.status === 'insufficient' || turn.status === 'clarify'" class="bc-hint">
-      {{ turn.status === 'clarify' ? '需要补充信息' : '依据不足' }}
-    </span>
     <p v-if="turn.text" class="bc-text"><template v-for="(part, i) in parts" :key="i"><a
-      v-if="part.source" :href="part.source.url" :aria-label="`来源 ${part.source.index}：${part.source.title}`"
-      @click.exact="emit('navigate')">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></p>
-    <ol v-if="turn.text && turn.sources?.length" class="bc-sources" aria-label="来源">
-      <li v-for="source in turn.sources" :key="source.index">
-        <a :href="source.url" @click.exact="emit('navigate')">[{{ source.index }}] {{ source.title }}</a>
-        <blockquote v-if="source.quote">{{ source.quote }}</blockquote>
-      </li>
-    </ol>
+      v-if="part.url" :href="part.url" @click.exact="emit('navigate')">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></p>
     <div v-if="turn.status" class="bc-tools">
       <button type="button" class="bc-icon" :title="voiceLabel" :aria-label="voiceLabel" :aria-pressed="speaking" @click="emit('speak')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 6 9H2v6h4l5 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></svg>

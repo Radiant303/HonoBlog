@@ -6,7 +6,7 @@ export function headFor(state: SiteState): HeadMeta {
   const origin = settings.url ?? state.origin;
   const path = page.kind === "home" && page.number === 1 ? "/" : state.path.split("?")[0]!;
   return { title: page.kind === "home" ? settings.title : `${page.title} - ${settings.title}`,
-    description: page.description, keywords: settings.keywords.join(","), author: settings.author,
+    description: page.description, author: settings.author,
     canonical: canonicalUrl(origin, path), ...(page.kind === "post" && page.post.cover ? { image: page.post.cover } : {}), noindex: page.kind === "notfound" };
 }
 export function escapeAttribute(value: string): string {
@@ -14,7 +14,7 @@ export function escapeAttribute(value: string): string {
 }
 export function applyHead(meta: HeadMeta): void {
   document.title = meta.title;
-  const values: Record<string, string> = { description: meta.description, keywords: meta.keywords, author: meta.author,
+  const values: Record<string, string> = { description: meta.description, author: meta.author,
     "og:title": meta.title, "og:description": meta.description, "og:url": meta.canonical, "twitter:title": meta.title, "twitter:description": meta.description };
   for (const [name, content] of Object.entries(values)) {
     const property = name.startsWith("og:") ? "property" : "name";

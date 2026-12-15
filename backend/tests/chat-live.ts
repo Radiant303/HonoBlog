@@ -46,15 +46,12 @@ const site = await fixture(observe, { protocol: chat ? "openai" : "openai-respon
   reasoning: "auto", contextLength: 131_072, apiKey });
 try {
   const r = await site.chat(ask(liveQuestion));
-  const cited = r.items?.find(item => item.url === "/posts/video-note");
-  const located = Boolean(cited?.quote && cited.quote.includes("bvid") &&
-    site.query.readPostText("video-note", version).contentText.includes(cited.quote));
   const ok = insufficient
-    ? r.log?.status === "insufficient" && r.log?.error_code === null && r.items?.length === 0 &&
+    ? r.log?.status === "answer" && r.log?.error_code === null && Boolean(r.text?.trim()) &&
       (r.log?.tool_calls ?? 0) >= 1 && !r.raw.includes("1920") && !r.raw.includes("1080")
     : r.log?.status === "answer" && r.text?.includes("bvid") && hit !== undefined && hit > 5000 &&
-      readOffset !== undefined && readOffset > 4500 && hasQuote && located;
-  console.log(JSON.stringify({ endpoint, mode: insufficient ? "insufficient" : "answer", statuses, ok: Boolean(ok), hit, readOffset, version, located,
+      readOffset !== undefined && readOffset > 4500 && hasQuote;
+  console.log(JSON.stringify({ endpoint, mode: insufficient ? "insufficient" : "answer", statuses, ok: Boolean(ok), hit, readOffset, version,
     events: r.events, modelCalls: r.log?.model_calls, toolCalls: r.log?.tool_calls,
     usage: JSON.parse(r.log?.usage_json ?? "[]"), error: r.log?.error_code }, null, 2));
   if (!ok) process.exitCode = 1;

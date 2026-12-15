@@ -13,16 +13,15 @@ export interface ChatInput {
   earlierBytes?: number;
   pageSlug?: string;
 }
-export interface ChatSource { index: number; title: string; url: string; quote?: string }
-export type ChatStatus = "conversation" | "catalog" | "answer" | "insufficient" | "clarify";
+export interface ChatLink { title: string; url: string }
+export type ChatStatus = "conversation" | "answer";
 export type ToolStep = { name: keyof typeof toolLabels } & ({ status: "ok"; count: number } | { status: "error" });
 export type ChatEvent =
   | { type: "thinking"; kind: "process" | "summary"; text: string }
   | { type: "thinking_reset" }
   | ({ type: "tool" } & ToolStep)
-  | { type: "sources"; items: ChatSource[] }
   | { type: "text"; text: string }
-  | { type: "done"; status: ChatStatus };
+  | { type: "done"; status: ChatStatus; links?: ChatLink[] };
 
 export class ChatFailure extends ApiRequestError {
   constructor(code: string, message: string, readonly retryable: boolean, status?: number, requestId?: string) {
@@ -35,7 +34,7 @@ export interface ChatTurn {
   question: string;
   tools: ToolStep[];
   thinking?: { kind: "process" | "summary" | "mixed"; text: string };
-  sources?: ChatSource[];
+  links?: ChatLink[];
   text: string;
   status?: ChatStatus;
   failure?: ChatFailure;

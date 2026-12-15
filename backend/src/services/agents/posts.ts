@@ -205,7 +205,7 @@ export class PostTools {
 
     this.readPost = {
       name: "read_post",
-      description: "按 Unicode 码点偏移分段读取一篇公开文章；续读应携带上一段版本。",
+      description: "读取公开文章的标题 title 和正文片段 text。按 Unicode 码点偏移续读时携带上一段版本。",
       inputSchema: {
         type: "object",
         additionalProperties: false,

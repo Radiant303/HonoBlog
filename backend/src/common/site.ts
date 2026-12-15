@@ -18,12 +18,10 @@ export interface PublicSiteSettings {
   accent: string;
   signature: Signature;
   title: string;
-  subtitle: string;
   description: string;
   url: string | null;
   author: string;
   avatar: string | null;
-  keywords: string[];
   footer: string;
   startTime: string;
   social: SocialLink[];
@@ -41,14 +39,12 @@ export interface PublicSiteSettings {
 
 export const defaultSiteSettings: PublicSiteSettings = {
   title: "HonoBlog",
-  subtitle: "记录技术，也记录生活",
   description: "一个关于技术、学习与生活的独立博客。",
   url: null,
   author: "Hanbing",
   pageSize: 10, language: 'zh-CN', twitter: '', grayDays: true, reduceMotion: false, accent: 'random',
   signature: { mode: 'auto', paths: [] },
   avatar: "/images/hanbing.jpg",
-  keywords: ["博客", "技术", "生活"],
   footer: "用文字记录每一次思考。",
   startTime: "2024-04-14T00:00:00.000Z",
   social: [],

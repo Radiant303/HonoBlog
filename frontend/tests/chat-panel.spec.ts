@@ -7,15 +7,13 @@ import SearchDialog from "../src/components/site/SearchDialog.vue";
 import { useChat } from "../src/composables/useChat";
 
 const headers = { "content-type": "application/x-ndjson; charset=utf-8" };
-const quote = "嵌入 Bilibili 时，id 填 bvid。";
-const sources = { type: "sources", items: [{ index: 1, title: "视频笔记", url: "/posts/video-note", quote }] };
-const text = { type: "text", text: "id 填 bvid。[1]" };
+const text = { type: "text", text: "《视频笔记》里说，id 填 bvid。" };
 function stream(...events: unknown[]) {
   return new Response(events.map(item => JSON.stringify(item)).join("\n") + "\n", { headers });
 }
 function answer() {
   return stream({ type: "tool", name: "search_posts", status: "ok", count: 1 },
-    { type: "tool", name: "read_post", status: "ok", count: 1 }, sources, text, { type: "done", status: "answer" });
+    { type: "tool", name: "read_post", status: "ok", count: 1 }, text, { type: "done", status: "answer", links: [{ title: "视频笔记", url: "/posts/video-note" }] });
 }
 const wrappers: { unmount: () => void }[] = [];
 afterEach(() => {
@@ -73,7 +71,6 @@ describe("公开站点对话", () => {
     await send({ type: "thinking", kind: "process", text: "\n" });
     await send({ type: "thinking", kind: "summary", text: "\n\n另一段摘要" });
     expect(wrapper.get(".bc-thought-body").text()).toBe("一段摘要\n\n另一段摘要");
-    await send({ type: "sources", items: [] });
     await send({ type: "text", text: "你好呀。" });
     await send({ type: "done", status: "conversation" });
     expect(wrapper.get(".bc-thinking").attributes("open")).toBeUndefined();
@@ -93,7 +90,7 @@ describe("公开站点对话", () => {
       { type: "thinking", kind: "summary", text: "第一段摘要" },
       { type: "thinking", kind: "process", text: "\n\n过程片段" },
       { type: "thinking", kind: "summary", text: "\n\n第二段摘要" },
-      { type: "sources", items: [] }, { type: "text", text: "你好呀。" }, { type: "done", status: "conversation" },
+      { type: "text", text: "你好呀。" }, { type: "done", status: "conversation" },
     ));
     await ask("你好啊");
     expect(wrapper.get(".bc-thinking summary").text()).toBe("思考过程与摘要");
@@ -102,7 +99,7 @@ describe("公开站点对话", () => {
 
   it("只发送最近四轮和更早消息的字节数，超限后从原问题新开会话", async () => {
     const { wrapper, fetcher, ask, input } = await setup();
-    fetcher.mockImplementation(async () => stream({ type: "sources", items: [] }, { type: "text", text: "好呀。" },
+    fetcher.mockImplementation(async () => stream({ type: "text", text: "好呀。" },
       { type: "done", status: "conversation" }));
     for (const question of ["最早那条", "二", "三", "四", "五"]) await ask(question);
     const message = "这段对话已达到消息上限，请新开会话继续聊。";
@@ -143,14 +140,14 @@ describe("公开站点对话", () => {
   it("shows assistant introductions without a missing-evidence label or sources", async () => {
     const { wrapper, fetcher, ask } = await setup();
     const intro = "我是 HonoBlog 的 AI 阅读助手。";
-    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: intro },
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: intro },
       { type: "done", status: "conversation" }));
     await ask("你是谁");
     expect(wrapper.get(".bc-text").text()).toBe(intro);
     expect(wrapper.find(".bc-hint, .bc-sources, .bc-failure, .bc-tool").exists()).toBe(false);
     fetcher.mockResolvedValueOnce(answer());
     await ask("你好，video 标签的文章说 Bilibili 的 id 填什么？");
-    expect(wrapper.get(".bc-sources a").attributes("href")).toBe("/posts/video-note");
+    expect(wrapper.get(".bc-text a").attributes("href")).toBe("/posts/video-note");
     expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)).messages[1].content).toBe(intro);
   });
 
@@ -186,15 +183,25 @@ describe("公开站点对话", () => {
     expect(input.element.value).toBe("");
   });
 
-  it("Q04–05 links verified sources, follows the current slug and clears page history on reset", async () => {
+  it("把模型返回的 HTML、外部链接和未匹配文章名当作普通文本", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    const content = '<a href="https://example.org">详情</a> 《同名文章》 [1]';
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: content }, { type: "done", status: "answer" }));
+    await ask("举个例子");
+    expect(wrapper.get(".bc-text").text()).toBe(content);
+    expect(wrapper.find(".bc-text a").exists()).toBe(false);
+    expect(wrapper.find(".bc-failure").exists()).toBe(false);
+  });
+
+  it("Q04–05 links exact article titles, follows the current slug and clears page history on reset", async () => {
     const { wrapper, launcher, fetcher, ask, slug } = await setup();
     fetcher.mockImplementation(async () => answer());
     await ask("video 标签的文章说 Bilibili 的 id 填什么？");
     expect(wrapper.get(".bc-tool summary").text()).toBe("搜索文章 → 阅读原文");
     expect(wrapper.get(".bc-text").text()).toBe(text.text);
-    expect(wrapper.get("blockquote").text()).toBe(quote);
+    expect(wrapper.find("blockquote").exists()).toBe(false);
     expect(wrapper.get(".bc-text a").attributes("href")).toBe("/posts/video-note");
-    expect(wrapper.get(".bc-sources a").attributes("href")).toBe("/posts/video-note");
+    expect(wrapper.get(".bc-text a").text()).toBe("《视频笔记》");
     await wrapper.get(".bc-close").trigger("click");
     slug.value = "video-note";
     await launcher.trigger("click");
@@ -205,26 +212,27 @@ describe("公开站点对话", () => {
     expect(payload.messages[1]).toEqual({ role: "assistant", content: text.text });
     slug.value = undefined;
     await wrapper.get(".bc-new").trigger("click");
-    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: "你指的是哪篇文章？" },
-      { type: "done", status: "clarify" }));
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: "你指的是哪篇文章？" },
+      { type: "done", status: "conversation" }));
     await ask("总结这篇");
     expect(JSON.parse(String(fetcher.mock.calls[2]?.[1]?.body))).toEqual({ messages: [{ role: "user", content: "总结这篇" }] });
-    expect(wrapper.get(".bc-hint").text()).toBe("需要补充信息");
+    expect(wrapper.get(".bc-text").text()).toBe("你指的是哪篇文章？");
     expect(wrapper.find(".bc-sources").exists()).toBe(false);
   });
 
-  it("Q06–07 keeps missing evidence, failed tools and rejected answers distinct", async () => {
+  it("shows plain model text for missing information and keeps tool errors distinct", async () => {
     const { wrapper, fetcher, ask, input } = await setup();
-    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: "已读内容没有说明默认分辨率。" },
-      { type: "done", status: "insufficient" }));
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: "已读内容没有说明默认分辨率。" },
+      { type: "done", status: "answer" }));
     await ask("默认分辨率呢？");
-    expect(wrapper.get(".bc-hint").text()).toBe("依据不足");
+    expect(wrapper.get(".bc-text").text()).toBe("已读内容没有说明默认分辨率。");
+    expect(wrapper.find(".bc-hint").exists()).toBe(false);
     fetcher.mockResolvedValueOnce(stream({ type: "tool", name: "read_post", status: "error" },
-      { type: "error", code: "UNVERIFIED_ANSWER", message: "无法核实回答及出处，请换个问法。", retryable: false }));
+      { type: "error", code: "INVALID_ARGUMENT", message: "文章工具参数有误，请换个问法。", retryable: false }));
     await ask("那篇文章呢？");
     expect(wrapper.get(".bc-tool").text()).toContain("失败");
     expect(wrapper.get(".bc-tool").text()).not.toContain("0 篇");
-    expect(wrapper.get(".bc-failure").text()).toContain("无法核实");
+    expect(wrapper.get(".bc-failure").text()).toContain("工具参数有误");
     expect(wrapper.findAll(".bc-text")).toHaveLength(1);
     expect(wrapper.find(".bc-sources").exists()).toBe(false);
     await wrapper.get(".bc-retry").trigger("click");
@@ -235,7 +243,7 @@ describe("公开站点对话", () => {
     const { wrapper, fetcher, ask, input } = await setup();
     fetcher.mockResolvedValueOnce(Response.json({ code: "MODEL_NOT_CONFIGURED", message: "尚未配置模型。", retryable: false }, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ code: "RATE_LIMITED", message: "提问过于频繁。", retryable: true }, { status: 429 }))
-      .mockResolvedValueOnce(stream(sources, text)).mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce(stream(text)).mockImplementationOnce(() => new Promise(() => {}))
       .mockResolvedValueOnce(answer());
     await ask("提问");
     expect(wrapper.get(".bc-failure").text()).toContain("尚未配置");

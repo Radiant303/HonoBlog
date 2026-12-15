@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { resolveModel, streamPi } from "../src/services/agents/provider";
-import { answer, ask, call, fakeConfig, fixture, question, scripted } from "./chat-fixtures";
+import { ask, call, fakeConfig, fixture, question, scripted } from "./chat-fixtures";
 
 const adapters = [
   ["openai", "/v1", "/v1/chat/completions"],
@@ -48,13 +48,13 @@ test("retries only the failed provider call silently for every transient HTTP st
       { status: statuses[index / 2] })) as unknown as typeof globalThis.fetch;
     return streamPi(model, context, { ...opts, fetch });
   };
-  const success = scripted(() => ({ type: "conversation", text: "你好呀。" }));
+  const success = scripted(() => "你好呀。");
   const s = await fixture(stream);
   try {
     for (const status of statuses) {
       const r = await s.chat(ask(String(status)));
       expect(r.log).toMatchObject({ model_calls: 2, status: "conversation", error_code: null });
-      expect(r.events.map(e => e.type)).toEqual(["sources", "text", "done"]);
+      expect(r.events.map(e => e.type)).toEqual(["text", "done"]);
       expect(r.raw).not.toContain("do not show this");
     }
     expect(attempts).toBe(14);
@@ -67,12 +67,12 @@ test("timeouts and connection failures after a read do not repeat the tool or lo
     if (i === 1) throw new DOMException("expired", "TimeoutError");
     if (i === 2) throw Object.assign(new Error("offline"), { name: "ConnectionError" });
     if (i === 3) throw Object.assign(new Error("network"), { code: "ECONNRESET" });
-    return answer(read.resultId);
+    return "id 填 bvid。";
   });
   const s = await fixture(script.stream);
   try {
     const r = await s.chat(ask(question));
-    expect(r.events.map(e => e.type)).toEqual(["tool", "sources", "text", "done"]);
+    expect(r.events.map(e => e.type)).toEqual(["tool", "text", "done"]);
     expect(r.log).toMatchObject({ model_calls: 5, tool_calls: 1, status: "answer" });
     expect(new Set(script.results.slice(1).map(result => result[0]?.resultId)).size).toBe(1);
     expect(r.text).toContain("bvid");

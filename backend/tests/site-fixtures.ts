@@ -69,9 +69,9 @@ export async function seedSiteSamples(write: PostWriteService, site: SiteImportS
     { title: "隐藏朋友", description: "不应公开。", link: "https://example.com/private-friend", visible: false },
   ]);
   site.saveSettings({ ...defaultSiteSettings, title: "雾屿笔记", author: "Hanbing",
-    subtitle: "A static blog template built with Hono and Vue.", heroName: "Hanbing", heroBio: "A static blog template built with Hono and Vue.",
+    heroName: "Hanbing", heroBio: "A static blog template built with Hono and Vue.",
     heroDescription: "Clean, Cute, Fast.", heroQuote: "当第一颗卫星飞向大气层外，我们便以为自己终有一日会征服宇宙。", startTime: "2024-04-14T00:00:00.000Z",
-    description: "隔离样本站点，不写入开发或生产库。", keywords: ["测试", "博客", "公开文章"],
+    description: "隔离样本站点，不写入开发或生产库。",
     social: [{ name: "GitHub", url: "https://github.com/", icon: "icon-github", color: "rgb(24, 23, 23)" },
       { name: "X", url: "https://x.com/", icon: "icon-x", color: "rgb(36, 46, 54)" },
       { name: "Email", url: "mailto:hello@example.com", icon: "icon-mail", color: "rgb(212, 70, 56)" }] });

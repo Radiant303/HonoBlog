@@ -65,7 +65,7 @@ const columns = reactive({ category: true, tags: true, status: true, words: true
             <th class="check-cell"><input type="checkbox" aria-label="选择当前页全部文章" :disabled="loading" :checked="allSelected" :indeterminate="selectedPosts.length>0 && !allSelected" @change="toggleAll"></th>
             <th>文章</th><th v-if="columns.category">分类</th><th v-if="columns.tags">标签</th><th v-if="columns.status">状态</th><th v-if="columns.words">字数</th><th v-if="columns.ip" title="最近一次保存、发布或撤回时的 IP 地址">IP 地址</th><th v-if="columns.updated">最后修改</th><th class="table-actions-head">操作</th>
           </tr></thead>
-          <AdminSkeleton v-if="initialLoading" kind="table" label="正在读取文章…" :columns="3 + Object.values(columns).filter(Boolean).length" />
+          <AdminSkeleton v-if="initialLoading" kind="table" label="正在读取文章…" :columns="{ title: true, ...columns }" :page-size="result.pageSize" />
           <tbody v-else :class="{ 'enter-rows': firstResult }">
             <tr v-for="(post,index) in result.items" :style="{ '--item': index }" :key="post.id" :class="{ selected: selected.has(post.id) }">
               <td class="check-cell"><input type="checkbox" :aria-label="`选择 ${post.title}`" :checked="selected.has(post.id)" :disabled="loading" @change="toggle(post.id)"></td>

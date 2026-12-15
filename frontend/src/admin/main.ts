@@ -10,6 +10,7 @@ import CommentsView from '../views/admin/CommentsView.vue';
 import AboutEditor from '../views/admin/AboutEditor.vue';
 import LinksView from '../views/admin/LinksView.vue';
 import SettingsView from "../views/admin/SettingsView.vue";
+import { installNavigationProgress } from "./navigation-progress";
 import { restoreSession } from "./session";
 import { initializeTheme } from "./theme";
 import "../styles/admin.css";
@@ -30,6 +31,8 @@ const router = createRouter({ history: createWebHistory(), routes: [
   ] },
   { path: "/:pathMatch(.*)*", redirect: "/admin" },
 ] });
+const app = createApp(AdminApp);
+installNavigationProgress(app, router);
 router.beforeEach(async (to) => {
   const state = await restoreSession();
   if (to.name === "login") return true;
@@ -39,4 +42,4 @@ router.beforeEach(async (to) => {
 });
 const titles: Record<string,string> = { overview:'管理概览', login:'登录', posts:'文章管理', 'post-new':'新建文章', 'post-edit':'编辑文章', settings:'站点设置', comments:'评论管理', projects:'项目管理', friends:'友链管理', about:'关于内容' };
 router.afterEach((to) => { document.title = `${titles[String(to.name)]} - HonoBlog 管理后台`; });
-createApp(AdminApp).use(router).mount("#admin");
+app.use(router).mount("#admin");

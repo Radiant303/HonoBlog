@@ -72,7 +72,7 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
           <th class="check-cell"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
           <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="table-actions-head">操作</th>
         </tr></thead>
-        <AdminSkeleton v-if="initialLoading" kind="table" label="正在加载评论…" :columns="2 + Object.values(show).filter(Boolean).length" />
+        <AdminSkeleton v-if="initialLoading" kind="table" label="正在加载评论…" :columns="show" :page-size="result.pageSize" />
         <tbody v-else :class="{ 'enter-rows': firstResult }">
           <tr v-for="(row,index) in result.items" :style="{ '--item': index }" :key="row.id" :class="{selected:selected.includes(row.id)}">
             <td class="check-cell"><input type="checkbox" v-model="selected" :disabled="loading" :value="row.id" :aria-label="`选择 ${row.author} 的评论`"></td>

@@ -28,6 +28,31 @@ function setup(kind: typeof tables[number]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
+test.each(tables)('%s：骨架与可见列和分页大小一致，切换显示列后与真实行对齐', async kind => {
+  const { view, finish } = setup(kind);
+  try {
+    const rows = view.findAll('tbody.admin-skeleton tr');
+    expect(rows).toHaveLength(10);
+    const first = rows[0]!;
+    expect(first.attributes('aria-hidden')).toBe('true');
+    expect(first.findAll('td')).toHaveLength(view.findAll('thead th').length);
+    expect(first.findAll('input, button, a')).toHaveLength(0);
+    expect(first.findAll('.identity-text .skeleton-block')).toHaveLength(2);
+    expect(first.find('.avatar').exists()).toBe(kind === '评论');
+    expect(first.findAll('.table-actions .skeleton-block')).toHaveLength(3);
+    await view.get('[data-view-options]').trigger('click');
+    const option = view.findAll('.view-menu label').find(el => el.text().includes('IP 地址'))!;
+    await option.get('input').setValue(false);
+    expect(first.find('.col-ip').exists()).toBe(false);
+    expect(first.find('.col-status').exists()).toBe(true);
+    const count = first.findAll('td').length;
+    expect(count).toBe(view.findAll('thead th').length);
+    await finish('列表内容');
+    expect(view.findAll('tbody tr:first-child td')).toHaveLength(count);
+    expect(view.find('.ip-address, .table-skeleton').exists()).toBe(false);
+  } finally { view.unmount(); }
+});
+
 test.each(tables)('%s：首次加载保留表头，翻页锁定旧行和外部菜单，失败后保留选择并重试目标页', async kind => {
   const { view, requests, finish } = setup(kind);
   try {

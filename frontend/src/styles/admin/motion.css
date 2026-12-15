@@ -62,24 +62,34 @@
 .admin-progress {
   position: fixed;
   z-index: 1400;
-  inset: 0 0 auto;
+  inset: 0 auto auto 0;
+  width: var(--progress);
   height: 2px;
-  background: rgb(var(--color-text-secondary));
-  box-shadow: 0 0 6px rgb(var(--color-text-secondary) / .3);
+  color: rgb(var(--color-text-secondary));
+  background: currentColor;
   pointer-events: none;
-  transform-origin: left;
-  opacity: 0;
+  transition: width .5s ease;
 }
-#admin:has(.admin-skeleton) > .admin-progress {
-  opacity: 1;
-  transform: scaleX(.8);
-  animation: var(--loading-reveal);
+.admin-progress::after {
+  content: "";
+  position: absolute;
+  right: .5vw;
+  width: 5vw;
+  height: 100%;
+  transform: rotate(2deg) translateY(-2px);
+  box-shadow: 0 0 10px currentColor, 0 0 5px currentColor;
+  transition: right .5s ease;
+}
+.admin-progress.complete {
+  animation: admin-progress-out var(--fade-duration) ease-out var(--fade-delay) forwards;
+}
+.admin-progress.complete::after { right: 5vw; }
+@starting-style {
+  .admin-progress { width: 0; }
+  .admin-progress.complete::after { right: .5vw; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #admin { --admin-ease: cubic-bezier(.33, 1, .68, 1); }
-  #admin:has(.admin-skeleton) > .admin-progress {
-    animation: var(--loading-reveal), admin-progress 8s cubic-bezier(.1,.65,.3,1) var(--loading-delay) both;
-  }
   .admin-route { animation: workspace-enter .15s var(--admin-ease); }
   .admin-route .general > *,
   .admin-route .model-settings,
@@ -100,9 +110,8 @@
   from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
   to { opacity: 1; transform: translateY(0); filter: blur(.01px); }
 }
-@keyframes admin-progress {
-  from { transform: scaleX(.08); }
-  to { transform: scaleX(.94); }
+@keyframes admin-progress-out {
+  to { opacity: 0; }
 }
 @keyframes admin-row {
   from { opacity: 0; transform: translateY(4px); }

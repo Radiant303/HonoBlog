@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import TableActionIcon from './TableActionIcon.vue';
-const props = defineProps<{label:string; copyLabel?:string}>();
+const props = defineProps<{label:string; copyLabel?:string; disabled?:boolean}>();
 const emit = defineEmits<{copy:[];delete:[]}>();
 const trigger = ref<HTMLButtonElement>(), menu = ref<HTMLDivElement>(), open = ref(false), left = ref(0), top = ref(0);
 function close() { if (!open.value) return; open.value = false; trigger.value?.focus({preventScroll:true}); }
@@ -15,10 +15,13 @@ function move(event: KeyboardEvent) {
   items[index]?.focus({ preventScroll: true });
 }
 function outside(e:Event) { if (!menu.value?.contains(e.target as Node) && !trigger.value?.contains(e.target as Node)) open.value = false; }
+watch(() => props.disabled, disabled => { if (disabled) open.value = false; });
 async function toggle() {
+  if (props.disabled) return;
   if (open.value) return close();
   open.value = true; await nextTick();
-  const rect = trigger.value!.getBoundingClientRect(), height = menu.value!.offsetHeight;
+  if (!open.value || !trigger.value || !menu.value) return;
+  const rect = trigger.value.getBoundingClientRect(), height = menu.value.offsetHeight;
   left.value = Math.max(8,Math.min(innerWidth-200,rect.right-192));
   top.value = Math.max(8,Math.min(innerHeight-height-8, rect.bottom+height+12 > innerHeight ? rect.top-height-4 : rect.bottom+4));
   menu.value?.querySelector('button')?.focus({preventScroll:true});
@@ -27,7 +30,7 @@ onMounted(() => { document.addEventListener('pointerdown',outside); window.addEv
 onBeforeUnmount(() => { document.removeEventListener('pointerdown',outside); window.removeEventListener('resize',close); document.removeEventListener('scroll',close,true); });
 </script>
 <template>
-  <button ref="trigger" class="icon-button" aria-haspopup="menu" :aria-label="`更多${props.label}操作`" :aria-expanded="open" @click="toggle"><TableActionIcon name="more" /></button>
+  <button ref="trigger" class="icon-button" :disabled="disabled" aria-haspopup="menu" :aria-label="`更多${props.label}操作`" :aria-expanded="open" @click="toggle"><TableActionIcon name="more" /></button>
   <Teleport to="body"><div v-if="open" ref="menu" class="popover-menu operation-menu open" role="menu" @keydown="move" :style="{left:left+'px',top:top+'px'}" @keydown.esc.stop="close" @keydown.tab="close">
     <button role="menuitem" @click="close();emit('copy')">
       复制{{ copyLabel || label }}

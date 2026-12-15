@@ -48,6 +48,17 @@
   from { background-position: 100% 50%; }
   to { background-position: -100% 50%; }
 }
+.table-page .table-wrap {
+  transition: opacity var(--loading-fade) ease-in;
+}
+.table-page .table-wrap.refreshing {
+  opacity: .6;
+  transition-delay: var(--loading-delay);
+}
+.table-page .table-wrap.refreshing .admin-table :is(input, button):disabled,
+.table-page .bulk-bar[inert] :disabled {
+  opacity: 1;
+}
 .admin-progress {
   position: fixed;
   z-index: 1400;
@@ -76,7 +87,7 @@
   .admin-route .traffic {
     animation: adminFade .25s var(--admin-ease);
   }
-  .admin-route .admin-table tbody:not(.admin-skeleton) tr {
+  .admin-route .admin-table tbody.enter-rows tr {
     animation: admin-row .15s var(--admin-ease) backwards;
     animation-delay: calc(min(var(--item, 0), 7) * 30ms);
   }

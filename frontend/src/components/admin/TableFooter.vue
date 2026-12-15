@@ -2,15 +2,10 @@
 import AdminSelect from './AdminSelect.vue';
 import { computed } from 'vue';
 
-const props = defineProps<{ page: number; total: number; loading: boolean; sizes: number[] }>();
-const size = defineModel<number>('pageSize', { required: true });
-const emit = defineEmits<{ change: [page: number] }>();
+const props = defineProps<{ page: number; total: number; pageSize: number; loading: boolean; sizes: number[] }>();
+const emit = defineEmits<{ change: [page: number, pageSize?: number] }>();
 const sizeOptions = computed(() => Object.fromEntries(props.sizes.map(n => [String(n), String(n)])));
-function changeSize(next: string) {
-  size.value = Number(next);
-  emit('change', 1);
-}
-const count = computed(() => Math.max(1, Math.ceil(props.total / size.value)));
+const count = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)));
 const pages = computed(() => {
   const length = Math.min(5, count.value);
   const first = Math.max(1, Math.min(props.page - 2, count.value - length + 1));
@@ -23,7 +18,7 @@ const pages = computed(() => {
     <span class="page-total">总计：<strong>{{ total }}</strong></span>
     <div class="page-size">
       <label for="page-size" class="page-size-label">每页行数</label>
-      <AdminSelect compact id="page-size" label="每页行数" :model-value="String(size)" :options="sizeOptions" :disabled="loading" @update:model-value="changeSize" />
+      <AdminSelect compact id="page-size" label="每页行数" :model-value="String(pageSize)" :options="sizeOptions" :disabled="loading" @update:model-value="emit('change', 1, Number($event))" />
     </div>
     <nav class="pagination" aria-label="分页">
       <button type="button" class="page-button page-edge" aria-label="第一页" :disabled="loading || page <= 1" @click="emit('change', 1)">

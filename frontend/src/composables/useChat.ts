@@ -67,7 +67,13 @@ export function useChat(pageSlug: () => string | undefined) {
         if (active.value?.controller !== controller) return;
         switch (event.type) {
           case "thinking":
-            if (turn.thinking?.kind !== event.kind) turn.thinking = { kind: event.kind, text: "" };
+            if (!turn.thinking) {
+              if (!event.text.trim()) break;
+              turn.thinking = { kind: event.kind, text: "" };
+            } else if (turn.thinking.kind !== "mixed" && turn.thinking.kind !== event.kind) {
+              if (!event.text.trim()) break;
+              turn.thinking.kind = "mixed";
+            }
             turn.thinking.text += event.text;
             break;
           case "thinking_reset": turn.thinking = undefined; break;

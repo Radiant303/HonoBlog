@@ -89,7 +89,7 @@ export function prepareAgent(options: RunOptions) {
           previous = [];
           state = start(true);
         } else if ((error.code === "UNVERIFIED_ANSWER" || error.code === "INVALID_REPLY_FORMAT") && !corrected) {
-          thinking.clear();
+          if (error.code === "UNVERIFIED_ANSWER") thinking.clear();
           corrected = true;
           state.prompts = [userMessage('只输出 JSON。闲聊用 {"type":"conversation","text":"简短回复"}。用过工具或涉及文章须核对本轮 resultId 和逐字引文，必要时补读，缺证用 insufficient。')];
         } else throw error;

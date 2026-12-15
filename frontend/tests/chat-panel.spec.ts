@@ -70,16 +70,34 @@ describe("公开站点对话", () => {
     expect(wrapper.find(".bc-thinking").exists()).toBe(false);
     await send({ type: "thinking", kind: "summary", text: "一段摘要" });
     expect(wrapper.get(".bc-thinking summary").text()).toBe("思考摘要");
+    await send({ type: "thinking", kind: "process", text: "\n" });
+    await send({ type: "thinking", kind: "summary", text: "\n\n另一段摘要" });
+    expect(wrapper.get(".bc-thought-body").text()).toBe("一段摘要\n\n另一段摘要");
     await send({ type: "sources", items: [] });
     await send({ type: "text", text: "你好呀。" });
     await send({ type: "done", status: "conversation" });
     expect(wrapper.get(".bc-thinking").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".bc-thinking summary").text()).toBe("思考摘要");
+    expect(wrapper.get(".bc-thought-body").text()).toBe("一段摘要\n\n另一段摘要");
     expect(wrapper.get(".bc-text").text()).toBe("你好呀。");
     fetcher.mockResolvedValueOnce(answer());
     await ask("然后呢？");
     const payload = String(fetcher.mock.calls[1]?.[1]?.body);
     expect(payload).toContain("你好呀。");
     expect(payload).not.toMatch(/摘要|第一段|thinking/);
+  });
+
+  it("同一轮切换思考类型时，按原顺序保留所有片段", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    fetcher.mockResolvedValueOnce(stream(
+      { type: "thinking", kind: "summary", text: "第一段摘要" },
+      { type: "thinking", kind: "process", text: "\n\n过程片段" },
+      { type: "thinking", kind: "summary", text: "\n\n第二段摘要" },
+      { type: "sources", items: [] }, { type: "text", text: "你好呀。" }, { type: "done", status: "conversation" },
+    ));
+    await ask("你好啊");
+    expect(wrapper.get(".bc-thinking summary").text()).toBe("思考过程与摘要");
+    expect(wrapper.get(".bc-thought-body").text()).toBe("第一段摘要\n\n过程片段\n\n第二段摘要");
   });
 
   it("只发送最近四轮和更早消息的字节数，超限后从原问题新开会话", async () => {

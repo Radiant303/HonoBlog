@@ -102,6 +102,29 @@ test('同一段 Markdown 在预览、公开评论和回复中生成相同的结�
   wrapper.unmount();
 });
 
+test('评论内容整格可打开对应详情，表头和相邻列不触发弹窗', async () => {
+  const items = [{...row, ip:null}, {...row, id:2, ip:null, parentId:1, parentAuthor:'Radiant303', content:'再回复一下'}];
+  vi.stubGlobal('fetch', async () => Response.json({items,total:2,pending:2}));
+  const wrapper = mount(CommentsView);
+  await flushPromises();
+  await wrapper.get('th.content').trigger('click');
+  await wrapper.get('td.ip-address').trigger('click');
+  await wrapper.get('td.review-author-cell').trigger('click');
+  expect(wrapper.find('dialog').exists()).toBe(false);
+  const cells = wrapper.findAll('td.review-message');
+  await cells[0]!.trigger('click');
+  expect(wrapper.get('dialog').attributes('aria-label')).toBe('评论详情');
+  await wrapper.get('dialog [aria-label="关闭"]').trigger('click');
+  const reply = cells[1]!;
+  for (const target of [reply, reply.get('.reply-target'), reply.get('.comment-summary')]) {
+    await target.trigger('click');
+    expect(wrapper.get('dialog').attributes('aria-label')).toBe('回复详情');
+    expect(wrapper.get('dialog .comment-body').text()).toBe('再回复一下');
+    await wrapper.get('dialog [aria-label="关闭"]').trigger('click');
+  }
+  wrapper.unmount();
+});
+
 test('审核列表和详情区分回复对象、原评论和正文，并可切换原文', async () => {
   const content = '```yml\ntitle: HonoBlog\ndescription: <script>';
   const reply = {...row, id:2, ip:'2001:db8::1', parentId:1, parentAuthor:'小林', parentExcerpt:'<img> **原评论**',

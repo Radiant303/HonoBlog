@@ -5,6 +5,7 @@ import { toolLabels, type ChatTurn, type ToolStep } from "../../common/chat";
 const props = defineProps<{ turn: ChatTurn; busy: boolean; speaking: boolean }>();
 const emit = defineEmits<{ copy: []; speak: []; retry: []; edit: []; navigate: []; newChat: [] }>();
 const atLimit = computed(() => props.turn.failure?.code === "CONTEXT_EXCEEDED");
+const thinkingLabels = { summary: "思考摘要", process: "思考过程", mixed: "思考过程与摘要" };
 const thoughtBody = ref<HTMLElement>();
 watch(() => props.turn.thinking?.text, () => {
   const el = thoughtBody.value;
@@ -33,7 +34,7 @@ const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text,
   <div class="bc-answer" :data-status="turn.status ?? turn.failure?.code ?? 'pending'">
     <details v-if="turn.thinking?.text.trim()" class="bc-thinking" :open="!turn.status" aria-live="off">
       <summary>
-        <span :class="{ 'bc-progress': !turn.status }">{{ turn.thinking.kind === 'summary' ? '思考摘要' : '思考过程' }}</span>
+        <span :class="{ 'bc-progress': !turn.status }">{{ thinkingLabels[turn.thinking.kind] }}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
       </summary>
       <div ref="thoughtBody" class="bc-thought-body" tabindex="0">{{ turn.thinking.text }}</div>

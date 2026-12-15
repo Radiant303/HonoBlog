@@ -34,7 +34,7 @@ export interface ChatTurn {
   id: number;
   question: string;
   tools: ToolStep[];
-  thinking?: { kind: "process" | "summary"; text: string };
+  thinking?: { kind: "process" | "summary" | "mixed"; text: string };
   sources?: ChatSource[];
   text: string;
   status?: ChatStatus;

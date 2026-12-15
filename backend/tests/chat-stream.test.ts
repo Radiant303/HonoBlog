@@ -83,7 +83,103 @@ test("summary channels are distinct, redactions, signatures, ordinary answer tex
     { type: "thinking", kind: "summary", text: "摘要二" }, { type: "thinking", kind: "process", text: "片段一" }]);
 });
 
-test("a failed attempt is cleared before replay, without adding a retry message", async () => {
+test("a format-only repair keeps the visible summary when the provider returns just the answer", async () => {
+  const text = "我可以帮你查找本站的公开文章。";
+  let calls = 0;
+  const s = await fixture(provider(() => {
+    const stream = calls++ === 0
+      ? chunk({ reasoning_summary: "摘要片段" }) + complete(text)
+      : chunk({ reasoning_content: "\n" }) + complete(JSON.stringify({ type: "conversation", text }));
+    return new Response(stream, { headers });
+  }));
+  try {
+    const r = await s.chat(ask("你能干嘛"));
+    expect(r.log).toMatchObject({ status: "conversation", model_calls: 2 });
+    expect(r.events).toEqual([
+      { type: "thinking", kind: "summary", text: "摘要片段" },
+      { type: "sources", items: [] }, { type: "text", text }, { type: "done", status: "conversation" },
+    ]);
+  } finally { s.cleanup(); }
+});
+
+test("a format repair appends a distinct summary even when it starts with the same words", async () => {
+  const text = "我可以帮你查找本站的公开文章。";
+  let calls = 0;
+  const s = await fixture(provider(() => {
+    const stream = calls++ === 0
+      ? chunk({ reasoning_summary: "第一段摘要" }) + complete(text)
+      : chunk({ reasoning_summary: "第" }) + chunk({ reasoning_summary: "二段摘要" })
+        + complete(JSON.stringify({ type: "conversation", text }));
+    return new Response(stream, { headers });
+  }));
+  try {
+    const r = await s.chat(ask("你能干嘛"));
+    expect(r.events).toEqual([
+      { type: "thinking", kind: "summary", text: "第一段摘要" },
+      { type: "thinking", kind: "summary", text: "\n\n第二段摘要" },
+      { type: "sources", items: [] }, { type: "text", text }, { type: "done", status: "conversation" },
+    ]);
+  } finally { s.cleanup(); }
+});
+
+test("a silent retry with no new text retains the visible summary", async () => {
+  let calls = 0;
+  const success = scripted(() => ({ type: "conversation", text: "你好呀。" }));
+  const s = await fixture(async (model, context, options) => {
+    if (!calls++) {
+      await options?.onProviderStreamEvent?.({ choices: [{ delta: { reasoning_summary: "摘要片段" } }] }, model);
+      throw new Error("ConnectionError");
+    }
+    return success.stream(model, context, options);
+  });
+  try {
+    const r = await s.chat(ask("你好啊"));
+    expect(r.events.map(e => e.type)).toEqual(["thinking", "sources", "text", "done"]);
+  } finally { s.cleanup(); }
+});
+
+test("a replay split into smaller chunks is shown once, and a change of kind starts a new section", () => {
+  const events: ChatEvent[] = [];
+  const thinking = new ThinkingStream("openai", new AbortController().signal, event => events.push(event));
+  thinking.forAttempt()({ choices: [{ delta: { reasoning_summary: "摘要 123" } }] });
+  const next = thinking.forAttempt();
+  for (const text of ["摘要", " ", "12", "3"]) next({ choices: [{ delta: { reasoning_summary: text } }] });
+  next({ choices: [{ delta: { reasoning_content: "新片段" } }] });
+  next({ choices: [{ delta: { reasoning_summary: "新摘要" } }] });
+  expect(events).toEqual([
+    { type: "thinking", kind: "summary", text: "摘要 123" },
+    { type: "thinking", kind: "process", text: "\n\n新片段" },
+    { type: "thinking", kind: "summary", text: "\n\n新摘要" },
+  ]);
+});
+
+test("a retry continuing a partial summary resumes at the first new character", () => {
+  const events: ChatEvent[] = [];
+  const thinking = new ThinkingStream("openai-responses", new AbortController().signal, event => events.push(event));
+  const type = "response.reasoning_summary_text.delta";
+  thinking.forAttempt()({ type, delta: "摘要片" });
+  const next = thinking.forAttempt();
+  next({ type, delta: "摘" });
+  next({ type, delta: "要片段" });
+  next({ type, delta: "一" });
+  expect(events).toEqual([
+    { type: "thinking", kind: "summary", text: "摘要片" },
+    { type: "thinking", kind: "summary", text: "段" },
+    { type: "thinking", kind: "summary", text: "一" },
+  ]);
+});
+
+test("a blocked fragment always removes prior text, including across attempts", () => {
+  const events: ChatEvent[] = [];
+  const thinking = new ThinkingStream("openai", new AbortController().signal, event => events.push(event));
+  thinking.forAttempt()({ choices: [{ delta: { reasoning_summary: "摘要片段" } }] });
+  const next = thinking.forAttempt();
+  next({ choices: [{ delta: { reasoning_summary: "api_key" } }] });
+  next({ choices: [{ delta: { reasoning_summary: "blocked" } }] });
+  expect(events.map(e => e.type)).toEqual(["thinking", "thinking_reset"]);
+});
+
+test("a silent retry appends the next section without adding a retry message", async () => {
   let calls = 0;
   const success = scripted(() => ({ type: "conversation", text: "你好呀。" }));
   const s = await fixture(async (model, context, options) => {
@@ -93,6 +189,10 @@ test("a failed attempt is cleared before replay, without adding a retry message"
   });
   try {
     const r = await s.chat(ask("你好啊"));
-    expect(r.events.map(e => e.type)).toEqual(["thinking", "thinking_reset", "thinking", "sources", "text", "done"]);
+    expect(r.events.map(e => e.type)).toEqual(["thinking", "thinking", "sources", "text", "done"]);
+    expect(r.events.slice(0, 2)).toEqual([
+      { type: "thinking", kind: "process", text: "A" },
+      { type: "thinking", kind: "process", text: "\n\nB" },
+    ]);
   } finally { s.cleanup(); }
 });

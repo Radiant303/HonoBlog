@@ -53,16 +53,32 @@ function extract(protocol: ModelProtocol, raw: unknown): Delta | undefined {
 export class ThinkingStream {
   private length = 0;
   private blocked = false;
+  private lastSection?: Pick<Delta, "kind" | "text">;
   private tail = "";
 
   constructor(private protocol: ModelProtocol, private signal: AbortSignal, private emit: (event: ChatEvent) => void) {}
 
   forAttempt() {
     let first = true;
+    let prefix = "";
     return (event: unknown) => {
       if (this.signal.aborted || this.blocked || this.length >= 8192) return;
       const delta = extract(this.protocol, event);
       if (!delta) return;
+      const previous = this.lastSection?.kind === delta.kind ? this.lastSection.text : "";
+      if ((first || !previous) && !prefix && !delta.text.trim()) return;
+
+      // A retry may replay the last section with different chunk boundaries.
+      // Hold only the matching prefix and restore it if the new text diverges.
+      if (first && previous) {
+        prefix += delta.text;
+        if (previous.startsWith(prefix)) return;
+        if (prefix.startsWith(previous)) {
+          delta.text = prefix.slice(previous.length);
+          first = false;
+        } else delta.text = prefix;
+        prefix = "";
+      }
       const sample = this.tail + delta.text;
       if (/sk-[\w-]{6}|api[_ -]?key|session_secret|系统提示词|system prompt|thinkingSignature|resultId|<[/]?think>/i.test(sample)) {
         this.clear();
@@ -70,7 +86,15 @@ export class ThinkingStream {
         return;
       }
       this.tail = sample.slice(-32);
-      delta.text = ((first && this.length ? "\n\n" : "") + delta.text).slice(0, 8192 - this.length);
+      let separator = "";
+      if (first || this.lastSection?.kind !== delta.kind) {
+        if (this.length) separator = "\n\n";
+        if (this.length + separator.length >= 8192) return;
+        this.lastSection = { kind: delta.kind, text: "" };
+      }
+      const text = delta.text.slice(0, 8192 - this.length - separator.length);
+      this.lastSection.text += text;
+      delta.text = separator + text;
       this.length += delta.text.length;
       first = false;
       this.emit(delta);
@@ -79,6 +103,7 @@ export class ThinkingStream {
 
   clear() {
     if (this.length && !this.signal.aborted) this.emit({ type: "thinking_reset" });
+    this.lastSection = undefined;
     this.length = 0;
     this.tail = "";
   }

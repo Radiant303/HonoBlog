@@ -68,7 +68,6 @@ export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal:
       if (retry >= maxRetries || metrics.models.length >= maxModelCalls || Date.now() + delay >= deadline) {
         throw new ChatError("MODEL_UNAVAILABLE");
       }
-      thinking.clear();
       await wait(delay, undefined, { signal });
     }
   };

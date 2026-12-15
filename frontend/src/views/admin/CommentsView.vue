@@ -2,6 +2,7 @@
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, reactive, ref } from 'vue';
 import { useReview } from '../../composables/useReview';
+import type { ManagedComment } from '../../common/comments';
 import CommentDetail from '../../components/admin/CommentDetail.vue';
 import ReplyTarget from '../../components/admin/ReplyTarget.vue';
 import IpAddress from '../../components/admin/IpAddress.vue';
@@ -19,6 +20,14 @@ const view = ref(false), labels = { author:'评论者',content:'评论内容',ip
 const show = reactive({author:true,content:true,ip:true,article:true,status:true,time:true});
 const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
 const rows = computed(() => result.items.filter(row => selected.value.includes(row.id)));
+
+function openDetail(row: ManagedComment, event: MouseEvent) {
+  const cell = event.currentTarget as HTMLTableCellElement;
+  const selection = window.getSelection();
+  if (event.detail && selection && !selection.isCollapsed && selection.containsNode(cell, true)) return;
+  if (event.target === cell) cell.querySelector('button')?.focus({ preventScroll: true });
+  detail.value = row;
+}
 </script>
 <template>
   <div class="table-page comment-page">
@@ -65,8 +74,8 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
           <tr v-for="(row,index) in result.items" :style="{ '--item': index }" :key="row.id" :class="{selected:selected.includes(row.id)}">
             <td class="check-cell"><input type="checkbox" v-model="selected" :value="row.id" :aria-label="`选择 ${row.author} 的评论`"></td>
             <td v-if="show.author" class="review-author-cell"><div class="comment-author"><UserAvatar class="comment-avatar" :src="row.avatar" /><div><strong>{{row.author}}</strong><span v-if="row.login">@{{row.login}}</span></div></div></td>
-            <td v-if="show.content" class="review-message">
-              <button class="comment-content" aria-haspopup="dialog" @click="detail=row">
+            <td v-if="show.content" class="review-message" @click="openDetail(row, $event)">
+              <button type="button" class="comment-content" aria-haspopup="dialog">
                 <ReplyTarget v-if="row.parentId" :comment="row" compact />
                 <span class="comment-summary">{{ commentSummary(row.content) }}</span>
               </button>
@@ -94,8 +103,9 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
 </template>
 <style scoped>
 .comment-author > div { min-width: 0; }
+.review-message { cursor: pointer; }
 .comment-content { display: block; text-align: left; width: 100%; }
-.comment-summary { overflow-wrap: anywhere; }
+.comment-summary { overflow-wrap: anywhere; user-select: text; }
 .review-table .approved { color: rgb(var(--color-success)); }
 .review-table .spam { color: rgb(var(--color-warning)); }
 @media (max-width: 639px) {

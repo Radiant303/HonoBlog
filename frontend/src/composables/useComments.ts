@@ -10,11 +10,11 @@ export function useComments(path: string) {
   const busy = ref(false), loading = ref(false), unavailable = ref(false);
   const key = `blog-comment-draft:${path}`, controller = new AbortController();
   const threads = computed(() => {
-    const rows = data.value?.items ?? [], authors = new Map(rows.map(item => [item.id,item.author]));
-    const groups = new Map<number, (Comment & { parent?: string })[]>();
+    const rows = data.value?.items ?? [], byId = new Map(rows.map(item => [item.id,item]));
+    const groups = new Map<number, (Comment & { parent?: Pick<Comment, 'author' | 'profileUrl'> })[]>();
     for (const item of rows) {
       if (!groups.has(item.rootId)) groups.set(item.rootId,[]);
-      groups.get(item.rootId)!.push({ ...item, parent:item.parentId ? authors.get(item.parentId) : undefined });
+      groups.get(item.rootId)!.push({ ...item, parent:item.parentId ? byId.get(item.parentId) : undefined });
     }
     return [...groups.values()];
   });

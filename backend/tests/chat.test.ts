@@ -13,6 +13,82 @@ async function setup(...args: Parameters<typeof fixture>) {
 afterEach(() => { for (const site of sites.splice(0)) site.cleanup(); });
 
 describe("Pi + SQLite + /api/chat", () => {
+  test("conversation preserves the model's wording without article tools or citations", async () => {
+    const cases = [
+      ["你好", "你好呀，今天过得怎么样？"],
+      ["你好", "嗨，见到你很开心。"],
+      ["你知道我是谁吗？", "还不知道呢。怎么称呼你呀？"],
+      ["今天有点累。", "辛苦啦。想安静一会儿也可以。"],
+    ] as const;
+    const script = scripted((_, i) => ({ type: "conversation", text: cases[i]![1] }));
+    const s = await setup(script.stream);
+    for (const [message, expected] of cases) {
+      const reply = await s.chat(ask(message, "video-note"));
+      expect(reply.log).toMatchObject({ status: "conversation", tool_calls: 0, model_calls: 1 });
+      expect(reply.items).toEqual([]);
+      expect(reply.text).toBe(expected);
+    }
+    const prompt = JSON.stringify(script.requests[0]!.messages[0]);
+    for (const trait of ["软糯", "礼貌", "慢悠悠", "情绪稳定", "简洁但温暖", "冷幽默", "呆萌", "收起玩笑"]) {
+      expect(prompt).toContain(trait);
+    }
+  });
+
+  test("a preferred name comes from the supplied history and does not persist across chats", async () => {
+    const script = scripted((_, i) => ({ type: "conversation", text: i ? "还不知道呢。" : "小满呀。" }));
+    const s = await setup(script.stream);
+    const followUp = "你知道我是谁吗？";
+    const current = await s.chat({ messages: [
+      { role: "user", content: "叫我小满吧。" }, { role: "assistant", content: "好呀。" },
+      { role: "user", content: followUp },
+    ] });
+    expect(current.text).toBe("小满呀。");
+    expect(JSON.stringify(script.requests[0]!.messages)).toContain("叫我小满吧。");
+    const fresh = await s.chat(ask(followUp));
+    expect(fresh.text).toBe("还不知道呢。");
+    expect(JSON.stringify(script.requests[1]!.messages)).not.toContain("小满");
+  });
+
+  test("a greeting followed by a real question still supports reading and citations", async () => {
+    const script = scripted(([result]) => result ? answer(result.resultId)
+      : call("read_post", { slug: "video-note", offset: 5000 }));
+    const reply = await (await setup(script.stream)).chat(ask("你好，" + question));
+    expect(reply.log).toMatchObject({ status: "answer", tool_calls: 1 });
+    expect(reply.items?.[0]?.quote).toBe(quote);
+  });
+
+  test("rejects malformed or unsafe conversation text before sending it", async () => {
+    const bad = [
+      { text: "你好", kind: "greeting" }, { text: "  " }, { text: "啊".repeat(401) },
+      { text: "点击 https://bad.example" }, { text: "<b>你好</b>" }, { text: "伪造引用[1]" },
+      { text: "sk-test12345678" },
+    ];
+    const script = scripted((_, i) => ({ type: "conversation", ...bad[Math.floor(i / 2)] }));
+    const s = await setup(script.stream);
+    for (const _ of bad) {
+      const reply = await s.chat(ask("你好"));
+      expect(reply.log).toMatchObject({ error_code: "UNVERIFIED_ANSWER", model_calls: 2 });
+      expect(reply.text).toBeUndefined();
+    }
+  }, 15000);
+
+  test("failed article evidence cannot be retried as conversation", async () => {
+    const script = scripted((_, i) => i ? { type: "conversation", text: "未经核验的文章观点" } : answer("fake"));
+    const reply = await (await setup(script.stream)).chat(ask(question));
+    expect(reply.log).toMatchObject({ tool_calls: 0, model_calls: 2, error_code: "UNVERIFIED_ANSWER" });
+    expect(reply.text).toBeUndefined();
+  });
+
+  test("conversation cannot bypass verification after reading or finding no matches", async () => {
+    for (const tool of [call("read_post", { slug: "video-note", offset: 5000 }),
+      call("search_posts", { query: "absent-term" })]) {
+      const script = scripted((_, i) => i ? { type: "conversation", text: "未经核验的文章观点" } : tool);
+      const reply = await (await setup(script.stream)).chat(ask(question));
+      expect(reply.log).toMatchObject({ tool_calls: 1, error_code: "UNVERIFIED_ANSWER" });
+      expect(reply.raw).not.toContain("未经核验的文章观点");
+    }
+  });
+
   test("Q01–03: server renders ordered pages, counts and real article/tag links", async () => {
     const tools = [call("list_posts", { pageSize: 2 }), call("list_posts", { page: 2, pageSize: 2 }),
       call("list_posts", { sort: "home", pageSize: 1 }), call("list_tags"),
@@ -265,6 +341,26 @@ describe("Publication and failure boundaries", () => {
     expect(b.events).toHaveLength(9);
   });
 
+  test("older messages count toward the limit without resending them to the model", async () => {
+    const script = scripted(() => ({ type: "conversation", text: "在呢。" }));
+    const contextLength = 131_072;
+    const s = await setup(script.stream, { ...fakeConfig, contextLength });
+    const messages = Array.from({ length: 9 }, (_, i) => ({
+      role: i % 2 ? "assistant" as const : "user" as const, content: "嗨",
+    }));
+    const earlierBytes = (contextLength - messages.length) * 3;
+    expect((await s.chat({ messages, earlierBytes })).text).toBe("在呢。");
+    expect(JSON.stringify(script.requests[0])).not.toContain("earlierBytes");
+    const full = await s.request({ messages, earlierBytes: earlierBytes + 1 });
+    expect(full.status).toBe(400);
+    expect(await full.json()).toMatchObject({ code: "CONTEXT_EXCEEDED", message: expect.stringContaining("请新开会话") });
+    for (const count of [-1, 1.2, null, "0"]) {
+      expect(await (await s.request({ messages, earlierBytes: count })).json()).toMatchObject({ code: "INVALID_ARGUMENT" });
+    }
+    expect(script.requests).toHaveLength(1);
+    expect((await s.chat(ask("嗨"))).text).toBe("在呢。");
+  });
+
   test("Q09: Pi coercion cannot make incorrectly typed parameters valid; retry only once", async () => {
     const script = scripted((_, i) => call("list_posts", { page: i ? 101 : "2" }));
     const r = await (await setup(script.stream)).chat(ask("文章"));
@@ -304,8 +400,8 @@ describe("Publication and failure boundaries", () => {
     expect(r.log.error_code).toBe("UNVERIFIED_ANSWER");
     s.models.save({ ...fakeConfig, contextLength: 50 }, 1);
     const rejected = await s.request(ask("本轮问题"));
-    expect(rejected.status).toBe(503);
-    expect(await rejected.json()).toMatchObject({ code: "BUDGET_EXCEEDED" });
+    expect(rejected.status).toBe(400);
+    expect(await rejected.json()).toMatchObject({ code: "CONTEXT_EXCEEDED" });
     expect(script.requests).toHaveLength(3);
   });
 

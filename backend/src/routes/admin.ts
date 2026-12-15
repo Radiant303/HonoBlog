@@ -4,6 +4,7 @@ import { assertSameOrigin, type AuthService, jsonBody } from "../services/auth";
 import type { ModelConfigService } from "../services/models";
 import type { AdminPostService } from "../services/posts/admin";
 import type { ModelConfigInput } from "../common/models";
+import { clientIp } from "./client-ip";
 
 export function createAdminRoutes(auth: AuthService, posts: AdminPostService, models: ModelConfigService, operations?: import("../services/operations").Operations): Hono {
   const routes = new Hono();
@@ -57,24 +58,25 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
   routes.get("/posts/:id", (context) => context.json({ post: posts.get(id(context.req.param("id"))) }));
   routes.post("/posts", async (context) => {
     const body = await write(context), status = posts.status(body);
-    const post = status === "draft" ? await posts.write.createDraft(posts.postInput(body)) : await posts.write.createPublished(posts.postInput(body));
+    const input = posts.postInput(body), ip = clientIp(context);
+    const post = status === "draft" ? await posts.write.createDraft(input, ip) : await posts.write.createPublished(input, ip);
     posts.audit(actor(context), `posts.${status === "draft" ? "create_draft" : "publish"}`, post.id, post.version);
     return context.json({ post }, 201);
   });
   routes.put("/posts/:id", async (context) => {
     const body = await write(context), status = posts.status(body), postId = id(context.req.param("id"));
     const input = posts.postInput(body);
-    const post = await posts.write.editPost(postId, input, posts.version(body), status);
+    const post = await posts.write.editPost(postId, input, posts.version(body), status, clientIp(context));
     posts.audit(actor(context), `posts.${status === "draft" ? "save_draft" : "update"}`, post.id, post.version);
     return context.json({ post });
   });
   routes.post("/posts/:id/publish", async (context) => {
-    const body = await write(context), post = posts.write.publishPost(id(context.req.param("id")), posts.version(body));
+    const body = await write(context), post = posts.write.publishPost(id(context.req.param("id")), posts.version(body), clientIp(context));
     posts.audit(actor(context), "posts.publish", post.id, post.version);
     return context.json({ post });
   });
   routes.post("/posts/:id/unpublish", async (context) => {
-    const body = await write(context), post = posts.write.unpublishPost(id(context.req.param("id")), posts.version(body));
+    const body = await write(context), post = posts.write.unpublishPost(id(context.req.param("id")), posts.version(body), clientIp(context));
     posts.audit(actor(context), "posts.unpublish", post.id, post.version);
     return context.json({ post });
   });

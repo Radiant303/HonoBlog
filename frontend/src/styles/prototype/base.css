@@ -540,6 +540,23 @@ main {
 .footer-lines > div:first-child {
   margin-top: 0;
 }
+.footer-credits {
+  --credit-gap: 1.4em;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--credit-gap);
+}
+.design-credit::before {
+  content: '·';
+  position: absolute;
+  margin-left: calc(-1 * var(--credit-gap));
+  width: var(--credit-gap);
+  /* Only the one-line layout has room for a separator. */
+  height: max(0px, 2lh - 100%);
+  overflow: hidden;
+}
 .footer-line-links > * {
   margin: 0 2px;
 }

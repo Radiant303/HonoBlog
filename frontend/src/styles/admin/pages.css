@@ -50,7 +50,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .table-page .table-actions .icon-button[aria-expanded] { width: 32px; height: 32px; }
 .table-page .sticky-mark { color: #f55555; margin-left: 6px; }
 @media (min-width: 640px) {
-  .article-page .admin-table td.article-words { padding-inline: 8px 4px; }
+  .article-page .admin-table td.article-words { padding-inline-end: 4px; }
 }
 .admin-body .form-select {
   min-width: 0;
@@ -130,7 +130,19 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   .settings-nav button { width: auto; white-space: nowrap; }
   .editor-page .admin-page-head > div:first-child { flex: 0 0 auto; }
   .table-page .admin-table colgroup { display: none; }
+  .table-page .admin-table tbody { grid-auto-rows: 1fr; }
+  .table-page .admin-table td { padding: 2px 0; }
+  .table-page .admin-table :is(.article-title .table-title, .table-subtitle, .review-article, .comment-author strong, .comment-author span) {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .table-page .admin-table .tag-chips { flex-wrap: nowrap; overflow: hidden; }
+  .table-page .admin-table .tag-chip { flex: none; }
   .table-page .admin-table :is(.article-title, .article-updated, .article-actions, .review-author-cell, .review-article, .review-message, .review-actions) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .table-page .admin-table td.ip-address { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; font-size: 13px; overflow-wrap: anywhere; }
+  .table-page .admin-table td.ip-address::before { content: "IP 地址"; flex: none; font-size: 12px; }
   .article-page .admin-table td:is(.article-category, .article-tags) { display: flex; align-items: center; gap: 8px; }
   .article-page .admin-table td:is(.article-category, .article-tags)::before { content: attr(data-label); flex: none; color: rgb(var(--color-text-secondary)); font-size: 12px; }
   .article-tags, .article-tags .tag-chips { justify-content: flex-end; min-width: 0; }

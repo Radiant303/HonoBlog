@@ -2,18 +2,21 @@
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, reactive, ref } from 'vue';
 import { useReview } from '../../composables/useReview';
-import AdminModal from '../../components/admin/AdminModal.vue';
+import CommentDetail from '../../components/admin/CommentDetail.vue';
+import ReplyTarget from '../../components/admin/ReplyTarget.vue';
+import IpAddress from '../../components/admin/IpAddress.vue';
 import TableActionIcon from '../../components/admin/TableActionIcon.vue';
 import TableFooter from '../../components/admin/TableFooter.vue';
 import { formatAdminDate } from '../../utils/format';
+import { commentSummary } from '../../utils/commentMarkdown';
 import AdminSelect from '../../components/admin/AdminSelect.vue';
 import TimeRange from '../../components/admin/TimeRange.vue';
 import RowMenu from '../../components/admin/RowMenu.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 const { filters,result,selected,detail,deleting,busy,loading,error,copy,review,search,load } = useReview();
-const view = ref(false), labels = { author:'评论者',content:'评论内容',article:'所属文章',status:'状态',time:'提交时间' };
-const show = reactive({author:true,content:true,article:true,status:true,time:true});
+const view = ref(false), labels = { author:'评论者',content:'评论内容',ip:'IP 地址',article:'所属文章',status:'状态',time:'提交时间' };
+const show = reactive({author:true,content:true,ip:true,article:true,status:true,time:true});
 const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
 const rows = computed(() => result.items.filter(row => selected.value.includes(row.id)));
 </script>
@@ -47,6 +50,7 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
             <col style="width:44px">
             <col v-if="show.author" style="width:190px">
             <col v-if="show.content">
+            <col v-if="show.ip" class="ip-column">
             <col v-if="show.article" style="width:160px">
             <col v-if="show.status" style="width:86px">
             <col v-if="show.time" style="width:154px">
@@ -61,7 +65,13 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
           <tr v-for="(row,index) in result.items" :style="{ '--item': index }" :key="row.id" :class="{selected:selected.includes(row.id)}">
             <td class="check-cell"><input type="checkbox" v-model="selected" :value="row.id" :aria-label="`选择 ${row.author} 的评论`"></td>
             <td v-if="show.author" class="review-author-cell"><div class="comment-author"><UserAvatar class="comment-avatar" :src="row.avatar" /><div><strong>{{row.author}}</strong><span v-if="row.login">@{{row.login}}</span></div></div></td>
-            <td v-if="show.content" class="review-message"><button class="comment-content" @click="detail=row">{{ row.parentId?'回复：':'' }}{{row.content}}</button></td>
+            <td v-if="show.content" class="review-message">
+              <button class="comment-content" aria-haspopup="dialog" @click="detail=row">
+                <ReplyTarget v-if="row.parentId" :comment="row" compact />
+                <span class="comment-summary">{{ commentSummary(row.content) }}</span>
+              </button>
+            </td>
+            <IpAddress v-if="show.ip" :ip="row.ip" />
             <td v-if="show.article" class="review-article text-secondary" :title="row.article">{{row.article}}</td>
             <td v-if="show.status"><span class="badge" :class="{'badge-success':row.status==='approved','badge-warning':row.status==='pending','badge-danger':row.status==='spam'}">{{statuses[row.status]}}</span></td>
             <td v-if="show.time" class="text-secondary">{{formatAdminDate(row.createdAt)}}</td>
@@ -77,18 +87,22 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
     </section></div>
     <TableFooter :page="result.page" :total="result.total" v-model:page-size="result.pageSize" :loading="loading"
       :sizes="[10,20,30,40,50,100]" @change="load" />
-    <AdminModal v-if="detail" title="评论详情" @close="detail=undefined"><div class="review-author"><UserAvatar :src="detail.avatar" />{{detail.author}} {{detail.login?'@'+detail.login:''}}</div><p style="white-space:pre-wrap">{{detail.content}}</p><p>{{detail.article}} · {{new Date(detail.createdAt).toLocaleString('zh-CN')}}</p>{{statuses[detail.status]}} · {{detail.likes}} 个赞</AdminModal>
+    <CommentDetail v-if="detail" :comment="detail" :status-label="statuses[detail.status]"
+      :busy="busy" @copy="copy" @close="detail=undefined" />
     <ConfirmDialog v-if="deleting.length" :title="`删除 ${deleting.length} 条评论？`" text="评论及其回复将在公开页面隐藏。" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />
   </div>
 </template>
 <style scoped>
-.review-author { display: flex; gap: 8px; align-items: center; }
 .comment-author > div { min-width: 0; }
 .comment-content { display: block; text-align: left; width: 100%; }
+.comment-summary { overflow-wrap: anywhere; }
 .review-table .approved { color: rgb(var(--color-success)); }
 .review-table .spam { color: rgb(var(--color-warning)); }
+@media (max-width: 639px) {
+  .comment-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
 @media (min-width: 640px) {
-  .comment-content, .comment-author strong, .comment-author span {
+  .comment-summary, .comment-author strong, .comment-author span {
     display: block;
     overflow: hidden;
     white-space: nowrap;

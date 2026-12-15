@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { assertSameOrigin, jsonBody, type AuthService } from "../services/auth";
 import type { CommentService } from "../services/comments";
+import { clientIp } from "./client-ip";
 
 export function createCommentRoutes(auth: AuthService, comments: CommentService) {
   const routes = new Hono();
@@ -18,7 +19,7 @@ export function createCommentRoutes(auth: AuthService, comments: CommentService)
   });
   routes.post("/", async c => {
     assertSameOrigin(c.req);
-    return c.json(comments.submit(await jsonBody(c.req),auth.userFromCookies(c.req.header("cookie"))),201);
+    return c.json(comments.submit(await jsonBody(c.req),auth.userFromCookies(c.req.header("cookie")),clientIp(c)),201);
   });
   routes.put("/:id/like", async c => {
     assertSameOrigin(c.req);

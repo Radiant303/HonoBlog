@@ -1,6 +1,7 @@
 @import "./prototype/theme.css";
 @import "./prototype/base.css";
 @import "./prototype/chat.css";
+@import "./comment-text.css";
 @import "./prototype/comments.css";
 @import "katex/dist/katex.min.css";
 

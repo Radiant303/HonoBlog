@@ -23,6 +23,7 @@ describe("模型配置页面状态", () => {
       return first.promise;
     }));
     const { model, wrapper } = setup(); model.apiKey.value = "not-a-real-key";
+    expect(model.contextLength.value).toBe(131_072);
     const pending = model.fetchModels(); expect(model.loading.value).toBe(true);
     model.protocol.value = "anthropic"; model.connectionChanged("protocol"); first.resolve(response({ items: [{ id: "stale-model", contextLength: null }] })); await pending;
     expect(model.protocol.value).toBe("anthropic");
@@ -31,8 +32,18 @@ describe("模型配置页面状态", () => {
     model.apiKey.value = "second-test-key"; await model.fetchModels();
     expect(model.modelId.value).toBe("");
     model.selectModel(model.models.value[0]!); expect(model.modelId.value).toBe("claude-one");
+    expect(model.contextLength.value).toBe(131_072);
     await model.fetchModels(); expect(model.modelId.value).toBe("claude-one");
     expect(calls.every((url) => !url.includes("test-key") && !url.includes("real-key"))).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("回读时保留已保存的上下文长度", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => response({ config: { protocol: "openai", baseUrl: "https://api.openai.com/v1",
+      modelId: "custom", reasoning: "auto", contextLength: 32768, hasApiKey: true } })));
+    const { model, wrapper } = setup();
+    await model.restore();
+    expect(model.contextLength.value).toBe(32768);
     wrapper.unmount();
   });
 
@@ -41,10 +52,11 @@ describe("模型配置页面状态", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/models")) return response({ items: [{ id: "gpt-test", contextLength: 65536 }] });
-      if (init?.method === "PUT") { savedBody = String(init.body); return response({ config: { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test", reasoning: "medium", contextLength: 32768, hasApiKey: true } }); }
+      if (init?.method === "PUT") { savedBody = String(init.body); return response({ config: { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test", reasoning: "medium", contextLength: 65536, hasApiKey: true } }); }
       return response({ config: null });
     }));
     const { model, wrapper } = setup(); await model.restore(); model.apiKey.value = "temporary-secret"; await model.fetchModels(); model.selectModel(model.models.value[0]!);
+    expect(model.contextLength.value).toBe(65536);
     model.reasoning.value = "medium"; expect(model.canSave.value).toBe(true);
     await expect(model.save()).resolves.toBe(true);
     expect(model.apiKey.value).toBe(""); expect(model.hasApiKey.value).toBe(true);

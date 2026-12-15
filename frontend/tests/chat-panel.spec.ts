@@ -48,6 +48,60 @@ async function setup(touch = false) {
 }
 
 describe("公开站点对话", () => {
+  it("只发送最近四轮和更早消息的字节数，超限后从原问题新开会话", async () => {
+    const { wrapper, fetcher, ask, input } = await setup();
+    fetcher.mockImplementation(async () => stream({ type: "sources", items: [] }, { type: "text", text: "好呀。" },
+      { type: "done", status: "conversation" }));
+    for (const question of ["最早那条", "二", "三", "四", "五"]) await ask(question);
+    const message = "这段对话已达到消息上限，请新开会话继续聊。";
+    fetcher.mockResolvedValueOnce(Response.json({ code: "CONTEXT_EXCEEDED", message }, { status: 400 }));
+    await ask("继续聊吧");
+    const payload = JSON.parse(String(fetcher.mock.calls[5]?.[1]?.body));
+    expect(payload.messages).toHaveLength(9);
+    expect(JSON.stringify(payload)).not.toContain("最早那条");
+    expect(payload.earlierBytes).toBe(new TextEncoder().encode("最早那条好呀。").length);
+    expect(wrapper.findAll(".bc-text").at(-1)?.text()).toBe(message);
+    expect(wrapper.find(".bc-retry, .bc-failure").exists()).toBe(false);
+    expect(input.element.readOnly).toBe(true);
+    await wrapper.get(".bc-new-chat").trigger("click");
+    expect(input.element.value).toBe("继续聊吧");
+    expect(input.element.readOnly).toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(6);
+    await input.trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    expect(JSON.parse(String(fetcher.mock.calls[6]?.[1]?.body))).toEqual({ messages: [{ role: "user", content: "继续聊吧" }] });
+  });
+
+  it("开流后上游报告超限时隐藏工具进度，保留在途草稿", async () => {
+    const { wrapper, fetcher, ask, input } = await setup();
+    let respond!: (response: Response) => void;
+    fetcher.mockReturnValueOnce(new Promise<Response>(resolve => { respond = resolve; }));
+    await ask("帮我读一下");
+    await input.setValue("还没有发出的草稿");
+    respond(stream({ type: "tool", name: "read_post", status: "ok", count: 1 },
+      { type: "error", code: "CONTEXT_EXCEEDED", message: "请新开会话。", retryable: false }));
+    await flushPromises();
+    expect(wrapper.get(".bc-text").text()).toBe("请新开会话。");
+    expect(wrapper.find(".bc-tool, .bc-failure, .bc-tools").exists()).toBe(false);
+    await wrapper.get(".bc-new-chat").trigger("click");
+    expect(input.element.value).toBe("还没有发出的草稿");
+    expect(wrapper.find(".bc-user").exists()).toBe(false);
+  });
+
+  it("shows assistant introductions without a missing-evidence label or sources", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    const intro = "我是 HonoBlog 的 AI 阅读助手。";
+    fetcher.mockResolvedValueOnce(stream({ type: "sources", items: [] }, { type: "text", text: intro },
+      { type: "done", status: "conversation" }));
+    await ask("你是谁");
+    expect(wrapper.get(".bc-text").text()).toBe(intro);
+    expect(wrapper.find(".bc-hint, .bc-sources, .bc-failure, .bc-tool").exists()).toBe(false);
+    fetcher.mockResolvedValueOnce(answer());
+    await ask("你好，video 标签的文章说 Bilibili 的 id 填什么？");
+    expect(wrapper.get(".bc-sources a").attributes("href")).toBe("/posts/video-note");
+    expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)).messages[1].content).toBe(intro);
+  });
+
   it("keeps the empty state minimal, ignores IME/Shift+Enter, restores focus and hands Ctrl/Cmd+K to search", async () => {
     const { wrapper, input, launcher, fetcher } = await setup();
     expect(document.activeElement).toBe(input.element);
@@ -140,6 +194,7 @@ describe("公开站点对话", () => {
     expect(wrapper.get(".bc-failure").text()).toContain("回复中断");
     expect(wrapper.find(".bc-tools").exists()).toBe(false);
     await wrapper.get(".bc-retry").trigger("click");
+    expect(wrapper.get(".bc-progress").text()).toBe("正在思考…");
     await input.setValue("下一条草稿");
     await input.trigger("keydown", { key: "Enter" });
     await wrapper.get(".bc-busy").trigger("click", { detail: 2 });

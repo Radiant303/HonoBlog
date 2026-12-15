@@ -2,9 +2,10 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 
 import { streamChat } from "../api/chat";
 import { ChatFailure, type ChatInput, type ChatTurn } from "../common/chat";
 
-function messagesFor(turns: ChatTurn[], question: string) {
+const historyPairs = 4;
+function messagesFor(history: ChatTurn[], question: string) {
   const messages: ChatInput["messages"] = [];
-  for (const turn of turns.filter(item => item.status).slice(-4)) {
+  for (const turn of history) {
     messages.push({ role: "user", content: turn.question },
       { role: "assistant", content: Array.from(turn.text.trim()).slice(0, 4000).join("") });
   }
@@ -16,8 +17,17 @@ export function useChat(pageSlug: () => string | undefined) {
   const turns = ref<ChatTurn[]>([]);
   const active = shallowRef<{ controller: AbortController; turn: ChatTurn; timer: ReturnType<typeof setTimeout> }>();
   const busy = computed(() => !!active.value);
+  const history: ChatTurn[] = [];
+  const encoder = new TextEncoder();
+  let earlierBytes = 0;
   let sequence = 0;
 
+  function remember(turn: ChatTurn) {
+    history.push(turn);
+    if (history.length <= historyPairs) return;
+    const oldest = history.shift()!;
+    earlierBytes += encoder.encode(oldest.question).length + encoder.encode(oldest.text).length;
+  }
   function fail(turn: ChatTurn, failure: ChatFailure) {
     turn.text = "";
     turn.sources = undefined;
@@ -32,13 +42,19 @@ export function useChat(pageSlug: () => string | undefined) {
     job.controller.abort();
   }
   function stop() { cancel(new ChatFailure("CANCELLED", "已停止生成。", true)); }
-  function reset() { cancel(); turns.value = []; }
+  function reset() {
+    cancel();
+    turns.value = [];
+    history.length = 0;
+    earlierBytes = 0;
+  }
 
   async function send(value: string) {
     const question = value.trim();
     if (!question || active.value || Array.from(question).length > 2000) return;
-    const input: ChatInput = { messages: messagesFor(turns.value, question), pageSlug: pageSlug() };
     const last = turns.value.at(-1);
+    if (last?.failure?.code === "CONTEXT_EXCEEDED") return;
+    const input: ChatInput = { messages: messagesFor(history, question), pageSlug: pageSlug(), earlierBytes: earlierBytes || undefined };
     if (last?.failure && last.question === question) turns.value.pop();
     const turn = reactive<ChatTurn>({ id: ++sequence, question, tools: [], text: "" });
     turns.value.push(turn);
@@ -52,7 +68,7 @@ export function useChat(pageSlug: () => string | undefined) {
           case "tool": turn.tools.push(event); break;
           case "sources": turn.sources = event.items; break;
           case "text": turn.text += event.text; break;
-          case "done": turn.status = event.status; return;
+          case "done": turn.status = event.status; remember(turn); return;
         }
       }
     } catch (error) {

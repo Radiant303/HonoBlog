@@ -42,9 +42,9 @@ export class CommentRepository {
       ORDER BY ${sort},c.created_at,c.id`).all(key, pageSize, (page-1)*pageSize, actor);
     return { items: rows.map(row => ({ ...row, liked: !!row.liked })), total: counts.total, page, pageSize, hasMore: page*pageSize < counts.threads };
   }
-  insert(key: string, parentId: number | null, userId: number | null, content: string, status: string, now: string) {
-    return Number(this.db.query(`INSERT INTO comments(page_id,parent_id,user_id,content,status,created_at)
-      VALUES(?,?,?,?,?,?)`).run(key,parentId,userId,content,status,now).lastInsertRowid);
+  insert(key: string, parentId: number | null, userId: number | null, content: string, status: string, now: string, ip: string | null) {
+    return Number(this.db.query(`INSERT INTO comments(page_id,parent_id,user_id,content,status,created_at,submit_ip)
+      VALUES(?,?,?,?,?,?,?)`).run(key,parentId,userId,content,status,now,ip).lastInsertRowid);
   }
   like(id: number, actor: string, liked: boolean, now: string) {
     if (liked) this.db.query('INSERT OR IGNORE INTO comment_likes VALUES(?,?,?)').run(id,actor,now);
@@ -62,9 +62,19 @@ export class CommentRepository {
     if (f.status) { where.push('c.status=?'); args.push(f.status); }
     if (f.from) { where.push('c.created_at>=?'); args.push(f.from); }
     if (f.to) { where.push('c.created_at<=?'); args.push(f.to); }
-    const source = `FROM comments c JOIN (${pages}) p ON p.page_id=c.page_id LEFT JOIN users u ON c.user_id=u.id WHERE ${where.join(' AND ')}`;
-    const total = this.db.query<{ total: number }>(`SELECT COUNT(*) total ${source}`).get(...args)!.total;
-    const items = this.db.query<ReviewRow>(`SELECT ${fields},c.version,c.status,u.login,p.path,p.article ${source}
+    const source = `FROM comments c JOIN (${pages}) p ON p.page_id=c.page_id LEFT JOIN users u ON c.user_id=u.id`;
+    const conditions = `WHERE ${where.join(' AND ')}`;
+    const total = this.db.query<{ total: number }>(`SELECT COUNT(*) total ${source} ${conditions}`).get(...args)!.total;
+    // Resolve the direct parent independently of the filters and the current review page.
+    const items = this.db.query<ReviewRow>(`SELECT ${fields},c.version,c.status,u.login,p.path,p.article,
+        c.submit_ip AS ip, parent.status AS parentStatus,
+        CASE WHEN parent.id IS NOT NULL THEN COALESCE(author.display_name,'游客') END AS parentAuthor,
+        CASE WHEN length(parent.content)>120 THEN substr(parent.content,1,120) || '…'
+          ELSE parent.content END AS parentExcerpt
+      ${source}
+      LEFT JOIN comments parent ON parent.id=c.parent_id AND parent.page_id=c.page_id AND parent.status<>'deleted'
+      LEFT JOIN users author ON author.id=parent.user_id
+      ${conditions}
       ORDER BY c.created_at DESC,c.id DESC LIMIT ? OFFSET ?`).all(...args, f.pageSize, (f.page-1)*f.pageSize);
     return { items, total, page: f.page, pageSize: f.pageSize, hasMore: total > f.page*f.pageSize, pending: this.pending() };
   }

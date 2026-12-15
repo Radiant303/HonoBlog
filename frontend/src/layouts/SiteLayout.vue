@@ -117,7 +117,18 @@ onBeforeUnmount(() => {
       </RouterView>
     </main>
     <template v-if="!isNotFound">
-      <footer class="site-footer"><div class="footer-lines"><div>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a> · Designed by <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></div><div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div><div v-if="state.settings.footer">{{ state.settings.footer }}</div><div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div></div><div class="theme-wrap"><ThemeSwitch /></div></footer>
+      <footer class="site-footer">
+        <div class="footer-lines">
+          <div class="footer-credits">
+            <span>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a></span>
+            <span class="design-credit">Designed by <a href="https://github.com/Radiant303" target="_blank" rel="noopener noreferrer">Radiant303</a> &amp; <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></span>
+          </div>
+          <div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div>
+          <div v-if="state.settings.footer">{{ state.settings.footer }}</div>
+          <div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div>
+        </div>
+        <div class="theme-wrap"><ThemeSwitch /></div>
+      </footer>
       <div class="back-top-wrap"><button class="circle-button back-top" :inert="scrollY <= 100" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>
   </div>

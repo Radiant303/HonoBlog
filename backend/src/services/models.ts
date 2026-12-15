@@ -111,9 +111,10 @@ export class ModelConfigService {
     const { encrypted } = this.credentials(input, protocol, baseUrl);
     if (typeof input.modelId !== "string" || !input.modelId.trim() || input.modelId.trim().length > 256) throw new AppError("INVALID_ARGUMENT", "请选择一个有效模型。", 400);
     if (typeof input.reasoning !== "string" || !reasoningLevels.has(input.reasoning as ReasoningLevel)) throw new AppError("INVALID_ARGUMENT", "思考等级无效。", 400);
-    if (!Number.isSafeInteger(input.contextLength) || (input.contextLength ?? 0) < 1) throw new AppError("INVALID_ARGUMENT", "上下文长度必须是正整数。", 400);
+    const contextLength = input.contextLength === undefined ? 131_072 : input.contextLength;
+    if (!Number.isSafeInteger(contextLength) || contextLength < 1) throw new AppError("INVALID_ARGUMENT", "上下文长度必须是正整数。", 400);
     const config: StoredModelConfig = { protocol, baseUrl, modelId: input.modelId.trim(), reasoning: input.reasoning as ReasoningLevel,
-      contextLength: input.contextLength!, apiKeyEncrypted: encrypted };
+      contextLength, apiKeyEncrypted: encrypted };
     this.database.transaction(() => {
       this.repository.save(config, this.now().toISOString());
       this.audit.audit(actorUserId, "model.save", "model_config", this.now().toISOString());

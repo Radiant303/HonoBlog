@@ -146,12 +146,12 @@ export class PostWriteService {
     throw error;
   }
 
-  private async create(input: PostWriteInput, status: PostStatus): Promise<PostRecord> {
+  private async create(input: PostWriteInput, status: PostStatus, ip: string | null): Promise<PostRecord> {
     const prepared = await this.persistence(input, status);
     const now = this.now();
     try {
       const id = this.database.transaction(() => {
-        const postId = this.posts.insertPost(prepared.post, now);
+        const postId = this.posts.insertPost(prepared.post, now, ip);
         const tagIds = prepared.tags.map((tag) =>
           this.posts.resolveOrCreateTaxonomy("tags", tag, now),
         );
@@ -168,15 +168,15 @@ export class PostWriteService {
     }
   }
 
-  createDraft(input: PostWriteInput): Promise<PostRecord> {
-    return this.create(input, "draft");
+  createDraft(input: PostWriteInput, ip: string | null = null): Promise<PostRecord> {
+    return this.create(input, "draft", ip);
   }
 
-  createPublished(input: PostWriteInput): Promise<PostRecord> {
-    return this.create(input, "published");
+  createPublished(input: PostWriteInput, ip: string | null = null): Promise<PostRecord> {
+    return this.create(input, "published", ip);
   }
 
-  async editPost(id: number, input: PostWriteInput, expectedVersion?: number, status?: PostStatus): Promise<PostRecord> {
+  async editPost(id: number, input: PostWriteInput, expectedVersion?: number, status?: PostStatus, ip: string | null = null): Promise<PostRecord> {
     const current = this.requiredPost(id);
     this.checkVersion(current, expectedVersion);
     const prepared = await this.persistence(input, status ?? current.status, current);
@@ -187,7 +187,7 @@ export class PostWriteService {
         if (latest.version !== current.version) {
           throw new AppError("VERSION_CONFLICT", "文章版本已变化，请重新读取后再保存。", 409);
         }
-        this.posts.updatePost(id, prepared.post);
+        this.posts.updatePost(id, prepared.post, ip);
         const tagIds = prepared.tags.map((tag) =>
           this.posts.resolveOrCreateTaxonomy("tags", tag, prepared.post.updatedAt),
         );
@@ -203,22 +203,22 @@ export class PostWriteService {
     }
   }
 
-  publishPost(id: number, expectedVersion?: number): PostRecord {
+  publishPost(id: number, expectedVersion?: number, ip: string | null = null): PostRecord {
     const post = this.requiredPost(id);
     this.checkVersion(post, expectedVersion);
     if (post.status === "published") return post;
     this.database.transaction(() => {
-      this.posts.setStatus(id, "published", this.now(), post.version + 1);
+      this.posts.setStatus(id, "published", this.now(), post.version + 1, ip);
     });
     return this.posts.getById(id)!;
   }
 
-  unpublishPost(id: number, expectedVersion?: number): PostRecord {
+  unpublishPost(id: number, expectedVersion?: number, ip: string | null = null): PostRecord {
     const post = this.requiredPost(id);
     this.checkVersion(post, expectedVersion);
     if (post.status === "draft") return post;
     this.database.transaction(() => {
-      this.posts.setStatus(id, "draft", this.now(), post.version + 1);
+      this.posts.setStatus(id, "draft", this.now(), post.version + 1, ip);
     });
     return this.posts.getById(id)!;
   }

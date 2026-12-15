@@ -37,7 +37,7 @@ export class CommentService {
     return { ...this.repo.list(this.resolve(query.path), actor, order as CommentOrder, page, pageSize), viewer,
       requireLogin: this.requireLogin(this.site.getSettings()), oauthConfigured: this.loginAvailable(), needsSetup };
   }
-  submit(body: Record<string,unknown>, user: AuthUser | null) {
+  submit(body: Record<string,unknown>, user: AuthUser | null, ip: string | null = null) {
     objectFields(body, ["path","parentId","content"]);
     const content = assertText(body.content, "评论", 10000).replace(/\r\n?/g,"\n");
     const parent = body.parentId == null ? null : positive(body.parentId);
@@ -47,7 +47,7 @@ export class CommentService {
       const key = this.resolve(body.path);
       if (parent && this.repo.visiblePage(parent) !== key) unavailable();
       const status = settings?.moderateComments === false ? "approved" : "pending";
-      const id = this.repo.insert(key,parent,user?.id ?? null,content,status,new Date().toISOString());
+      const id = this.repo.insert(key,parent,user?.id ?? null,content,status,new Date().toISOString(),ip);
       return { id, status };
     });
   }

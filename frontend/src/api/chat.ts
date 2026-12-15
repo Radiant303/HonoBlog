@@ -63,7 +63,7 @@ export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncG
         hasText ||= Boolean(text.trim());
         return { type, text };
       case "done":
-        if (hasText && (status === "answer" || status === "catalog" || status === "insufficient" || status === "clarify")) {
+        if (hasText && (status === "conversation" || status === "answer" || status === "catalog" || status === "insufficient" || status === "clarify")) {
           return { type, status };
         }
         break;

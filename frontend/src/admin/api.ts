@@ -1,5 +1,5 @@
 import { request } from "../api/request";
-import type { MeResponse, ModelConfig, ModelItem, Post, PostPayload, Taxonomy, User } from "./types";
+import type { MeResponse, ModelConfig, ModelItem, Post, PostListItem, PostPayload, Taxonomy, User } from "./types";
 export { request };
 export const authApi = {
   me: () => request<MeResponse>("/api/auth/me"),
@@ -12,7 +12,7 @@ export interface AdminPostFilters { page: number; pageSize: number; title?: stri
 export const postsApi = {
   list: (filters: AdminPostFilters, signal?: AbortSignal) => {
     const query = new URLSearchParams(); Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, String(value)); });
-    return request<{ items: Post[]; page: number; pageSize: number; total: number; hasMore: boolean }>(`/api/admin/posts?${query}`, { signal });
+    return request<{ items: PostListItem[]; page: number; pageSize: number; total: number; hasMore: boolean }>(`/api/admin/posts?${query}`, { signal });
   },
   get: (id: number, signal?: AbortSignal) => request<{ post: Post }>(`/api/admin/posts/${id}`, { signal }),
   create: (post: PostPayload, status: string) => request<{ post: Post }>("/api/admin/posts", { method: "POST", body: JSON.stringify({ post, status }) }),

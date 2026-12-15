@@ -37,6 +37,7 @@ export class RoundResults {
   private emptySearch?: { tag: unknown; scope: unknown; retries: number };
   private reused = false;
   private checked = new Set<string>();
+  private articleAttempted = false;
   private fault?: ChatError;
 
   constructor(posts: PostTools, private reference: Reference, private signal: AbortSignal,
@@ -127,7 +128,14 @@ export class RoundResults {
     }
   }
 
-  startVerification() { this.checked.clear(); }
+  startVerification(type: unknown) {
+    this.checked.clear();
+    // A failed evidence check must not be retried as uncited conversation.
+    if (type === "answer" || type === "catalog") this.articleAttempted = true;
+    if (type === "conversation" && (this.articleAttempted || this.metrics.tools.length)) {
+      throw new ChatError("UNVERIFIED_ANSWER");
+    }
+  }
 
   verify(id: unknown): Result {
     const entry = typeof id === "string" && this.entries.get(id);

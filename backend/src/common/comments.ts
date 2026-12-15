@@ -10,5 +10,6 @@ export interface CommentRow {
 }
 export interface ReviewRow extends CommentRow {
   version: number; status: "pending" | "approved" | "spam";
-  login: string | null; article: string; path: string;
+  login: string | null; article: string; path: string; ip: string | null;
+  parentAuthor: string | null; parentExcerpt: string | null; parentStatus: ReviewRow["status"] | null;
 }

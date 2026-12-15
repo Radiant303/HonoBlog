@@ -9,6 +9,7 @@ export interface Post {
   sticky: number; comments: boolean; createdAt: string; updatedAt: string; deletedAt: string | null;
   version: number; tags: Taxonomy[]; categories: Taxonomy[];
 }
+export interface PostListItem extends Post { ip: string | null }
 export interface PostPayload {
   slug: string; title: string; summary: string | null; cover: string | null;
   contentMarkdown: string; date: string; lastMod?: string | null; sticky: number;

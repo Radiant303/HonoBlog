@@ -1,0 +1,69 @@
+.comment-text {
+  --quote-rule: #f0f0f0;
+  --quote-ink: #666;
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+[data-theme='dark'] .comment-text {
+  --quote-rule: #444;
+  --quote-ink: #aaa;
+}
+.comment-text > * { margin: 0; }
+.comment-text > * + * { margin-top: 0.65em; }
+.comment-text a {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--comment-highlight);
+}
+.comment-text a:hover { color: #2ecc71; }
+.comment-text :is(h3, h4, h5) { font-weight: 700; }
+.comment-text h3 { font-size: 1.25em; }
+.comment-text h4 { font-size: 0.9375em; }
+.comment-text h5 { font-size: 1em; }
+.comment-text :is(ol, ul) { margin-inline-start: 1.25em; }
+.comment-text ul { list-style: disc; }
+.comment-text ol { list-style: decimal; }
+.comment-text blockquote {
+  padding: 0.5em 0 0.5em 1em;
+  margin-block: 0.5em;
+  border-inline-start: 8px solid var(--quote-rule);
+  color: var(--quote-ink);
+  white-space: pre-line;
+}
+.comment-text code {
+  padding: 0.2em 0.4em;
+  background: var(--comment-soft);
+  border-radius: 3px;
+  font: 85%/1.65 ui-monospace, Consolas, monospace;
+}
+.comment-text pre {
+  overflow: auto;
+  padding: 1rem 1.25rem;
+  margin: 0.75rem 0;
+  border-radius: 6px;
+  background: #282c34;
+  color: #bbb;
+  font-size: 85%;
+  line-height: 1.4;
+  scrollbar-color: var(--comment-highlight) transparent;
+}
+.comment-text pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+  direction: ltr;
+  white-space: pre;
+  hyphens: none;
+  tab-size: 4;
+}
+.comment-text hr {
+  margin: 0.825em 0;
+  border: 0;
+  border-top: 1px dashed var(--comment-soft);
+}
+.comment-text > :first-child { margin-top: 0; }
+.comment-text > :last-child { margin-bottom: 0; }

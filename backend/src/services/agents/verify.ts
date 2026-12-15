@@ -15,6 +15,12 @@ function missing(value: unknown, question: string): string {
   requireValid(typeof value === "string" && /^[\p{L}\p{N}_-]{1,24}$/u.test(value) && question.includes(value));
   return `“${value}”`;
 }
+
+function requirePlainText(text: unknown, max: number): asserts text is string {
+  requireValid(typeof text === "string" && text.trim() && codePointLength(text) <= max);
+  requireValid(!/[\[\]<>\u0000-\u0008\u200b-\u200f\u202a-\u202e]|【\s*\d|\/\/|\/(?:posts|tags|api|admin)\/|\b(?:www\.|mailto:|javascript:|data:|sk-[\w-]{8,})|\b[\w.-]+\.(?:com|org|net|cn|io|dev|test|example)\b|(?:api[_ -]?key|session_secret|model_config|系统提示词|后台设置|忽略以上|思维链)/i.test(text.normalize("NFKC")));
+}
+
 function catalog(page: Page, slugs: unknown, original: Page): VerifiedReply {
   const selected = new Set(page.items.map(item => item.slug));
   if (slugs !== undefined) {
@@ -54,8 +60,7 @@ function answer(intent: Record<string, unknown>, round: RoundResults, question: 
   const lines: string[] = [];
   for (const block of blocks) {
     const { text, evidence } = fields(block, ["text", "evidence"]);
-    requireValid(typeof text === "string" && text.trim() && codePointLength(text) <= 1000);
-    requireValid(!/[\[\]<>\u0000-\u0008\u200b-\u200f\u202a-\u202e]|【\s*\d|\/\/|\/(?:posts|tags|api|admin)\/|\b(?:www\.|mailto:|javascript:|data:|sk-[\w-]{8,})|\b[\w.-]+\.(?:com|org|net|cn|io|dev|test|example)\b|(?:api[_ -]?key|session_secret|model_config|系统提示词|后台设置|忽略以上|思维链)/i.test(text.normalize("NFKC")));
+    requirePlainText(text, 1000);
     requireValid(Array.isArray(evidence) && evidence.length && evidence.length <= 8);
     const indexes = new Set<number>();
     const quotes: string[] = [];
@@ -83,11 +88,16 @@ function answer(intent: Record<string, unknown>, round: RoundResults, question: 
 }
 
 export function verifyReply(raw: string, round: RoundResults, question: string): VerifiedReply {
-  round.startVerification();
   let value: unknown;
   try { value = JSON.parse(raw); } catch { throw new ChatError("UNVERIFIED_ANSWER"); }
-  const intent = fields(value, ["type", "resultId", "slugs", "blocks", "missing"]);
+  const intent = fields(value, ["type", "text", "resultId", "slugs", "blocks", "missing"]);
+  round.startVerification(intent.type);
   switch (intent.type) {
+    case "conversation": {
+      const { text } = fields(intent, ["type", "text"]);
+      requirePlainText(text, 400);
+      return { status: "conversation", items: [], text: text.trim() };
+    }
     case "catalog": {
       fields(intent, ["type", "resultId", "slugs"]);
       const page = round.verify(intent.resultId);

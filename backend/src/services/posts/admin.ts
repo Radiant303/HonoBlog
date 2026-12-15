@@ -29,9 +29,9 @@ export class AdminPostService {
     if (filters.to) { conditions.push("p.updated_at <= ?"); params.push(filters.to); }
     const where = conditions.join(" AND ");
     const total = this.database.query<{ count: number }>(`SELECT COUNT(*) AS count FROM posts p WHERE ${where};`).get(...params)!.count;
-    const rows = this.database.query<{ id: number }>(`SELECT p.id FROM posts p WHERE ${where}
+    const rows = this.database.query<{ id: number; ip: string | null }>(`SELECT p.id, p.last_edit_ip AS ip FROM posts p WHERE ${where}
       ORDER BY p.updated_at DESC, p.id DESC LIMIT ? OFFSET ?;`).all(...params, filters.pageSize, (filters.page - 1) * filters.pageSize);
-    const items = rows.map(({ id }) => this.posts.getById(id)!);
+    const items = rows.map(({ id, ip }) => ({ ...this.posts.getById(id)!, ip }));
     return { items, page: filters.page, pageSize: filters.pageSize, total, hasMore: filters.page * filters.pageSize < total };
   }
   get(id: number) {

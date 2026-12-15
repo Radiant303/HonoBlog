@@ -16,6 +16,7 @@ describe("AI launcher", () => {
 
     await button.trigger("click");
     expect(wrapper.find("#bc-panel").exists()).toBe(true);
+    expect(wrapper.get(".bc-head").element.firstElementChild?.textContent).toBe("博客助手");
     expect(button.attributes("aria-expanded")).toBe("true");
     wrapper.unmount();
   });

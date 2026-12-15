@@ -57,7 +57,9 @@ export const streamPi: StreamFn = async (model, context, options) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (sent || url.origin !== origin || url.username || url.password) throw new ChatError("MODEL_UNAVAILABLE");
     sent = true;
-    return send(input, { ...init, redirect: "error", credentials: "omit", cache: "no-store" });
+    const response = await send(input, { ...init, redirect: "error", credentials: "omit", cache: "no-store" });
+    await options?.onResponse?.({ status: response.status, headers: Object.fromEntries(response.headers) }, model);
+    return response;
   }) as typeof fetch;
   const request: SimpleStreamOptions = {
     apiKey: options?.apiKey, signal: options?.signal, maxRetries: 0, cacheRetention: "none",

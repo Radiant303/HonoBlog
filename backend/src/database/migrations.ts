@@ -291,6 +291,16 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 10,
+    name: "comment_and_post_ips",
+    up(database) {
+      database.exec(`
+        ALTER TABLE comments ADD COLUMN submit_ip TEXT;
+        ALTER TABLE posts ADD COLUMN last_edit_ip TEXT;
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

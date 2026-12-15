@@ -10,10 +10,11 @@ export const toolLabels = {
 
 export interface ChatInput {
   messages: { role: "user" | "assistant"; content: string }[];
+  earlierBytes?: number;
   pageSlug?: string;
 }
 export interface ChatSource { index: number; title: string; url: string; quote?: string }
-export type ChatStatus = "catalog" | "answer" | "insufficient" | "clarify";
+export type ChatStatus = "conversation" | "catalog" | "answer" | "insufficient" | "clarify";
 export type ToolStep = { name: keyof typeof toolLabels } & ({ status: "ok"; count: number } | { status: "error" });
 export type ChatEvent =
   | ({ type: "tool" } & ToolStep)

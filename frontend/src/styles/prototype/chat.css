@@ -143,13 +143,7 @@
   font-size: 16px;
   font-weight: 700;
   flex: 1;
-  margin-left: 6px;
-}
-.bc-head .bc-spark {
-  width: 20px;
-  height: 20px;
-  color: var(--bc-bright);
-  fill: var(--bc-wash);
+  margin: 0;
 }
 .bc-icon {
   width: 32px;
@@ -313,6 +307,15 @@
   color: var(--bc-bright);
   font-size: 13px;
 }
+.bc-new-chat {
+  padding: 5px 12px;
+  background: var(--bc-soft);
+  color: var(--bc-ink);
+  font-size: 13px;
+}
+.bc-new-chat:hover {
+  background: var(--bc-wash);
+}
 .bc-foot {
   padding: 0 12px 10px;
   text-align: center;
@@ -324,17 +327,9 @@
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  padding: 6px 6px 6px 13px;
+  padding: 7px 7px 7px 14px;
   border-radius: 16px;
   background: var(--bc-soft);
-  border: 1px solid transparent;
-  transition:
-    border-color 0.16s,
-    box-shadow 0.16s;
-}
-.bc-composer:focus-within {
-  border-color: rgb(var(--color-accent) / 0.55);
-  box-shadow: 0 0 0 3px var(--bc-wash);
 }
 .bc-composer textarea,
 .bc-composer textarea:focus-visible {
@@ -349,6 +344,7 @@
   background: transparent;
   border: 0;
   outline: none;
+  caret-color: var(--bc-bright);
   color: inherit;
 }
 .bc-composer textarea::placeholder {

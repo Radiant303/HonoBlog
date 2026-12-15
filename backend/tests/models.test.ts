@@ -46,6 +46,15 @@ describe("模型列表与加密配置", () => {
     expect(seen.find(({ url }) => url.includes("googleapis"))!.headers.get("x-goog-api-key")).toBe("test-secret-key");
   });
 
+  test("未填上下文长度时默认使用 131072，明确设置的较小值仍然生效", async () => {
+    const { service } = await setup((async () => response({ data: [] })) as unknown as typeof fetch);
+    const input = { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test",
+      reasoning: "auto", ...keyInput } as const;
+    expect(service.save(input, 1).config.contextLength).toBe(131_072);
+    expect(service.forInference()?.contextLength).toBe(131_072);
+    expect(service.save({ ...input, contextLength: 32768 }, 1).config.contextLength).toBe(32768);
+  });
+
   test("保存只暴露 hasApiKey，密文可解密复用且换地址必须重新输入", async () => {
     const { context, service } = await setup((async () => response({ data: [] })) as unknown as typeof fetch);
     const saved = service.save({ protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test",

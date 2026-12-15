@@ -36,6 +36,10 @@ ADMIN_PASSWORD_MD5=上一步生成的32位字符串
 > 如果有 Nginx/Caddy 反向代理并转发到 `127.0.0.1:15565`，保持 `HOST=127.0.0.1` 即可。
 > 直接通过服务器 IP 访问时使用上面的 `HOST=0.0.0.0`。
 
+后台的评论列表显示提交 IP，文章列表显示最近一次保存、发布或撤回时的 IP。升级前未记录的地址显示为「—」。公开接口不返回这些字段。
+
+反向代理默认仅信任本机的 `127.0.0.1` 和 `::1`。如果代理运行在其他地址，可在环境配置中用 `TRUSTED_PROXY_IPS` 列出各层可信代理的 IP，以逗号分隔。请让代理在 `X-Forwarded-For` 末尾追加实际连接地址，或在没有该请求头时覆盖写入 `X-Real-IP`。后端从最靠近本站的代理开始回溯，取第一个不在信任列表内的地址。
+
 保存退出后，再执行一次部署命令：
 
 ```bash
@@ -53,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 
 管理员创建成功后，把 `/etc/honoblog/honoblog.env` 里的 `ADMIN_PASSWORD_MD5=` 清空，再执行一次上面的部署命令即可。
 
-![](.\assets\screenshots\sign.png)
+![](https://raw.githubusercontent.com/Radiant303/HonoBlog/refs/heads/main/assets/screenshots/sign.png)
 
 ## 以后更新
 

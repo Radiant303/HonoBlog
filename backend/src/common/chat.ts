@@ -3,11 +3,12 @@ import { AppError } from "./common";
 export type ToolName = "list_posts" | "list_tags" | "search_posts_by_tag" | "search_posts" | "read_post";
 export interface ChatInput {
   messages: { role: "user" | "assistant"; content: string }[];
+  earlierBytes?: number;
   pageSlug?: string;
 }
 export interface Source { index: number; title: string; url: string; quote?: string; }
 export interface VerifiedReply {
-  status: "catalog" | "answer" | "insufficient" | "clarify";
+  status: "conversation" | "catalog" | "answer" | "insufficient" | "clarify";
   items: Source[];
   text: string;
 }
@@ -39,12 +40,14 @@ const messages = {
   STALE_VERSION: "文章已变更或不再公开，请重新提问。",
   UNVERIFIED_ANSWER: "无法核实回答及出处，请换个问法。",
   INVALID_ARGUMENT: "文章工具参数有误，请换个问法。",
-  BUDGET_EXCEEDED: "本轮已达到调用或上下文上限，请缩小问题范围。",
+  CONTEXT_EXCEEDED: "这段对话已达到消息上限，请新开会话继续聊。",
+  BUDGET_EXCEEDED: "本轮已达到处理上限，请缩小问题范围。",
   TIMEOUT: "本轮问答超时，请稍后重试。",
   CANCELLED: "本轮问答已停止。",
 } as const;
 export class ChatError extends AppError {
   constructor(code: keyof typeof messages) {
-    super(code, messages[code], 503, ["MODEL_UNAVAILABLE", "TEMPORARY_FAILURE", "STALE_VERSION", "TIMEOUT"].includes(code));
+    super(code, messages[code], code === "CONTEXT_EXCEEDED" ? 400 : 503,
+      ["MODEL_UNAVAILABLE", "TEMPORARY_FAILURE", "STALE_VERSION", "TIMEOUT"].includes(code));
   }
 }

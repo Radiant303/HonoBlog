@@ -11,7 +11,8 @@ const root = ref<HTMLElement>(), thread = ref<HTMLElement>(), input = ref<HTMLTe
 const launcher = ref<HTMLButtonElement>(), closeButton = ref<HTMLButtonElement>();
 const open = ref(false), draft = ref(""), composing = ref(false);
 const tooLong = computed(() => Array.from(draft.value.trim()).length > 2000);
-const canSend = computed(() => !composing.value && !tooLong.value && !!draft.value.trim() && !props.busy);
+const atLimit = computed(() => props.turns.at(-1)?.failure?.code === "CONTEXT_EXCEEDED");
+const canSend = computed(() => !atLimit.value && !composing.value && !tooLong.value && !!draft.value.trim() && !props.busy);
 const sendLabel = computed(() => props.busy ? "停止生成" : "发送消息");
 const speaking = ref<number>();
 let utterance: SpeechSynthesisUtterance | undefined;
@@ -109,12 +110,17 @@ function reset() {
   emit("reset");
   input.value?.focus({ preventScroll: true });
 }
+function newChat(question: string) {
+  const pending = draft.value || question;
+  reset();
+  draft.value = pending;
+}
 function edit(question: string) {
   draft.value = question;
   input.value?.focus({ preventScroll: true });
 }
 function send(retry?: string) {
-  if (props.busy || (!retry && !canSend.value)) return;
+  if (props.busy || atLimit.value || (!retry && !canSend.value)) return;
   clearActions();
   emit("send", retry ?? draft.value.trim());
   if (!retry) draft.value = "";
@@ -161,7 +167,6 @@ onBeforeUnmount(() => {
     <Transition>
     <section v-show="open" id="bc-panel" class="bc-panel" role="dialog" aria-labelledby="bc-title" :inert="!open">
       <div class="bc-head">
-        <svg class="bc-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c1.2 7.3 2.7 8.8 10 10-7.3 1.2-8.8 2.7-10 10C8.8 15.7 7.3 14.2 0 13 7.3 11.8 8.8 10.3 10 3Z"/><path d="M19 0v7m-3.5-3.5h7"/></svg>
         <h2 id="bc-title">博客助手</h2>
         <button type="button" class="bc-icon bc-new" aria-label="新对话" title="新对话" :disabled="!turns.length && !draft" @click="reset">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/><path d="m16.5 4.5 3 3M10 14l.8-3.8L18 3a2.1 2.1 0 0 1 3 3l-7.2 7.2Z"/></svg>
@@ -183,7 +188,7 @@ onBeforeUnmount(() => {
         <div class="bc-log" role="log" aria-label="对话记录" aria-live="polite" aria-relevant="additions text">
           <template v-for="turn in turns" :key="turn.id">
             <div class="bc-user">{{ turn.question }}</div>
-            <ChatReply :turn="turn" :busy="busy" :speaking="speaking === turn.id" @copy="copy(turn.text)"
+            <ChatReply :turn="turn" :busy="busy || atLimit" :speaking="speaking === turn.id" @copy="copy(turn.text)" @new-chat="newChat(turn.question)"
               @speak="speak(turn)" @retry="send(turn.question)" @edit="edit(turn.question)" @navigate="close()" />
           </template>
         </div>
@@ -191,7 +196,8 @@ onBeforeUnmount(() => {
       <div class="bc-foot">
         <div class="bc-note" role="status">{{ tooLong ? '问题最多 2000 字，请缩短后再发送。' : '' }}</div>
         <form class="bc-composer" @submit.prevent="send()">
-          <textarea ref="input" v-model="draft" aria-label="输入消息" rows="1" placeholder="输入消息…" autocomplete="off"
+          <textarea ref="input" v-model="draft" aria-label="输入消息" rows="1" :readonly="atLimit"
+            :placeholder="atLimit ? '请新建会话' : '输入消息…'" autocomplete="off"
             :aria-invalid="tooLong" @keydown.enter="enter" @compositionstart="composing = true" @compositionend="composing = false"></textarea>
           <button class="bc-send" :class="{ 'bc-busy': busy }" type="button" :aria-label="sendLabel" :title="sendLabel"
             :disabled="!busy && !canSend" @click="$event.detail < 2 && (busy ? emit('stop') : send())">

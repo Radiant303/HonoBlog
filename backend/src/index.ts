@@ -55,9 +55,8 @@ try {
   server = Bun.serve({ hostname, port, fetch(request, listener) {
     if (new URL(request.url).pathname === "/api/chat") {
       listener.timeout(request, 90);
-      return app.fetch(request, { reader: listener.requestIP(request)?.address });
     }
-    return app.fetch(request);
+    return app.fetch(request, { reader: listener.requestIP(request)?.address });
   } });
 }
 catch (error) { database.close(); throw error; }

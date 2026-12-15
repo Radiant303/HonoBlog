@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useComments } from '../../composables/useComments';
-import CommentText from '../../components/site/CommentText';
+import CommentText from '../../components/shared/CommentText';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 import type { Order } from '../../common/comments';
 const props = defineProps<{path:string}>();
@@ -20,7 +20,7 @@ const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Lati
         <section v-if="preview" id="comment-preview" class="comment-preview" aria-label="评论预览">
           <hr>
           <h4>预览:</h4>
-          <CommentText :text="draft" preview />
+          <CommentText :text="draft.trim()" />
         </section>
         <div class="comment-toolbar">
           <a class="comment-tool" aria-label="Markdown 语法指南" href="https://docs.github.com/zh/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 16V9l3.5 4L12 9v7m5-7v6m-2.5-2.5L17 15l2.5-2.5"/></svg></a>
@@ -49,7 +49,11 @@ const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Lati
                   <button class="comment-action" :aria-label="`回复 ${item.author}`" @click="respond(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 5 3 11l7 6v-4q7 0 11 6Q20 9 10 9Z"/></svg></button>
                 </div>
               </div>
-              <small v-if="item.parent">@{{ item.parent }}</small><CommentText :text="item.content" />
+              <small v-if="item.parent">
+                <a v-if="item.parent.profileUrl" :href="item.parent.profileUrl" target="_blank" rel="noopener noreferrer">@{{ item.parent.author }}</a>
+                <template v-else>@{{ item.parent.author }}</template>
+              </small>
+              <CommentText :text="item.content" />
             </div>
           </div>
         </div>

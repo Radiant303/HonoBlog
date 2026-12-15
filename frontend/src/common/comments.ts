@@ -9,4 +9,6 @@ export interface Comments {
 }
 export interface ManagedComment extends Omit<Comment,'liked' | 'rootId'> {
   version: number; article: string; path: string; login: string | null; status: 'pending' | 'approved' | 'spam';
+  ip: string | null;
+  parentAuthor: string | null; parentExcerpt: string | null; parentStatus: ManagedComment['status'] | null;
 }

@@ -68,7 +68,7 @@ describe("POST /api/chat", () => {
     expect(fetcher).toHaveBeenCalledTimes(6);
     expect(fetcher).toHaveBeenLastCalledWith("/api/chat", expect.objectContaining({ method: "POST", credentials: "omit" }));
     expect(body(0)).toEqual({ messages: [{ role: "user", content: "0" }] });
-    expect(body(5)).toEqual({ pageSlug: "video-note", messages: [
+    expect(body(5)).toEqual({ pageSlug: "video-note", earlierBytes: 1 + 4001 * 4, messages: [
       ...[1, 2, 3, 4].flatMap(n => [{ role: "user", content: String(n) }, { role: "assistant", content: "𠀋".repeat(4000) }]),
       { role: "user", content: "总结这篇" },
     ] });

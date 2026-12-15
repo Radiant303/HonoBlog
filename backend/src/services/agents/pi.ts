@@ -1,11 +1,12 @@
 import { runAgentLoop, type StreamFn } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
+import { isContextOverflow, type AssistantMessage, type Message } from "@earendil-works/pi-ai";
 import { ChatError, type ChatEvent, type ChatInput, type ChatMetrics, type VerifiedReply } from "../../common/chat";
 import type { InferenceConfig } from "../../common/models";
-import { PromptBudget, systemPrompt, userMessage } from "./context";
+import { checkConversationLength, PromptBudget, systemPrompt, userMessage } from "./context";
 import type { PostTools } from "./posts";
 import { resolveModel, streamPi } from "./provider";
 import { RoundResults, type Reference } from "./results";
+import { withModelRetries } from "./retry";
 import { verifyReply } from "./verify";
 
 interface RunOptions {
@@ -20,29 +21,20 @@ interface RunOptions {
   stream?: StreamFn;
 }
 
-function recordUsage(metrics: ChatMetrics, message: AssistantMessage) {
-  const call = metrics.models.at(-1)!;
-  const usage = message.usage;
-  call.elapsedMs = message.durationMs ?? Math.max(0, Date.now() - message.timestamp);
-  if (!usage) return;
-  const input = usage.input + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
-  if (Number.isSafeInteger(input) && input > 0 && Number.isSafeInteger(usage.output) && usage.output >= 0) {
-    Object.assign(call, { input, output: usage.output, source: "provider" });
-  }
-}
-
 function modelFailure(message: AssistantMessage): ChatError {
   const error = message.errorMessage ?? "";
   if (/(?:tools?|function.call).*(?:unsupported|not supported|not available|不支持)|(?:不支持|unsupported|does not support).*?(?:tools?|function.call)/i.test(error)) {
     return new ChatError("TOOLS_UNSUPPORTED");
   }
-  if (/context.length|maximum context|too many tokens/i.test(error)) return new ChatError("BUDGET_EXCEEDED");
+  if (/上下文(?:长度|窗口)?.{0,10}(?:超出|超过|超限|已满)/.test(error)) return new ChatError("CONTEXT_EXCEEDED");
   return new ChatError("MODEL_UNAVAILABLE");
 }
 
 export function prepareAgent(options: RunOptions) {
   const { config, input, signal, metrics, posts, reference, emit } = options;
   const { model, level } = resolveModel(config);
+  checkConversationLength(input, model.contextWindow);
+  const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline);
   const check = () => {
     signal.throwIfAborted();
     if (Date.now() >= options.deadline) throw new ChatError("TIMEOUT");
@@ -69,22 +61,17 @@ export function prepareAgent(options: RunOptions) {
           toolExecution: "sequential", convertToLlm: messages => messages,
           prepareRequest: ({ context }) => {
             check();
-            if (metrics.models.length >= 8) throw new ChatError("BUDGET_EXCEEDED");
             budget.fit(context.messages, round);
           },
         }, event => {
           check();
           if (event.type === "message_end" && event.message.role === "assistant") {
-            recordUsage(metrics, event.message);
+            if (isContextOverflow(event.message, model.contextWindow)) throw new ChatError("CONTEXT_EXCEEDED");
             if (event.message.stopReason === "length") throw new ChatError("BUDGET_EXCEEDED");
             if (["aborted", "error", "pending", "deferred"].includes(event.message.stopReason)) throw modelFailure(event.message);
           }
           round.onEvent(event);
-        }, signal, (model, context, opts) => {
-          check();
-          metrics.models.push({ elapsedMs: 0, input: null, output: null, source: "unavailable" });
-          return (options.stream ?? streamPi)(model, context, opts);
-        });
+        }, signal, stream);
         check();
         const last = messages.at(-1);
         if (last?.role !== "assistant") throw new ChatError("MODEL_UNAVAILABLE");
@@ -100,7 +87,7 @@ export function prepareAgent(options: RunOptions) {
           state = start(true);
         } else if (error.code === "UNVERIFIED_ANSWER" && !corrected) {
           corrected = true;
-          state.prompts = [userMessage("上次答复未通过校验。请补读缺少的原文，核对本轮 resultId 和逐字引文，仅返回约定 JSON。缺证时返回 insufficient。")];
+          state.prompts = [userMessage("请按约定 JSON 修正。仅闲聊可用 conversation 和纯文本 text。用过工具或涉及文章须核对本轮 resultId 和逐字引文，必要时补读，缺证用 insufficient。")];
         } else throw error;
       }
     }

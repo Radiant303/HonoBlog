@@ -14,9 +14,12 @@ function object(input: unknown, allowed: string[]) {
   return input as Record<string, unknown>;
 }
 function parseChat(input: unknown): ChatInput {
-  const { messages, pageSlug } = object(input, ["messages", "pageSlug"]);
+  const { messages, earlierBytes, pageSlug } = object(input, ["messages", "earlierBytes", "pageSlug"]);
   if (!Array.isArray(messages) || messages.length > 9 || messages.length % 2 !== 1) badRequest();
+  if (earlierBytes !== undefined && (messages.length !== 9 || typeof earlierBytes !== "number" ||
+    !Number.isSafeInteger(earlierBytes) || earlierBytes < 0)) badRequest();
   return {
+    earlierBytes,
     messages: messages.map((item, index) => {
       const { role, content } = object(item, ["role", "content"]);
       const expected = index % 2 === 0 ? "user" : "assistant";

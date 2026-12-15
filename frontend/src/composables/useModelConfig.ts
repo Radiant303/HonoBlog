@@ -8,10 +8,15 @@ const defaults: Record<Protocol, string> = { openai: "https://api.openai.com/v1"
   anthropic: "https://api.anthropic.com/v1", gemini: "https://generativelanguage.googleapis.com/v1beta" };
 export function useModelConfig() {
   const protocol = ref<Protocol>("openai"), baseUrl = ref(defaults.openai), apiKey = ref(""), hasApiKey = ref(false);
-  const modelId = ref(""), models = ref<ModelItem[]>([]), reasoning = ref<"auto" | "low" | "medium" | "high">("auto"), contextLength = ref(32768);
+  const modelId = ref(""), models = ref<ModelItem[]>([]), reasoning = ref<"auto" | "low" | "medium" | "high">("auto");
   const loading = ref(false), saving = ref(false), ready = ref(false), showKey = ref(false);
   let controller: AbortController | undefined, timer: ReturnType<typeof setTimeout> | undefined, sequence = 0;
   const selectedLimit = computed(() => models.value.find((model) => model.id === modelId.value)?.contextLength ?? null);
+  const customLength = ref<number>();
+  const contextLength = computed({
+    get: () => customLength.value ?? Math.min(131_072, selectedLimit.value ?? Infinity),
+    set: (length: number) => { customLength.value = length; },
+  });
   const canSave = computed(() => ready.value && !loading.value && !saving.value && models.value.some((model) => model.id === modelId.value) && Number.isSafeInteger(contextLength.value) && contextLength.value > 0 && (!selectedLimit.value || contextLength.value <= selectedLimit.value));
   function message(cause: unknown) { return cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。"; }
   function cancel() { controller?.abort(); controller = undefined; clearTimeout(timer); sequence++; loading.value = false; }

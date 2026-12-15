@@ -165,14 +165,14 @@ export class PostRepository {
     return row ? this.attachTaxonomies([row])[0]! : null;
   }
 
-  insertPost(post: PostPersistence, createdAt: string): number {
+  insertPost(post: PostPersistence, createdAt: string, ip: string | null = null): number {
     const result = this.database
       .query(
         `INSERT INTO posts (
           slug, title, summary, cover, content_markdown, content_text, content_html,
           word_count, reading_minutes, status, date, lastMod, sticky, comments,
-          created_at, updated_at, version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          created_at, updated_at, version, last_edit_ip
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       )
       .run(
         post.slug,
@@ -192,18 +192,19 @@ export class PostRepository {
         createdAt,
         post.updatedAt,
         post.version,
+        ip,
       );
     return Number(result.lastInsertRowid);
   }
 
-  updatePost(id: number, post: PostPersistence): void {
+  updatePost(id: number, post: PostPersistence, ip: string | null = null): void {
     this.database
       .query(
         `UPDATE posts SET
           slug = ?, title = ?, summary = ?, cover = ?, content_markdown = ?,
           content_text = ?, content_html = ?, word_count = ?, reading_minutes = ?,
           status = ?, date = ?, lastMod = ?, sticky = ?, comments = ?,
-          updated_at = ?, version = ?
+          updated_at = ?, version = ?, last_edit_ip = ?
         WHERE id = ?;`,
       )
       .run(
@@ -223,14 +224,15 @@ export class PostRepository {
         post.comments ? 1 : 0,
         post.updatedAt,
         post.version,
+        ip,
         id,
       );
   }
 
-  setStatus(id: number, status: PostStatus, updatedAt: string, version: number): void {
+  setStatus(id: number, status: PostStatus, updatedAt: string, version: number, ip: string | null = null): void {
     this.database
-      .query("UPDATE posts SET status = ?, updated_at = ?, version = ? WHERE id = ?;")
-      .run(status, updatedAt, version, id);
+      .query("UPDATE posts SET status = ?, updated_at = ?, version = ?, last_edit_ip = ? WHERE id = ?;")
+      .run(status, updatedAt, version, ip, id);
   }
 
   setDeleted(id: number, deletedAt: string, updatedAt: string, version: number): void {

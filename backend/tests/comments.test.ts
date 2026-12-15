@@ -41,6 +41,28 @@ test('同一会话、资料同步、审核鉴权、筛选与搜索隔离',async 
   expect((await change('spam',1)).status).toBe(409);
 });
 
+test('审核列表按直接回复对象展示摘要，筛选、分页和删除不泄露或错配原评论', async () => {
+  const { call, admin, login } = f;
+  f.siteImport.saveSettings({...f.site.getSettings(), requireLogin:false, moderateComments:false});
+  await submit('', '游客的留言');
+  await submit((await login('reader')).cookie, '回答'.repeat(80), 1);
+  await submit(admin, '追问', 2);
+  const query = (filter: string) => call('/api/admin/comments?pageSize=1&' + filter, admin);
+  const nested = (await query('content=追问')).data;
+  expect(nested.total).toBe(1);
+  expect(nested.items[0]).toMatchObject({ parentId:2, parentAuthor:'昵称-reader', parentStatus:'approved',
+    parentExcerpt:'回答'.repeat(60) + '…' });
+  expect((await query('page=2')).data.items[0]).toMatchObject({ parentId:1, parentAuthor:'游客', parentExcerpt:'游客的留言' });
+  expect((await query('page=3')).data.items[0]).toMatchObject({ parentId:null, parentAuthor:null, parentExcerpt:null });
+  expect((await call(list)).data.items[1]).not.toHaveProperty('parentExcerpt');
+  await change('spam',1);
+  expect((await query('content=回答')).data.items[0].parentStatus).toBe('spam');
+  await change('deleted',2);
+  expect((await query('content=回答')).data.items[0]).toMatchObject({
+    parentId:1, parentAuthor:null, parentStatus:null, parentExcerpt:null,
+  });
+});
+
 test('游客重复点赞、取消、授权后同浏览器去重，热度及有效统计',async () => {
   f.siteImport.saveSettings({...f.site.getSettings(),moderateComments:false});
   const { call,admin,login } = f;

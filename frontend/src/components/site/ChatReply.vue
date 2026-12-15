@@ -3,12 +3,14 @@ import { computed } from "vue";
 import { toolLabels, type ChatTurn, type ToolStep } from "../../common/chat";
 
 const props = defineProps<{ turn: ChatTurn; busy: boolean; speaking: boolean }>();
-const emit = defineEmits<{ copy: []; speak: []; retry: []; edit: []; navigate: [] }>();
+const emit = defineEmits<{ copy: []; speak: []; retry: []; edit: []; navigate: []; newChat: [] }>();
+const atLimit = computed(() => props.turn.failure?.code === "CONTEXT_EXCEEDED");
 const voiceLabel = computed(() => props.speaking ? "停止朗读" : "朗读回复");
 const progress = computed(() => {
   if (props.turn.sources) return "正在整理回答…";
   const last = props.turn.tools.at(-1);
-  return last?.name === "read_post" && last.status === "ok" ? "正在阅读原文…" : "正在查找文章…";
+  if (!last) return "正在思考…";
+  return last.name === "read_post" && last.status === "ok" ? "正在阅读原文…" : "正在查找文章…";
 });
 function describe(step: ToolStep) {
   if (step.status === "error") return "调用失败";
@@ -22,11 +24,15 @@ const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text,
 
 <template>
   <div class="bc-answer" :data-status="turn.status ?? turn.failure?.code ?? 'pending'">
-    <details v-if="turn.tools.length" class="bc-tool">
+    <details v-if="turn.tools.length && !atLimit" class="bc-tool">
       <summary>{{ turn.tools.map(step => toolLabels[step.name] + (step.status === 'error' ? '（失败）' : '')).join(' → ') }}</summary>
       <p v-for="(step, i) in turn.tools" :key="i">{{ toolLabels[step.name] }} · {{ describe(step) }}</p>
     </details>
-    <div v-if="turn.failure" class="bc-failure" role="alert">
+    <template v-if="atLimit">
+      <p class="bc-text">{{ turn.failure?.message }}</p>
+      <button type="button" class="bc-new-chat" @click="emit('newChat')">新建会话</button>
+    </template>
+    <div v-else-if="turn.failure" class="bc-failure" role="alert">
       {{ turn.failure.message }}
       <button v-if="turn.failure.retryable" type="button" class="bc-retry" :disabled="busy" @click="emit('retry')">重试</button>
       <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">修改问题</button>

@@ -9,6 +9,7 @@ HonoBlog 前端使用 Vue 和 TypeScript，分为公开博客（`site`）与管�
   - `views/`：页面层，按 `site/`、`admin/` 划分路由页面，负责组装组件、接收路由参数和协调页面交互。
   - `components/`：组件层，`shared/` 存放通用组件，`site/`、`admin/` 存放各自的展示组件。仅供一个页面使用的组件就近放在该页面目录。
   - `composables/`：组合式函数层，封装文章分页、搜索防抖、表单提交、对话流等有状态逻辑，负责请求调度与资源清理。
+  - `workers/`：在浏览器后台线程处理耗时计算。文章和关于页的实时预览使用 `shared/markdown`，与保存时的渲染、清洗逻辑共用一份实现。
   - `stores/`：共享状态层，维护多个页面或布局共同使用的状态，如主题偏好、公开站点配置和当前用户会话状态。
   - `api/`：接口层，按业务模块封装本站 Hono 接口；统一处理请求参数、响应解析、取消信号、错误转换及流式事件解码。
   - `common/`：公共定义层，存放类型、接口契约、枚举、常量及公共错误定义。
@@ -35,7 +36,8 @@ HonoBlog 前端使用 Vue 和 TypeScript，分为公开博客（`site`）与管�
 | `router` | `layouts`、`views`、`stores`、`common`、`utils` |
 | `layouts`、`views` | `components`、`composables`、`stores`、`common`、`utils` |
 | `components` | `common`、`utils`、下级展示组件 |
-| `composables` | `api`、`stores`、`common`、`utils`、职责更小的组合式函数 |
+| `composables` | `api`、`stores`、`common`、`utils`、`workers`、职责更小的组合式函数 |
+| `workers` | `common`、`utils` |
 | `stores`、`api` | `common`、`utils` |
 | `utils` | `common` |
 | `common` | 无其他业务层依赖 |

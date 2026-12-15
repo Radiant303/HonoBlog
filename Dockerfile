@@ -2,6 +2,7 @@ ARG BUN_VERSION=1.4.5
 
 FROM oven/bun:${BUN_VERSION}-slim AS build
 WORKDIR /src
+COPY shared/markdown ./shared/markdown
 COPY backend/package.json backend/bun.lock ./backend/
 COPY frontend/package.json frontend/bun.lock ./frontend/
 RUN cd backend && bun install --frozen-lockfile \

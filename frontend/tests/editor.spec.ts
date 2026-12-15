@@ -17,7 +17,6 @@ test('右键分类仅打开菜单，选择、清除和取消均不删除，删�
   let saved: unknown;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/taxonomies')) return Response.json({ tags: [], categories: [category, other] });
-    if (url.endsWith('/preview')) return Response.json({ contentHtml: '<p>预览</p>', wordCount: 2 });
     if (init?.method === 'DELETE') {
       deletes.push(url);
       if (deletes.length === 1) return Response.json({ message: '稍后重试' }, { status: 500 });
@@ -89,7 +88,6 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
   const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url === '/api/admin/taxonomies') return Promise.resolve(Response.json({ tags: original.tags, categories: original.categories }));
-    if (url === '/api/admin/preview') return Promise.resolve(Response.json({ contentHtml: '<p>正文</p>', contentText: '正文', wordCount: 2, readingMinutes: 1 }));
     if (url.endsWith('/model-config')) return Promise.resolve(Response.json({ config: null }));
     if (init?.method === 'PUT') {
       savedBody = JSON.parse(String(init.body));
@@ -107,6 +105,7 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
   const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [router] } });
   await flushPromises();
   expect((wrapper.get('#post-tags').element as HTMLInputElement).value).toBe('video，排版');
+  expect(wrapper.get('.markdown-preview article').text()).toBe('正文');
   expect(wrapper.get('#post-category').text()).toBe('教程');
   const save = wrapper.findAll('button').find((button) => button.text().includes('发布更新'))!;
   await save.trigger('click');
@@ -138,7 +137,6 @@ test('草稿保存前校验必填项，成功后恢复原值或返回列表不�
   const writes: string[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
     if (input.endsWith('taxonomies')) return Response.json({ tags: [], categories: [] });
-    if (input.endsWith('preview')) return Response.json({ wordCount: 1, contentHtml: '<p>正文</p>' });
     if (init?.body) {
       const { post, status } = JSON.parse(String(init.body));
       writes.push(status);

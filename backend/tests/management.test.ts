@@ -62,6 +62,7 @@ test('关于单例、Markdown 与目录来源、版本冲突及检索隔离',asy
   expect((await call(url,admin,page,'PUT')).data.version).toBe(1);
   expect((await call(url,admin,page,'PUT')).status).toBe(409);
   const about=(await call('/api/public/pages/about')).data.page;
+  expect((await call(url,admin)).data.contentHtml).toBe(about.contentHtml);
   expect(about.title).toBe(page.title); expect(about.contentHtml).toContain('<h2');expect(about.contentHtml).toContain(word);
   expect((await call(`/api/public/search?query=${word}`)).data.total).toBe(0);
   expect(tools.searchPosts.execute({query:word},runtime)).toMatchObject({total:0});

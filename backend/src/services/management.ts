@@ -47,7 +47,7 @@ export class ManagementService {
   }
   about() {
     const page = this.repo.about();
-    return page ? {...page,comments:!!page.comments,description:page.description??''} : {version:0,title:'自述',description:'这是一份站长的自述报告，请查收。',contentMarkdown:'',comments:false};
+    return page ? {...page,comments:!!page.comments,description:page.description??''} : {version:0,title:'自述',description:'这是一份站长的自述报告，请查收。',contentMarkdown:'',contentHtml:'',comments:false};
   }
   async saveAbout(input:unknown, actor:number) {
     const v=objectFields(input,['title','description','comments','contentMarkdown','version']);

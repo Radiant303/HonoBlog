@@ -21,7 +21,6 @@ export const postsApi = {
   bulkDelete: (items: { id: number; version: number }[]) => request<{ deleted: number }>("/api/admin/posts/bulk-delete", { method: "POST", body: JSON.stringify({ items }) }),
   taxonomies: (signal?: AbortSignal) => request<{ tags: Taxonomy[]; categories: Taxonomy[] }>("/api/admin/taxonomies", { signal }),
   deleteCategory: (id: number) => request<{ affectedPosts: number }>(`/api/admin/categories/${id}`, { method: "DELETE", body: "{}" }),
-  preview: (contentMarkdown: string, signal?: AbortSignal) => request<{ contentHtml: string; contentText: string; wordCount: number; readingMinutes: number }>("/api/admin/preview", { method: "POST", body: JSON.stringify({ contentMarkdown }), signal }),
 };
 export interface ModelSaveInput { protocol: string; baseUrl: string; apiKey?: string; modelId?: string; reasoning?: string; contextLength?: number; }
 export const modelsApi = {

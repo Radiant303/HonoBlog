@@ -20,6 +20,7 @@
     "vue-router": "^5.7.1"
   },
   "devDependencies": {
+    "@honoblog/markdown": "file:../shared/markdown",
     "@types/hast": "^3.0.5",
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.1",

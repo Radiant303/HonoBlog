@@ -3,6 +3,8 @@ import { UI, toastError } from "../../common/ui";
 import AdminModal from "../../components/admin/AdminModal.vue";
 import AdminSelect from "../../components/admin/AdminSelect.vue";
 import TimeRange from "../../components/admin/TimeRange.vue";
+import MarkdownPreview from "../../components/admin/MarkdownPreview.vue";
+import { useMarkdownPreview } from "../../composables/useMarkdownPreview";
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from "vue-router";
@@ -14,9 +16,12 @@ import { ApiRequestError } from "../../common/api";
 const route = useRoute(), router = useRouter(), id = computed(() => route.name === "post-edit" ? Number(route.params.id) : null);
 const localDate = (date = new Date(), seconds = false) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, seconds ? 19 : 16);
 const form = reactive({ slug: "", title: "", summary: "", cover: "", contentMarkdown: "", date: localDate(), lastMod: null as string | null, sticky: false, comments: true, status: "draft" as "draft" | "published", tags: "", category: "" });
-const existing = ref<Post>(), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), ready = ref(false), saving = ref(false), error = ref(""), preview = ref(""), previewText = ref(""), wordCount = ref(0), previewLoading = ref(false), markdown = ref<HTMLTextAreaElement>();
+const existing = ref<Post>(), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), ready = ref(false), saving = ref(false), error = ref(""), markdown = ref<HTMLTextAreaElement>();
 const version = computed(() => existing.value?.version ?? 0);
-let previewController: AbortController | undefined, previewSequence = 0, previewTimer: ReturnType<typeof setTimeout> | undefined, originalDate = "", originalDateInput = "";
+const { preview, previewLoading, previewError, wordCount, retryPreview } = useMarkdownPreview(
+  () => form.contentMarkdown, () => existing.value,
+);
+let originalDate = "", originalDateInput = "";
 const saved = shallowRef({ ...form });
 const dirty = computed(() => ready.value && (Object.keys(form) as (keyof typeof form)[]).some(key => form[key] !== saved.value[key]));
 const showValidation = ref(false), slugInput = ref<HTMLInputElement>(), titleInput = ref<HTMLInputElement>();
@@ -62,17 +67,6 @@ const { categories, categoryKeys, categoryOptions, deletingCategory, rememberCat
   });
 const title = computed(() => id.value ? "编辑文章" : "新建文章");
 function handleError(cause: unknown) { error.value = cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。"; }
-async function renderPreview() {
-  previewController?.abort(); const active = previewController = new AbortController(), current = ++previewSequence;
-  previewLoading.value = true;
-  try { const data = await postsApi.preview(form.contentMarkdown, active.signal); if (current !== previewSequence) return; preview.value = data.contentHtml; previewText.value = data.contentText; wordCount.value = data.wordCount; }
-  catch (cause) { if (current === previewSequence && !(cause instanceof DOMException && cause.name === "AbortError")) { preview.value = ""; previewText.value = cause instanceof ApiRequestError ? cause.message : "预览暂时不可用。"; } }
-  finally { if (current === previewSequence) previewLoading.value = false; }
-}
-watch(() => form.contentMarkdown, () => {
-  clearTimeout(previewTimer);
-  if (ready.value) previewTimer = setTimeout(() => void renderPreview(), 300);
-}, { flush: "sync" });
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) { event.preventDefault(); event.returnValue = ""; }
 }
@@ -109,13 +103,12 @@ async function load() {
     tagOptions.value = taxonomy.tags;
     saved.value = { ...form };
     ready.value = true;
-    if (form.contentMarkdown) void renderPreview();
   } catch (cause) {
     handleError(cause);
     toastError("文章加载失败", cause);
   }
 }
-onBeforeUnmount(() => { clearValidationToast(); finishLeave(false); window.removeEventListener("beforeunload", beforeUnload); clearTimeout(previewTimer); previewController?.abort(); previewSequence++; });
+onBeforeUnmount(() => { clearValidationToast(); finishLeave(false); window.removeEventListener("beforeunload", beforeUnload); });
 function taxonomyInput(options: Taxonomy[], value: string): { name: string; slug?: string } {
   const match = options.find((item) => item.name.toLowerCase() === value.toLowerCase() || item.slug.toLowerCase() === value.toLowerCase());
   return match ? { name: match.name, slug: match.slug } : { name: value };
@@ -175,7 +168,9 @@ function insert(value: string) {
         <input id="post-title" ref="titleInput" v-model="form.title" class="form-control" required maxlength="200"
           :aria-invalid="showValidation && !!titleError" :aria-describedby="showValidation && titleError ? 'title-error' : undefined">
         <span v-if="showValidation && titleError" id="title-error" class="field-error">{{ titleError }}</span>
-      </div><div class="form-group span-2"><label class="form-label" for="post-summary">文章摘要</label><textarea id="post-summary" v-model="form.summary" class="form-textarea summary-input" maxlength="160" /></div><div class="form-group span-2"><label class="form-label" for="post-cover">封面 URL</label><input id="post-cover" v-model="form.cover" class="form-control" maxlength="500" placeholder="https://…"></div></div></div><div class="editor-split"><div class="editor-pane"><div class="editor-pane-head"><span>Markdown 源码</span><div class="editor-tools"><button type="button" title="二级标题" @click="insert('## |')">H2</button><button type="button" title="粗体" @click="insert('**|**')"><strong>B</strong></button><button type="button" title="斜体" @click="insert('*|*')"><em>I</em></button><button type="button" title="行内代码" @click="insert('`|`')">&lt;/&gt;</button><button type="button" title="链接" @click="insert('[|](https://)')" aria-label="链接"><i class="iconfont icon-link" /></button></div></div><textarea id="article-markdown" ref="markdown" v-model="form.contentMarkdown" class="markdown-input" spellcheck="false" aria-label="Markdown 源码" /><div class="editor-statusbar"><span>{{ wordCount }} 字</span><span v-if="id">版本 {{ version }}</span></div></div><div class="editor-pane"><div class="editor-pane-head"><span>实时预览</span><span v-if="previewLoading" class="preview-loading" role="status">正在渲染…</span></div><div class="markdown-preview"><div v-if="preview" class="markdown" v-html="preview" /><p v-else class="preview-empty">{{ previewText || '输入 Markdown 后显示预览。' }}</p></div></div></div></section></div></div></form>
+      </div><div class="form-group span-2"><label class="form-label" for="post-summary">文章摘要</label><textarea id="post-summary" v-model="form.summary" class="form-textarea summary-input" maxlength="160" /></div><div class="form-group span-2"><label class="form-label" for="post-cover">封面 URL</label><input id="post-cover" v-model="form.cover" class="form-control" maxlength="500" placeholder="https://…"></div></div></div><div class="editor-split"><div class="editor-pane"><div class="editor-pane-head"><span>Markdown 源码</span><div class="editor-tools"><button type="button" title="二级标题" @click="insert('## |')">H2</button><button type="button" title="粗体" @click="insert('**|**')"><strong>B</strong></button><button type="button" title="斜体" @click="insert('*|*')"><em>I</em></button><button type="button" title="行内代码" @click="insert('`|`')">&lt;/&gt;</button><button type="button" title="链接" @click="insert('[|](https://)')" aria-label="链接"><i class="iconfont icon-link" /></button></div></div><textarea id="article-markdown" ref="markdown" v-model="form.contentMarkdown" class="markdown-input" spellcheck="false" aria-label="Markdown 源码" /><div class="editor-statusbar"><span>{{ wordCount }} 字</span><span v-if="id">版本 {{ version }}</span></div></div>
+        <MarkdownPreview :html="preview" :loading="previewLoading" :error="previewError" @retry="retryPreview" />
+      </div></section></div></div></form>
     <AdminModal v-if="leaveDecision" title="放弃未保存的修改？" alert @close="finishLeave(false)">
       <p>{{ showValidation && validationMessage ? validationMessage + '。' : '' }}离开后，本次修改将丢失。</p>
       <template #footer>

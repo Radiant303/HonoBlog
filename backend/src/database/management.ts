@@ -7,8 +7,8 @@ export class ManagementRepository {
     return this.db.query<{version:number}>("SELECT version FROM public_settings WHERE key='site'").get()?.version ?? 0;
   }
   about() {
-    return this.db.query<{version:number; title:string; description:string|null; comments:number; contentMarkdown:string}>(
-      "SELECT version,title,description,comments,content_markdown AS contentMarkdown FROM pages WHERE slug='about'").get();
+    return this.db.query<{version:number; title:string; description:string|null; comments:number; contentMarkdown:string; contentHtml:string}>(
+      "SELECT version,title,description,comments,content_markdown AS contentMarkdown,content_html AS contentHtml FROM pages WHERE slug='about'").get();
   }
   list(kind:LinkKind, page:number, pageSize:number) {
     const total = this.db.query<{n:number}>(`SELECT COUNT(*) n FROM ${kind} WHERE deleted_at IS NULL`).get()!.n;

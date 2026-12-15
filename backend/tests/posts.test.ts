@@ -115,6 +115,16 @@ describe("article schema and markdown", () => {
     expect(post.tags).toEqual([]);
   });
 
+  test("Markdown keeps unknown code languages and renders fenced math alongside highlighted code", async () => {
+    const { html } = await renderMarkdown(
+      "```unknown-lang\n<unsafe>\n```\n\n```math\na^2\n```\n\n```ts\nconst x = 1;\n```",
+    );
+    expect(html).toContain("unknown-lang</span>");
+    expect(html).not.toContain("<unsafe>");
+    expect(html).toContain("katex-display");
+    expect(html).toContain("--shiki-dark");
+  });
+
   test("Markdown rendering sanitizes HTML and derives searchable text", async () => {
     const rendered = await renderMarkdown(
       "---\r\ntitle: hidden\r\n---\r\n# 标题\r\n\r\n- 第一项\r\n- 第二项\r\n\r\n```ts\r\nconst x = 1;\r\n```\r\n\r\n<script>alert(1)</script>\r\n\r\n<img src=\"x\" onerror=\"alert(1)\">\r\n\r\n$a+b$",

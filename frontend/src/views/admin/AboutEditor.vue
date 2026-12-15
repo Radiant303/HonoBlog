@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import MarkdownPreview from "../../components/admin/MarkdownPreview.vue";
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { ref } from 'vue';
 import { useAbout } from '../../composables/useAbout';
-const { draft,preview,previewError,error,busy,persist } = useAbout();
+const { draft,preview,previewError,previewLoading,retryPreview,error,busy,persist } = useAbout();
 const source=ref<HTMLTextAreaElement>();
 function insert(left:string,right='') {
   const area=source.value!;
@@ -39,13 +40,7 @@ function insert(left:string,right='') {
               <textarea ref="source" v-model="draft.contentMarkdown" class="markdown-input" aria-label="Markdown 源码" required spellcheck="false" />
               <div class="editor-statusbar"><span>{{Array.from(draft.contentMarkdown).length}} 字符</span></div>
             </div>
-            <div class="editor-pane">
-              <div class="editor-pane-head"><span>实时预览</span></div>
-              <div class="markdown-preview">
-                <p v-if="previewError" class="admin-error">{{previewError}}</p>
-                <article v-else class="markdown" v-html="preview" />
-              </div>
-            </div>
+            <MarkdownPreview :html="preview" :loading="previewLoading" :error="previewError" @retry="retryPreview" />
           </div>
         </section>
       </div>

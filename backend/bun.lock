@@ -8,25 +8,10 @@
         "@earendil-works/pi-agent-core": "1.10.0",
         "@earendil-works/pi-ai": "1.10.0",
         "@hono/bun": "^1.0.1",
-        "@shikijs/rehype": "^4.6.1",
-        "hast-util-sanitize": "^5.0.2",
-        "hast-util-to-string": "^3.0.1",
         "hono": "^5.0.2",
-        "rehype-katex": "^7.0.1",
-        "rehype-raw": "^7.0.0",
-        "rehype-sanitize": "^6.0.0",
-        "rehype-slug": "^6.0.0",
-        "rehype-stringify": "^10.0.1",
-        "remark-directive": "^4.0.0",
-        "remark-frontmatter": "^5.0.0",
-        "remark-gfm": "^4.0.1",
-        "remark-math": "^6.0.0",
-        "remark-parse": "^11.0.0",
-        "remark-rehype": "^11.1.2",
-        "unified": "^11.0.5",
       },
       "devDependencies": {
-        "@types/mdast": "^4.0.4",
+        "@honoblog/markdown": "file:../shared/markdown",
         "bun-types": "^1.4.5",
         "typescript": "5.9.3",
         "vite": "^8.4.2",
@@ -87,6 +72,8 @@
     "@google/genai": ["@google/genai@3.6.1", "https://registry.npmmirror.com/@google/genai/-/genai-3.6.1.tgz", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.6.5", "ws": "^8.21.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg=="],
 
     "@hono/bun": ["@hono/bun@1.0.1", "https://registry.npmmirror.com/@hono/bun/-/bun-1.0.1.tgz", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-74m9j/JY6sPhjOnZZSSPFDRWWRVqO8jI7cDTrcjXP+qnlCMOu0BCLnjq31LrKsWGWW7SsRWDzqrf9vDfnwtStA=="],
+
+    "@honoblog/markdown": ["@honoblog/markdown@file:../shared/markdown", { "dependencies": { "@shikijs/rehype": "^4.6.1", "@types/hast": "^3.0.5", "@types/mdast": "^4.0.4", "hast-util-sanitize": "^5.0.2", "rehype-katex": "^7.0.1", "rehype-raw": "^7.0.0", "rehype-sanitize": "^6.0.0", "rehype-slug": "^6.0.0", "rehype-stringify": "^10.0.1", "remark-directive": "^4.0.0", "remark-frontmatter": "^5.0.0", "remark-gfm": "^4.0.1", "remark-math": "^6.0.0", "remark-parse": "^11.0.0", "remark-rehype": "^11.1.2", "unified": "^11.0.5" } }],
 
     "@oxc-project/types": ["@oxc-project/types@0.161.0", "https://registry.npmmirror.com/@oxc-project/types/-/types-0.161.0.tgz", {}, "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="],
 

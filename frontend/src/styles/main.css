@@ -171,20 +171,6 @@
 .markdown img {
   height: auto;
 }
-.code-block pre[style] {
-  background: var(--shiki-light-bg) !important;
-  color: var(--shiki-light) !important;
-}
-.code-block pre[style] span {
-  color: var(--shiki-light) !important;
-}
-[data-theme="dark"] .code-block pre[style] {
-  background: var(--shiki-dark-bg) !important;
-  color: var(--shiki-dark) !important;
-}
-[data-theme="dark"] .code-block pre[style] span {
-  color: var(--shiki-dark) !important;
-}
 .table-wrapper {
   max-width: 100%;
 }
@@ -345,18 +331,6 @@ html[data-reduce-motion=true] *, html[data-reduce-motion=true] *::before, html[d
 .text-button {
   padding: 6px 10px;
   color: rgb(var(--color-accent));
-}
-.toast-stack {
-  pointer-events: none;
-}
-.toast-enter-active,
-.toast-leave-active {
-  transition: opacity 0.15s, transform 0.15s;
-}
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translateY(8px);
 }
 html[data-reduce-motion=true] .drawer-panel li {
   animation-delay: 0s !important;

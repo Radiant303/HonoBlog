@@ -62,17 +62,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   background-position: right 8px center;
 }
 .view-menu { position: absolute; top: calc(100% + 4px); right: 0; }
-.table-loading { position: absolute; inset: 100px 0 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgb(var(--color-bg-primary) / .7); color: rgb(var(--color-text-secondary)); z-index: 5; }
 .admin-loader { width: 18px; height: 18px; border: 2px solid rgb(var(--color-accent) / .25); border-top-color: rgb(var(--color-accent)); border-radius: 50%; animation: spin .8s linear infinite; }
 .admin-error { padding: 12px; color: rgb(var(--color-danger)); }
 .admin-error button { text-decoration: underline; }
 .summary-input { min-height: 80px; }
 .preview-loading, .preview-empty { color: rgb(var(--color-text-secondary)); font-size: 12px; }
 .markdown-preview .markdown { max-width: none; }
-.editor-message { position: fixed; right: 22px; bottom: 22px; z-index: 100; max-width: min(440px, calc(100vw - 28px)); padding: 14px 18px; border-radius: 12px; background: rgb(var(--color-bg-popover)); box-shadow: 0 8px 30px rgb(0 0 0 / .16); line-height: 1.6; }
-.editor-message span, .editor-message a { display: block; margin-top: 4px; }
-.editor-message.error { color: rgb(var(--color-danger)); }
-.editor-message.success { color: rgb(var(--color-success)); }
 .settings-nav {
   display: grid;
   gap: 4px;
@@ -96,18 +91,15 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .model-settings .settings-section h2 { margin: 0; }
 .model-settings .form-group { min-width: 0; margin: 0; }
 .model-line { display: flex; align-items: center; gap: 10px; }
-.model-combobox { position: relative; flex: 1; min-width: 0; }
-.model-options { position: absolute; top: calc(100% + 4px); left: 0; width: 100%; max-height: 300px; overflow-y: auto; }
-.model-options button { justify-content: space-between; }
-.model-options button span { overflow: hidden; text-overflow: ellipsis; }
-.model-options button[aria-selected=true] { background: rgb(var(--color-accent) / .1); color: rgb(var(--color-accent)); }
+.model-line > .field-select { flex: 1; min-width: 0; }
+.model-line > .btn { height: 32px; min-height: 32px; }
 .model-empty { padding: 12px; color: rgb(var(--color-text-secondary)); text-align: center; }
 .password-box { position: relative; }
 .password-box input { padding-right: 40px; }
 .password-box button { position: absolute; top: 0; right: 5px; width: 32px; height: 32px; }
-.token-field { position: relative; }
+.token-field { display: block; position: relative; }
 .token-field input { padding-right: 68px; }
-.token-unit { position: absolute; top: 8px; right: 12px; color: rgb(var(--color-text-secondary)); font-size: 12px; pointer-events: none; }
+.token-unit { position: absolute; inset-block: 0; display: flex; align-items: center; right: 12px; color: rgb(var(--color-text-secondary)); font-size: 12px; pointer-events: none; }
 .settings-message { margin: 0; padding: 12px 20px; border-top: 1px solid var(--color-border-default); }
 .settings-message.error { color: rgb(var(--color-danger)); }
 .settings-message.success { color: rgb(var(--color-success)); }

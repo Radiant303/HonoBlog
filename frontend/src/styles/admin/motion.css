@@ -1,0 +1,66 @@
+/* Keep the shell stationary while the routed workspace enters. */
+.admin-route {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.admin-boot {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+.admin-progress {
+  position: fixed;
+  z-index: 1400;
+  inset: 0 0 auto;
+  height: 2px;
+  background: rgb(var(--color-text-secondary));
+  box-shadow: 0 0 6px rgb(var(--color-text-secondary) / .3);
+  pointer-events: none;
+  transform-origin: left;
+  opacity: 0;
+}
+#admin:has(.admin-skeleton) > .admin-progress {
+  opacity: 1;
+  transform: scaleX(.8);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #admin { --admin-ease: cubic-bezier(.33, 1, .68, 1); }
+  .admin-progress { transition: transform .15s, opacity .15s .15s; }
+  #admin:has(.admin-skeleton) > .admin-progress {
+    animation: admin-progress 8s cubic-bezier(.1,.65,.3,1) forwards;
+    transition: none;
+  }
+  .admin-route { animation: workspace-enter .15s var(--admin-ease); }
+  .admin-route .general > *,
+  .admin-route .model-settings,
+  .admin-route .editor-layout:not(.admin-skeleton),
+  .admin-route .traffic {
+    animation: adminFade .25s var(--admin-ease);
+  }
+  .admin-route .admin-table tbody:not(.admin-skeleton) tr {
+    animation: admin-row .15s var(--admin-ease) backwards;
+    animation-delay: calc(min(var(--item, 0), 7) * 30ms);
+  }
+  .admin-route .content-card,
+  .admin-route .metrics > section,
+  .admin-route .metrics .tile {
+    animation: admin-card-in .25s var(--admin-ease) backwards;
+    animation-delay: calc(min(var(--item, 0), 5) * 50ms);
+  }
+}
+@keyframes workspace-enter {
+  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(.01px); }
+}
+@keyframes admin-progress {
+  from { transform: scaleX(.08); }
+  to { transform: scaleX(.94); }
+}
+@keyframes admin-row {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes admin-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+}

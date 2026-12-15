@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useOverview } from '../../composables/useOverview';
@@ -27,14 +28,13 @@ const shares = computed(() => {
   ];
 });
 const bars=ref(false);
-const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'});
 const format = (value:number)=>value.toLocaleString('zh-CN');
 </script>
 <template>
   <header class="admin-page-head"><h1>管理概览</h1><div class="admin-page-actions"><RouterLink class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen"/>撰写文章</RouterLink></div></header>
   <div class="admin-content overview" :aria-busy="loading">
     <div class="period"><div class="segment" role="group" aria-label="统计范围"><button v-for="(label,id) in ranges" :key="id" :aria-pressed="id===range" @click="range=id">{{label}}</button></div></div>
-    <p v-if="loading" class="table-empty" role="status">正在统计访问与互动…</p>
+    <AdminSkeleton v-if="loading" kind="overview" label="正在统计访问与互动…" />
     <p v-else-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">重试</button></p>
     <template v-else-if="data">
       <div class="metrics">
@@ -44,13 +44,13 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
           <strong class="ref-main-number">{{format(data.reads)}}</strong>
         </section>
         <div class="tiles">
-          <section v-for="(metric,key) in metrics" :key="key" class="tile">
+          <section v-for="(metric,key,index) in metrics" :style="{ '--item': index+1 }" :key="key" class="tile">
             <div class="metric-icon"><img :src="iconPath(metric.icon)" alt=""></div>
             <strong class="ref-traffic-value">{{format(data[key])}}</strong>
             <h2>{{metric.title}}</h2>
           </section>
         </div>
-        <section class="breakdown">
+        <section class="breakdown" style="--item: 5">
           <h2>阅读 / 评论互动占比</h2>
           <div class="distribution">
             <svg viewBox="0 0 340 280" role="img" :aria-label="ratio===null?'暂无互动和阅读':`阅读占 ${ratio.toFixed(1)}%`">
@@ -80,12 +80,6 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
         </section>
       </div>
       <VisitorChart :data="data" v-model:bars="bars" />
-      <details class="counting"><summary>统计口径 · 北京时间 {{date.format(new Date(data.start))}} 至 {{date.format(new Date(data.updatedAt))}}</summary>
-        <p>每次成功进入公开页计一次访问；刷新重新计数，同一事件只计一次。访客按浏览器匿名标识在所选区间去重，各时间段独立计算。内容阅读包含文章详情与已发布的关于页。</p>
-        <p>近 7 天、近一月按 7 或 30 天，近三月按 13 个连续七天，半年和一年按 6 或 12 个自然月，均包含今天。今日和昨日访问按自然日统计。</p>
-        <p>评论 {{data.comments}} · 回复 {{data.replies}} · 赞 {{data.likes}}</p>
-        <p>互动按发生时间统计当前公开的评论、回复及有效点赞；关闭评论、屏蔽或删除父评论会同步扣除整条对话。</p>
-      </details>
     </template>
   </div>
 </template>
@@ -168,8 +162,6 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
 .legend { position: absolute; left: 16px; top: 12px; display: grid; gap: 8px; font-size: 12px; color: rgb(var(--color-text-secondary)); }
 .legend span::before { content: ''; display: inline-block; background: #fe8b4c; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
 .legend span+span::before { background: #8347fd; }
-.counting { margin-top: 12px; color: rgb(var(--color-text-secondary)); font-size: 12px; line-height: 1.8; }
-.counting summary { cursor: pointer; }
 @media (max-width: 1199px) {
   .metrics { grid-template-columns: minmax(0,3fr) minmax(0,4fr); }
   .breakdown { grid-column: 1/-1; }

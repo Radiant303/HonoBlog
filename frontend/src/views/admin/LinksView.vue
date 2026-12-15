@@ -1,19 +1,21 @@
 <script setup lang="ts">
+import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import type { LinkKind } from '../../common/management';
 import { useLinks } from '../../composables/useLinks';
 import AdminModal from '../../components/admin/AdminModal.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 const props=defineProps<{kind:LinkKind}>();
-const {label,imageLabel,records,page,more,loading,error,editing,id,removing,busy,formError,notice,preview,load,edit,commit}=useLinks(props.kind);
+const {label,imageLabel,records,page,more,loading,error,editing,id,removing,busy,preview,load,edit,commit}=useLinks(props.kind);
 const add=props.kind==='friends'?'添加友链':'新建项目';
 </script>
 <template>
   <header class="admin-page-head"><h1>{{label}}管理</h1><div class="admin-page-actions"><button class="btn btn-primary" @click="edit()"><i class="iconfont" :class="kind==='friends'?'icon-hearts':'icon-flask'"/>{{add}}</button></div></header>
   <div class="admin-content">
     <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="load()">重新加载</button></p>
-    <p v-if="loading" role="status">正在读取{{label}}…</p><p v-else-if="!records.length && !error" class="table-empty">还没有{{label}}</p>
-    <div class="content-card-grid">
-      <article class="admin-card content-card" v-for="row in records" :key="row.id">
+    <AdminSkeleton v-if="loading" :kind="kind" :label="'正在读取'+label+'…'" />
+    <p v-else-if="!records.length && !error" class="table-empty">还没有{{label}}</p>
+    <div v-else class="content-card-grid">
+      <article class="admin-card content-card" v-for="(row,index) in records" :style="{ '--item': index }" :key="row.id">
         <div v-if="kind==='projects'" class="project-cover">
           <img v-if="row.image" :key="row.image" :src="row.image" alt="" loading="lazy" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).hidden=true">
         </div>
@@ -55,12 +57,10 @@ const add=props.kind==='friends'?'添加友链':'新建项目';
         </div>
         <label class="switch-field"><strong>前台展示</strong><span class="switch"><input type="checkbox" v-model="editing.visible"><span class="switch-track"/></span></label>
       </div>
-      <p v-if="formError" class="admin-error" role="alert">{{formError}}</p>
     </form>
     <template #footer><button class="btn" :disabled="busy" @click="editing=undefined">取消</button><button form="link-form" class="btn btn-primary" :disabled="busy">保存{{label}}</button></template>
   </AdminModal>
   <ConfirmDialog v-if="removing" :title="`删除${label}？`" :text="`确认删除「${removing.title}」？如需稍后恢复，请使用隐藏开关。`" :busy="busy" @cancel="removing=undefined" @confirm="commit(removing,true)" />
-  <div v-if="notice" role="status" class="admin-toasts"><button class="admin-toast" @click="notice=''">{{notice}}</button></div>
 </template>
 <style scoped>
 .content-card { min-width: 0; display: flex; flex-direction: column; }

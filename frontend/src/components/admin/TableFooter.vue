@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import AdminSelect from './AdminSelect.vue';
 import { computed } from 'vue';
 
 const props = defineProps<{ page: number; total: number; loading: boolean; sizes: number[] }>();
 const size = defineModel<number>('pageSize', { required: true });
 const emit = defineEmits<{ change: [page: number] }>();
+const sizeOptions = computed(() => Object.fromEntries(props.sizes.map(n => [String(n), String(n)])));
+function changeSize(next: string) {
+  size.value = Number(next);
+  emit('change', 1);
+}
 const count = computed(() => Math.max(1, Math.ceil(props.total / size.value)));
 const pages = computed(() => {
   const length = Math.min(5, count.value);
@@ -15,15 +21,10 @@ const pages = computed(() => {
 <template>
   <footer class="table-footer">
     <span class="page-total">总计：<strong>{{ total }}</strong></span>
-    <label class="page-size">
-      <span class="page-size-label">每页行数</span>
-      <span class="admin-select">
-        <select v-model.number="size" class="admin-select-trigger" aria-label="每页行数" :disabled="loading" @change="emit('change', 1)">
-          <option v-for="n in sizes" :key="n" :value="n">{{ n }}</option>
-        </select>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5m-10 6 5 5 5-5"/></svg>
-      </span>
-    </label>
+    <div class="page-size">
+      <label for="page-size" class="page-size-label">每页行数</label>
+      <AdminSelect compact id="page-size" label="每页行数" :model-value="String(size)" :options="sizeOptions" :disabled="loading" @update:model-value="changeSize" />
+    </div>
     <nav class="pagination" aria-label="分页">
       <button type="button" class="page-button page-edge" aria-label="第一页" :disabled="loading || page <= 1" @click="emit('change', 1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5m7-10-5 5 5 5"/></svg>
@@ -45,9 +46,8 @@ const pages = computed(() => {
 
 <style scoped>
 svg { margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.page-size select { appearance: none; padding-right: 24px; }
-.admin-select svg { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; pointer-events: none; }
+.page-size .field-select { width: 68px; }
 @media (max-width: 639px) {
-  .table-footer .page-size select { background: rgb(var(--color-bg-secondary)); }
+  .page-size :deep(.admin-select-trigger) { background: rgb(var(--color-bg-secondary)); }
 }
 </style>

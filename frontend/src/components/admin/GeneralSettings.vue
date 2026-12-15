@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { SiteConfiguration } from '../../common/management';
+import TimeRange from './TimeRange.vue';
+import AdminSelect from './AdminSelect.vue';
 import SignatureEditor from './SignatureEditor.vue';
 const props = defineProps<{ section:string; busy:boolean }>();
 const form = defineModel<SiteConfiguration['settings']>({required:true});
@@ -29,7 +31,7 @@ const localDate = computed({
         </div>
         <label class="form-group">站点描述<textarea v-model="form.description" class="form-textarea" rows="3" maxlength="2000"/></label>
         <div class="form-grid">
-          <label class="form-group">语言<select v-model="form.language" class="form-select"><option value="zh-CN">zh-CN</option><option value="en-US">en-US</option></select></label>
+          <div class="form-group"><label for="site-language">语言</label><AdminSelect id="site-language" v-model="form.language" label="语言" :options="{'zh-CN':'zh-CN','en-US':'en-US'}" /></div>
           <label class="form-group">每页文章数<input v-model.number="form.pageSize" class="form-control" type="number" min="1" max="50" required></label>
         </div>
       </section>
@@ -69,16 +71,17 @@ const localDate = computed({
     <section v-show="section==='appearance'" class="settings-section">
       <h2>主题强调色</h2>
       <div class="color-swatches"><button v-for="color in colors" :key="color" type="button" class="color-swatch" :class="{active:form.accent===color}" :style="{background:color==='random'?'conic-gradient('+colors.slice(1).join(',')+')':color}" :aria-pressed="form.accent===color" :aria-label="color==='random'?'随机配色':color" @click="form.accent=color"/></div>
-      <span class="form-help">{{form.accent==='random'?'每次加载随机选择配色':form.accent}} · 深色模式使用对应的浅色强调色</span>
       <label class="switch-field"><strong>特殊日期开启灰度</strong><span class="switch"><input v-model="form.grayDays" type="checkbox"><span class="switch-track"/></span></label>
       <label class="switch-field"><strong>减少动效</strong><span class="switch"><input v-model="form.reduceMotion" type="checkbox"><span class="switch-track"/></span></label>
-      <div class="inline"><label class="form-group">站点运行起始时间（本地时间）<input v-model="localDate" class="form-control" type="datetime-local" step="1"></label><button type="button" class="btn" @click="form.startTime=new Date().toISOString()">现在</button><button type="button" class="btn" @click="form.startTime=new Date(new Date().setHours(0,0,0,0)).toISOString()">今天</button></div>
+      <div class="form-group">
+        <label for="site-start">站点运行起始时间（本地时间）</label>
+        <TimeRange single id="site-start" label="站点运行起始时间" v-model:from="localDate" />
+      </div>
     </section>
     <div v-show="section==='services'">
       <section class="settings-section">
         <h2>评论与友链</h2>
         <label class="switch-field"><strong>仅允许登录用户评论</strong><span class="switch"><input v-model="form.requireLogin" type="checkbox"><span class="switch-track"/></span></label>
-        <p class="form-help">未配置 GitHub 登录时，此限制暂不生效，游客可直接评论；配置后按此开关执行。</p>
         <label class="switch-field"><strong>新评论需要审核</strong><span class="switch"><input v-model="form.moderateComments" type="checkbox"><span class="switch-track"/></span></label>
         <label class="switch-field"><strong>开启友链评论</strong><span class="switch"><input v-model="form.friendsComments" type="checkbox"><span class="switch-track"/></span></label>
         <label class="form-group">友链申请说明<textarea v-model="form.friendsApplication" class="form-textarea" rows="4" maxlength="3000"/></label>
@@ -107,8 +110,6 @@ const localDate = computed({
 .social-name { max-width: 28%; }
 .inline input { min-width: 0; }
 .inline .btn { flex-shrink: 0; }
-.inline:has([type=datetime-local]) { align-items: end; flex-wrap: wrap; }
-.inline:has([type=datetime-local]) label { min-width: 200px; }
 @media (max-width: 420px) {
   .inline { flex-wrap: wrap; }
   .inline .social-name { max-width: 100%; }

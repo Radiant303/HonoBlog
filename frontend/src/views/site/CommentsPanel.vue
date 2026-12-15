@@ -5,7 +5,7 @@ import CommentText from '../../components/site/CommentText';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 import type { Order } from '../../common/comments';
 const props = defineProps<{path:string}>();
-const {root,input,data,order,draft,preview,reply,busy,loading,notice,threads,unavailable,load,login,logout,submit,like,respond} = useComments(props.path);
+const {root,input,data,order,draft,preview,reply,busy,loading,threads,unavailable,load,login,logout,submit,like,respond} = useComments(props.path);
 const sorts: Record<Order,string> = {asc:'按正序',desc:'按倒序',hot:'按热度'};
 const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Latin}\p{Script=Cyrillic}\d_]+/gu)?.length ?? 0);
 </script>
@@ -14,19 +14,25 @@ const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Lati
     <noscript>启用 JavaScript 后可查看和发表本站评论。</noscript>
     <form class="comment-compose" @submit.prevent="submit">
       <div class="comment-panel">
-        <div v-if="data?.viewer" class="comment-replying"><UserAvatar :src="data.viewer.avatarUrl" /> <strong>{{ data.viewer.displayName }}</strong><button type="button" :disabled="busy || loading" @click="logout">退出登录</button></div>
+        <div v-if="data?.viewer" class="comment-replying"><UserAvatar :src="data.viewer.avatarUrl" /> <strong>{{ data.viewer.displayName || data.viewer.login }}</strong><button type="button" :disabled="busy || loading" @click="logout">退出登录</button></div>
         <div v-if="reply" class="comment-replying">回复 {{ reply.author }}<button type="button" @click="respond()">取消回复</button></div>
         <textarea ref="input" v-model="draft" maxlength="10000" :readonly="busy" aria-label="评论内容" placeholder="发条友善的评论吧（支持 Markdown 语法）…" @keydown="e => { if (e.key === 'Enter' && !e.isComposing && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(); } }" />
-        <div v-if="preview" class="comment-preview"><strong>预览：</strong><CommentText :text="draft" /></div>
+        <section v-if="preview" id="comment-preview" class="comment-preview" aria-label="评论预览">
+          <hr>
+          <h4>预览:</h4>
+          <CommentText :text="draft" preview />
+        </section>
         <div class="comment-toolbar">
-          <a class="comment-tool" aria-label="Markdown 语法指南" href="https://docs.github.com/zh/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer"><b>M↓</b></a>
-          <button class="comment-tool" type="button" aria-label="预览" :aria-pressed="preview" @click="preview = !preview"><i class="iconfont icon-search" /></button>
+          <a class="comment-tool" aria-label="Markdown 语法指南" href="https://docs.github.com/zh/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 16V9l3.5 4L12 9v7m5-7v6m-2.5-2.5L17 15l2.5-2.5"/></svg></a>
+          <button class="comment-tool" type="button" aria-label="预览" :title="preview ? '收起预览' : '预览评论'" :aria-pressed="preview" :aria-expanded="preview" :aria-controls="preview ? 'comment-preview' : undefined" @click="preview = !preview">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+          </button>
           <span class="comment-word-count">{{ count }} 字</span>
           <button v-if="!data?.viewer && data?.oauthConfigured !== false" class="comment-button" type="button" aria-label="使用 GitHub 登录" :disabled="!data || busy || loading" @click="login">登录</button>
           <button v-if="data && (data.viewer || !data.requireLogin)" class="comment-button comment-submit" :disabled="busy || loading">提交</button>
         </div>
       </div>
-      <p role="status" class="comment-notice">{{ notice || (data?.needsSetup && data?.oauthConfigured !== false ? '站点尚未初始化。' : '') }}</p>
+      <p role="status" class="comment-notice">{{ (data?.needsSetup && data?.oauthConfigured !== false ? '站点尚未初始化。' : '') }}</p>
     </form>
     <div class="comment-heading"><h2>{{ data?.total || '' }} 评论</h2><button v-for="(label,key) in sorts" :key="key" :disabled="busy || loading" :aria-pressed="order === key" @click="load(1,key)">{{ label }}</button></div>
     <div class="comment-list">

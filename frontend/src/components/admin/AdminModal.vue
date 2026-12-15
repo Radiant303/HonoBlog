@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue';
+import { inject, onMounted, onBeforeUnmount, ref, type Ref } from 'vue';
 const props = defineProps<{title:string; busy?:boolean; alert?:boolean}>();
 const emit = defineEmits<{ close:[] }>();
 const dialog = ref<HTMLDialogElement>();
+const activeDialog = inject<Ref<HTMLDialogElement | undefined> | null>('admin-dialog', null);
 let previous: HTMLElement | null, overflow: string;
 onMounted(() => {
   previous = document.activeElement as HTMLElement;
   overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
   dialog.value?.showModal();
+  if (activeDialog) activeDialog.value = dialog.value;
 });
-onBeforeUnmount(() => { dialog.value?.close(); document.body.style.overflow = overflow; previous?.focus(); });
+onBeforeUnmount(() => {
+  if (activeDialog && activeDialog.value === dialog.value) activeDialog.value = undefined;
+  dialog.value?.close();
+  document.body.style.overflow = overflow;
+  previous?.focus();
+});
 function close() { if (!props.busy) emit('close'); }
 </script>
 <template>

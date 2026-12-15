@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import ToastHost from '../src/components/shared/ToastHost.vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -28,12 +29,14 @@ test('模型回读失败、模型草稿不完整时可保存常规配置，切�
   await router.replace('#settings-ai'); await flushPromises();
   await view.get('#api-key').setValue('draft'); await view.get('#reveal-key').trigger('click');
   await router.replace('#settings-basic'); await flushPromises();
+  const toasts = mount(ToastHost);
   await view.get('.admin-page-actions button').trigger('click'); await flushPromises();
   expect(requests.mock.calls).toHaveLength(3);
   const [url,options]=requests.mock.calls[2]!;
   expect(url).toBe('/api/admin/settings');
   expect(JSON.parse(String(options.body))).toEqual({settings:{...initial.settings,title:'新标题'},version:0});
-  expect(view.text()).toContain('常规设置已保存');
+  expect(toasts.text()).toContain('常规设置已保存');
+  toasts.unmount();
   await router.replace('#settings-ai'); await flushPromises();
   expect((view.get('#api-key').element as HTMLInputElement).value).toBe('draft');
   expect(view.get('#api-key').attributes('type')).toBe('password');

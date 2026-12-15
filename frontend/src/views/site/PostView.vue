@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from "vue";
-import { NOTIFY_KEY, SITE_STATE_KEY } from "../../common/types";
+import { UI } from "../../common/ui";
+import { SITE_STATE_KEY } from "../../common/types";
 import { formatPostDate, formatModifiedDate, isOutdated, canonicalUrl } from "../../utils/format";
 import { copyText } from "../../utils/clipboard";
 import ReadingAside from "../../components/site/ReadingAside.vue";
@@ -8,14 +9,14 @@ import ShareDialog from "../../components/site/ShareDialog.vue";
 import RewardDialog from "../../components/site/RewardDialog.vue";
 import CommentsPanel from './CommentsPanel.vue';
 import AuthorSignature from "../../components/shared/AuthorSignature.vue";
-const state = inject(SITE_STATE_KEY)!, notify = inject(NOTIFY_KEY)!;
+const state = inject(SITE_STATE_KEY)!;
 const share = ref(false), reward = ref(false);
 const page = computed(() => state.page.kind === "post" ? state.page : null);
 const canonical = computed(() => canonicalUrl(state.settings.url ?? state.origin, page.value?.post.url ?? state.path));
 const outdated = computed(() => page.value ? isOutdated(page.value.post.date, page.value.post.lastMod, new Date()) : false);
 async function copyArticleLink() {
-  try { await copyText(canonical.value); notify("已复制文章链接"); }
-  catch { notify("复制失败，请选中链接手动复制。"); }
+  try { await copyText(canonical.value); UI.toast("文章链接已复制"); }
+  catch { UI.toast("文章链接复制失败", {type:"error",description:"请选中链接手动复制"}); }
 }
 </script>
 

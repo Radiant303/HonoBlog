@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import ToastHost from '../src/components/shared/ToastHost.vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
@@ -37,7 +38,7 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
   const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [router] } });
   await flushPromises();
   expect((wrapper.get('#post-tags').element as HTMLInputElement).value).toBe('video，排版');
-  expect((wrapper.get('#post-category').element as HTMLInputElement).value).toBe('教程');
+  expect(wrapper.get('#post-category').text()).toBe('教程');
   const save = wrapper.findAll('button').find((button) => button.text().includes('发布更新'))!;
   await save.trigger('click');
   await save.trigger('click');
@@ -49,9 +50,77 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
     tags: [{ name: 'video', slug: 'video' }, { name: '排版', slug: 'typography' }],
     categories: [{ name: '教程', slug: 'guide' }],
   });
+  const toasts = mount(ToastHost);
   finishSave(Response.json({ post: { ...original, ...savedBody.post, status: 'published', version: 8, updatedAt: '2026-01-01T00:00:00.000Z' } }));
   await flushPromises();
-  expect(wrapper.text()).toContain('文章已保存并发布');
+  expect(toasts.text()).toContain('文章已发布');
+  toasts.unmount();
   expect(wrapper.text()).toContain('版本 8');
   wrapper.unmount();
+});
+
+test('草稿保存前校验必填项，成功后恢复原值或返回列表不提示放弃修改', async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/admin/posts', component: { template: '<div />' } },
+    { path: '/admin/posts/new', name: 'post-new', component: EditorView },
+    { path: '/admin/posts/:id/edit', name: 'post-edit', component: EditorView },
+  ] });
+  let saved: Record<string, unknown> | undefined;
+  const writes: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+    if (input.endsWith('taxonomies')) return Response.json({ tags: [], categories: [] });
+    if (input.endsWith('preview')) return Response.json({ wordCount: 1, contentHtml: '<p>正文</p>' });
+    if (init?.body) {
+      const { post, status } = JSON.parse(String(init.body));
+      writes.push(status);
+      if (post.slug === 'taken') return Response.json({ code:'SLUG_CONFLICT', message:'固定链接已占用' }, { status:409 });
+      saved = { ...post, id: 5, version: 1, status };
+    }
+    return Response.json({ post: saved });
+  }));
+  await router.push('/admin/posts/new');
+  const wrapper = mount(defineComponent({ render: () => h(RouterView, { key: router.currentRoute.value.path }) }),
+    { attachTo: document.body, global: { plugins: [router] } });
+  const toasts = mount(ToastHost);
+  const save = async () => {
+    await wrapper.findAll('button').find(el => el.text() === '保存草稿')!.trigger('click');
+    await flushPromises();
+  };
+  const unload = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  try {
+    await flushPromises();
+    await wrapper.get('#post-title').setValue('   ');
+    await wrapper.get('#article-markdown').setValue('正文');
+    await save();
+    expect(wrapper.findAll('input[aria-invalid=true]')).toHaveLength(2);
+    expect(toasts.text()).toContain('请填写固定链接和文章标题');
+    expect(document.activeElement?.id).toBe('post-slug');
+    await wrapper.get('#post-title').setValue('笔记');
+    await wrapper.get('#post-slug').setValue('a/b');
+    await save();
+    expect(writes).toEqual([]);
+    await wrapper.get('#post-slug').setValue('taken');
+    await save();
+    expect(unload()).toBe(true);
+    expect(toasts.text()).toContain('固定链接已占用');
+    expect((wrapper.get('#article-markdown').element as HTMLTextAreaElement).value).toBe('正文');
+    await wrapper.get('#post-slug').setValue('draft-first');
+    await save();
+    expect(router.currentRoute.value.path).toBe('/admin/posts/5/edit');
+    expect(writes).toEqual(['draft', 'draft']);
+    expect(unload()).toBe(false);
+    await wrapper.get('#post-title').setValue('新标题');
+    expect(unload()).toBe(true);
+    await wrapper.get('#post-title').setValue('笔记');
+    expect(unload()).toBe(false);
+    await router.push('/admin/posts');
+    expect(router.currentRoute.value.path).toBe('/admin/posts');
+  } finally {
+    wrapper.unmount();
+    toasts.unmount();
+  }
 });

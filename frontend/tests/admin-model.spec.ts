@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
-import { defineComponent } from "vue";
+import { defineComponent, h } from "vue";
+import ToastHost from "../src/components/shared/ToastHost.vue";
 import { useModelConfig } from "../src/composables/useModelConfig";
 
 function setup() {
   let composable!: ReturnType<typeof useModelConfig>;
-  const wrapper = mount(defineComponent({ setup() { composable = useModelConfig(); return () => null; } }));
+  const wrapper = mount(defineComponent({ setup() { composable = useModelConfig(); return () => h(ToastHost); } }));
   return { model: composable, wrapper };
 }
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
@@ -49,7 +50,8 @@ describe("模型配置页面状态", () => {
     expect(model.apiKey.value).toBe(""); expect(model.hasApiKey.value).toBe(true);
     expect(savedBody).toContain('"modelId":"gpt-test"');
     expect(savedBody).not.toContain("encrypted");
-    expect(model.notice.value).not.toContain("temporary-secret");
+    expect(wrapper.text()).toContain("模型设置已保存");
+    expect(wrapper.text()).not.toContain("temporary-secret");
     model.contextLength.value = 65537; expect(model.canSave.value).toBe(false);
     wrapper.unmount();
   });

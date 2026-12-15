@@ -3,11 +3,10 @@ import { onBeforeRouteLeave } from 'vue-router';
 import { postsApi } from '../admin/api';
 import { management } from '../api/management';
 import type { AboutForm } from '../common/management';
-import { useNotice } from './useNotice';
+import { UI, toastError } from '../common/ui';
 
 export function useAbout() {
   const draft=ref<AboutForm>(), saved=ref(''), preview=ref(''), previewError=ref(''), error=ref(''), busy=ref(false);
-  const {notice,notify}=useNotice();
   const controller=new AbortController();
   const dirty=computed(()=>!!draft.value && saved.value!==JSON.stringify(draft.value));
   function leave(event:BeforeUnloadEvent) { if (dirty.value) {event.preventDefault();event.returnValue='';} }
@@ -28,10 +27,14 @@ export function useAbout() {
     try {
       const page=save?await management.saveAbout(draft.value!):await management.about(controller.signal);
       saved.value=JSON.stringify(page); draft.value=page;
-      if(save) notify('关于内容已更新');
-    } catch(e) { error.value=(e as Error).message; } finally { busy.value=false; }
+      if(save) UI.toast('关于内容已更新');
+    } catch(e) {
+      if (controller.signal.aborted) return;
+      if (!save) error.value=(e as Error).message;
+      toastError(save ? '关于内容保存失败' : '关于内容加载失败', e);
+    } finally { busy.value=false; }
   }
   onMounted(()=>{window.addEventListener('beforeunload',leave); void persist();});
   onBeforeUnmount(()=>{window.removeEventListener('beforeunload',leave); controller.abort();});
-  return {draft,preview,previewError,error,busy,notice,persist};
+  return {draft,preview,previewError,error,busy,persist};
 }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { ref } from 'vue';
 import { useAbout } from '../../composables/useAbout';
-const { draft,preview,previewError,error,busy,notice,persist } = useAbout();
+const { draft,preview,previewError,error,busy,persist } = useAbout();
 const source=ref<HTMLTextAreaElement>();
 function insert(left:string,right='') {
   const area=source.value!;
@@ -48,9 +49,9 @@ function insert(left:string,right='') {
           </div>
         </section>
       </div>
-    </fieldset><p v-else-if="busy">正在加载…</p>
+    </fieldset>
+    <AdminSkeleton v-else-if="busy" kind="editor" label="正在加载关于内容…" />
   </form>
-  <div v-if="notice" class="admin-toasts" role="status"><button class="admin-toast" @click="notice=''">{{notice}}</button></div>
 </template>
 <style scoped>
 fieldset{margin:0;border:none;min-width:0;padding:0}

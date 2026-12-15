@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { toastError } from '../common/ui';
 import { getOverview } from '../api/overview';
 import type { Overview, Range } from '../common/overview';
 
@@ -14,7 +15,7 @@ export function useOverview() {
       const response = await getOverview(range.value, controller.signal);
       if (!controller.signal.aborted) data.value = response;
     } catch(cause) {
-      if (!controller.signal.aborted) error.value = (cause as Error).message;
+      if (!controller.signal.aborted) { error.value = (cause as Error).message; toastError('统计数据加载失败',cause); }
     } finally {
       if (!controller.signal.aborted) loading.value = false;
     }

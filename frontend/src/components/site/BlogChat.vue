@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { UI } from "../../common/ui";
 import type { ChatTurn } from "../../common/chat";
 import { copyText } from "../../utils/clipboard";
 import ChatReply from "./ChatReply.vue";
@@ -8,27 +9,21 @@ const props = defineProps<{ slug?: string; turns: ChatTurn[]; busy: boolean }>()
 const emit = defineEmits<{ send: [question: string]; stop: []; reset: [] }>();
 const root = ref<HTMLElement>(), thread = ref<HTMLElement>(), input = ref<HTMLTextAreaElement>();
 const launcher = ref<HTMLButtonElement>(), closeButton = ref<HTMLButtonElement>();
-const open = ref(false), draft = ref(""), composing = ref(false), note = ref("");
+const open = ref(false), draft = ref(""), composing = ref(false);
 const tooLong = computed(() => Array.from(draft.value.trim()).length > 2000);
 const canSend = computed(() => !composing.value && !tooLong.value && !!draft.value.trim() && !props.busy);
 const sendLabel = computed(() => props.busy ? "停止生成" : "发送消息");
 const speaking = ref<number>();
 let utterance: SpeechSynthesisUtterance | undefined;
-let noteTimer: ReturnType<typeof setTimeout> | undefined;
 let action = 0;
 
-function notify(message: string) {
-  clearTimeout(noteTimer);
-  note.value = message;
-  if (message) noteTimer = setTimeout(() => { note.value = ""; }, 3500);
-}
 async function copy(text: string) {
   const id = ++action;
   try {
     await copyText(text);
-    if (id === action) notify("已复制回复");
+    if (id === action) UI.toast("回复已复制");
   } catch {
-    if (id === action) notify("复制失败，请选中文字手动复制");
+    if (id === action) UI.toast("回复复制失败", {type:"error",description:"请选中文字手动复制"});
   }
 }
 function silence() {
@@ -41,21 +36,21 @@ function speak(turn: ChatTurn) {
   const playing = speaking.value === turn.id;
   silence();
   if (playing) return;
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return notify("当前浏览器不支持朗读");
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return UI.toast("浏览器不支持朗读", {type:"warning"});
   const voice = new SpeechSynthesisUtterance(turn.text);
   voice.lang = document.documentElement.lang || "zh-CN";
   voice.onend = voice.onerror = (event: SpeechSynthesisEvent) => {
     if (utterance !== voice) return;
     speaking.value = undefined;
     utterance = undefined;
-    if (event.type === "error") notify("暂时无法朗读，请检查系统语音设置");
+    if (event.type === "error") UI.toast("回复朗读失败", {type:"error",description:"请检查系统语音设置"});
   };
   utterance = voice;
   speaking.value = turn.id;
   try { window.speechSynthesis.speak(voice); }
-  catch { silence(); notify("暂时无法朗读，请检查系统语音设置"); }
+  catch { silence(); UI.toast("回复朗读失败", {type:"error",description:"请检查系统语音设置"}); }
 }
-function clearActions() { action++; silence(); notify(""); }
+function clearActions() { action++; silence(); }
 
 function fit() {
   if (!open.value || !root.value) return;
@@ -78,7 +73,7 @@ function scrollToEnd() {
 watch(draft, resizeInput, { flush: "post" });
 watch(() => {
   const last = props.turns.at(-1);
-  return [last?.id, last?.tools.length, last?.text, last?.status, last?.failure, note.value];
+  return [last?.id, last?.tools.length, last?.text, last?.status, last?.failure];
 }, ([id], [previous]) => {
   const el = thread.value;
   if (el && (id !== previous || el.scrollHeight - el.scrollTop - el.clientHeight < 48)) void nextTick(scrollToEnd);
@@ -194,7 +189,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="bc-foot">
-        <div class="bc-note" role="status">{{ tooLong ? '问题最多 2000 字，请缩短后再发送。' : note }}</div>
+        <div class="bc-note" role="status">{{ tooLong ? '问题最多 2000 字，请缩短后再发送。' : '' }}</div>
         <form class="bc-composer" @submit.prevent="send()">
           <textarea ref="input" v-model="draft" aria-label="输入消息" rows="1" placeholder="输入消息…" autocomplete="off"
             :aria-invalid="tooLong" @keydown.enter="enter" @compositionstart="composing = true" @compositionend="composing = false"></textarea>

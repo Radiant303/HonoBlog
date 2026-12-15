@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toastError } from "../common/ui";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useFocusTrap } from '../composables/useFocusTrap';
@@ -56,10 +57,9 @@ function goFirst(event: KeyboardEvent) {
   const page=filteredPages.value[0];
   if(page) {quickOpen.value=false; void router.push(page.path);}
 }
-const logoutError=ref('');
 async function logout() {
   try { await authApi.logout(); clearSession(); await router.push('/admin/login'); }
-  catch { logoutError.value='退出失败，请重试。'; }
+  catch (cause) { toastError('退出登录失败',cause); }
 }
 watch(()=>router.currentRoute.value.path,()=>{ drawer.value=false; quickOpen.value=false; });
 onMounted(()=>{
@@ -80,7 +80,7 @@ onBeforeUnmount(()=>{
     <aside ref="sidebar" class="admin-sidebar" :class="{open:drawer}" :inert="(mobile&&!drawer)||quickOpen" aria-label="后台导航" :role="drawer?'dialog':undefined" :aria-modal="drawer || undefined">
       <nav class="admin-nav">
         <template v-for="(page,i) in navigation" :key="page.path">
-          <div v-if="i===0 || i===3" class="admin-nav-label" :class="{'admin-nav-label-spaced':i===3}">{{i===0?'内容管理':'内容设置'}}</div>
+          <div v-if="i===0 || i===3" class="admin-nav-label" :class="{'admin-nav-label-spaced':i===3}">{{i===0?'管理':'设置'}}</div>
           <RouterLink :to="page.path" :title="page.title" :aria-label="page.title" :class="{active:$route.path===page.path || (page.path==='/admin/posts' && $route.path.startsWith('/admin/posts/'))}" @click="drawer=false">
             <i class="iconfont" :class="page.icon" aria-hidden="true"/><span>{{page.title}}</span><span v-if="page.path==='/admin/comments' && pending" class="nav-count">{{pending}}</span>
           </RouterLink>
@@ -89,7 +89,6 @@ onBeforeUnmount(()=>{
       <div class="admin-sidebar-bottom">
         <a class="back-blog" href="/" target="_blank" rel="noopener" aria-label="返回博客"><i class="iconfont icon-arrow-left-up"/><span>返回博客</span><i class="iconfont icon-external-link"/></a>
         <button class="back-blog admin-logout" type="button" aria-label="退出登录" @click="logout"><i class="iconfont icon-close"/><span>退出登录</span></button>
-        <span v-if="logoutError" role="alert">{{logoutError}}</span>
         <div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="后台主题"><div class="theme-thumb" :style="{ transform: `translateX(${themeOffset}px)` }" /><div class="theme-buttons">
           <button v-for="item in ['light','system','dark']" :key="item" type="button" :aria-label="item" :aria-checked="theme===item" role="radio" @click="applyTheme(item as 'light' | 'system' | 'dark')"><i class="iconfont" :class="`icon-${item==='light'?'sun':item==='dark'?'moon':'computer'}`"/></button>
         </div></div></div>
@@ -99,7 +98,9 @@ onBeforeUnmount(()=>{
       <div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起或展开后台导航" :aria-expanded="mobile?drawer:!collapsed" @click="toggleSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><RouterLink class="admin-topbar-brand" to="/admin"><img src="/images/hanbing.jpg" alt="HonoBlog"><strong>Blog Admin</strong></RouterLink></div>
       <div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能（Ctrl K）" @click="openQuick"><i class="iconfont icon-search"/></button><RouterLink class="admin-avatar-link" to="/admin/settings" :aria-label="`${user?.displayName || user?.login || '管理员'}的设置`"><UserAvatar class="admin-avatar" :src="user?.avatarUrl ?? null"/><span class="admin-user-name">{{user?.displayName || user?.login}}</span></RouterLink></div>
     </header>
-    <main class="admin-main" id="admin-main" :inert="drawer||quickOpen"><RouterView :key="$route.path"/></main>
+    <main class="admin-main" id="admin-main" :inert="drawer||quickOpen">
+      <div class="admin-route" :key="$route.path"><RouterView /></div>
+    </main>
     <div v-if="quickOpen" class="admin-modal-root open">
       <div class="admin-modal-overlay" @click="quickOpen=false"/>
       <section ref="quick" class="admin-modal-content admin-quick" role="dialog" aria-modal="true" aria-label="快速前往">

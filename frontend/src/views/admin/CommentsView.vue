@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, reactive, ref } from 'vue';
 import { useReview } from '../../composables/useReview';
 import AdminModal from '../../components/admin/AdminModal.vue';
 import TableActionIcon from '../../components/admin/TableActionIcon.vue';
 import TableFooter from '../../components/admin/TableFooter.vue';
 import { formatAdminDate } from '../../utils/format';
-import FilterSelect from '../../components/admin/FilterSelect.vue';
+import AdminSelect from '../../components/admin/AdminSelect.vue';
 import TimeRange from '../../components/admin/TimeRange.vue';
 import RowMenu from '../../components/admin/RowMenu.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
-const { filters,result,selected,detail,deleting,busy,loading,error,notice,copy,review,search,load } = useReview();
+const { filters,result,selected,detail,deleting,busy,loading,error,copy,review,search,load } = useReview();
 const view = ref(false), labels = { author:'评论者',content:'评论内容',article:'所属文章',status:'状态',time:'提交时间' };
 const show = reactive({author:true,content:true,article:true,status:true,time:true});
 const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
@@ -26,7 +27,7 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
           <input class="form-control" v-model="filters.author" aria-label="搜索评论者" placeholder="搜索评论者…" maxlength="200">
           <input class="form-control" v-model="filters.content" aria-label="搜索评论内容" placeholder="搜索评论内容…" maxlength="200">
           <input class="form-control" v-model="filters.article" aria-label="搜索文章" placeholder="搜索文章…" maxlength="200">
-          <FilterSelect v-model="filters.status" faceted label="评论状态" placeholder="全部状态" :options="statuses"/>
+          <AdminSelect id="filter-status" v-model="filters.status" faceted label="评论状态" search-label="搜索评论状态" :options="statuses"/>
         </div>
         <div class="filter-footer"><button class="btn" data-reset-filters type="button" @click="search(true)">重置</button><button class="btn btn-primary" data-apply-filters>搜索</button>
           <div class="view-options" @keydown.esc="view=false" @focusout="e=>{if(!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) view=false}"><button class="btn" data-view-options type="button" :aria-expanded="view" @click="view=!view">查看</button>
@@ -52,10 +53,12 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
             <col style="width:144px">
           </colgroup>
           <thead><tr>
-          <th class="check-cell"><input type="checkbox" aria-label="全选" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
+          <th class="check-cell"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
           <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="table-actions-head">操作</th>
-        </tr></thead><tbody>
-          <tr v-for="row in result.items" :key="row.id" :class="{selected:selected.includes(row.id)}">
+        </tr></thead>
+        <AdminSkeleton v-if="loading" kind="table" label="正在加载评论…" :columns="2 + Object.values(show).filter(Boolean).length" />
+        <tbody v-else>
+          <tr v-for="(row,index) in result.items" :style="{ '--item': index }" :key="row.id" :class="{selected:selected.includes(row.id)}">
             <td class="check-cell"><input type="checkbox" v-model="selected" :value="row.id" :aria-label="`选择 ${row.author} 的评论`"></td>
             <td v-if="show.author" class="review-author-cell"><div class="comment-author"><UserAvatar class="comment-avatar" :src="row.avatar" /><div><strong>{{row.author}}</strong><span v-if="row.login">@{{row.login}}</span></div></div></td>
             <td v-if="show.content" class="review-message"><button class="comment-content" @click="detail=row">{{ row.parentId?'回复：':'' }}{{row.content}}</button></td>
@@ -69,14 +72,13 @@ const rows = computed(() => result.items.filter(row => selected.value.includes(r
             </div></td>
           </tr>
         </tbody></table>
-        <p v-if="loading" role="status">正在加载评论…</p><p class="table-empty" v-else-if="!result.items.length && !error">没有找到符合筛选条件的评论。</p>
+        <p class="table-empty" v-if="!loading && !result.items.length && !error">没有找到符合筛选条件的评论。</p>
       </div>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" v-model:page-size="result.pageSize" :loading="loading"
       :sizes="[10,20,30,40,50,100]" @change="load" />
     <AdminModal v-if="detail" title="评论详情" @close="detail=undefined"><div class="review-author"><UserAvatar :src="detail.avatar" />{{detail.author}} {{detail.login?'@'+detail.login:''}}</div><p style="white-space:pre-wrap">{{detail.content}}</p><p>{{detail.article}} · {{new Date(detail.createdAt).toLocaleString('zh-CN')}}</p>{{statuses[detail.status]}} · {{detail.likes}} 个赞</AdminModal>
     <ConfirmDialog v-if="deleting.length" :title="`删除 ${deleting.length} 条评论？`" text="评论及其回复将在公开页面隐藏。" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />
-    <div v-if="notice" class="admin-toasts" role="status"><button class="admin-toast" @click="notice=''">{{notice}}</button></div>
   </div>
 </template>
 <style scoped>

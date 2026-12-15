@@ -56,5 +56,4 @@ export interface PageTransitionHooks {
   cancel(path: string): void;
 }
 export const SITE_STATE_KEY = Symbol("site-state") as import("vue").InjectionKey<SiteState>;
-export const NOTIFY_KEY = Symbol("notify") as import("vue").InjectionKey<(message: string) => void>;
 export const PAGE_TRANSITION_KEY = Symbol("page-transition") as import("vue").InjectionKey<PageTransitionHooks>;

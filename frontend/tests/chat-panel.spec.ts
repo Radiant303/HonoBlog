@@ -1,3 +1,4 @@
+import ToastHost from '../src/components/shared/ToastHost.vue';
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -169,9 +170,11 @@ describe("公开站点对话", () => {
     expect(wrapper.get(".bc-compact").attributes("style")).toContain("--bc-height: 360px");
     fetcher.mockImplementation(async () => answer());
     await ask("id");
+    const toasts = mount(ToastHost);
     await wrapper.get('[aria-label="复制回复"]').trigger("click");
     expect(write).toHaveBeenCalledWith(text.text);
-    expect(wrapper.text()).toContain("已复制回复");
+    expect(toasts.text()).toContain("回复已复制");
+    toasts.unmount();
     const voice = () => wrapper.get('[aria-label="朗读回复"]').trigger("click");
     await voice();
     expect(speech.speak.mock.calls[0]![0].text).toBe(text.text);

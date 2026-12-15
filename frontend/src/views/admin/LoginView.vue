@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toastError } from "../../common/ui";
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import UserAvatar from '../../components/shared/UserAvatar.vue';
@@ -27,7 +28,7 @@ async function login() {
       needsOAuthSetup.value ? { ...oauthForm } : undefined);
     password.value = ""; oauthForm.clientSecret = "";
     location.assign(result.authorizationUrl);
-  } catch (cause) { error.value = cause instanceof ApiRequestError ? cause.message : "无法发起 GitHub 登录，请重试。"; loading.value = false; }
+  } catch (cause) { toastError("登录请求失败", cause); error.value = cause instanceof ApiRequestError ? cause.message : "无法发起 GitHub 登录，请重试。"; loading.value = false; }
 }
 async function logout() { try { await authApi.logout(); } catch { /* 清理本地会话。 */ } clearSession(); await restoreSession(true); await router.replace("/admin/login"); }
 </script>

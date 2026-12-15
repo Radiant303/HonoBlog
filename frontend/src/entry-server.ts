@@ -8,7 +8,22 @@ import type { SiteContentQueries, SiteQueries, SiteState } from "./common/types"
 import { escapeAttribute, headFor } from "./utils/seo";
 
 interface RenderContext { url: string; origin: string; posts: SiteQueries; site: SiteContentQueries; development?: boolean; }
-interface ManifestEntry { file: string; css?: string[]; isEntry?: boolean; }
+interface ManifestEntry { file: string; css?: string[]; imports?: string[]; isEntry?: boolean; }
+
+// Shared components can have their CSS extracted into separate Vite chunks.
+export function entryStyles(manifest: Record<string, ManifestEntry>, root: string) {
+  const visited = new Set<string>(), files = new Set<string>();
+  function collect(key: string) {
+    if (visited.has(key)) return;
+    visited.add(key);
+    const chunk = manifest[key];
+    if (!chunk) return;
+    chunk.imports?.forEach(collect);
+    chunk.css?.forEach(file => files.add(file));
+  }
+  collect(root);
+  return [...files];
+}
 
 export async function renderSitePage(context: RenderContext): Promise<{ html: string; status: number }> {
   const settings = withDefaultAvatar(await context.site.getSettings());
@@ -27,7 +42,7 @@ export async function renderSitePage(context: RenderContext): Promise<{ html: st
     const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "../client/.vite/manifest.json"), "utf8")) as Record<string, ManifestEntry>;
     const entry = manifest["index.html"];
     if (!entry?.isEntry) throw new Error("生产客户端入口未出现在 Vite manifest 中。");
-    styles = (entry.css ?? []).map((file) => `<link rel="stylesheet" href="/${safe(file)}">`).join("");
+    styles = entryStyles(manifest, "index.html").map((file) => `<link rel="stylesheet" href="/${safe(file)}">`).join("");
     scripts = `<script type="module" src="/${safe(entry.file)}"></script>`;
   }
   const image = meta.image ? `<meta property="og:image" content="${safe(meta.image)}"><meta property="twitter:image" content="${safe(meta.image)}">` : "";

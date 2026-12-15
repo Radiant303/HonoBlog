@@ -1243,41 +1243,6 @@
     width: 100%;
   }
 }
-.admin-toasts {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 1200;
-  display: grid;
-  gap: 10px;
-}
-.admin-toast {
-  min-width: 250px;
-  max-width: 360px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 9px;
-  background: rgb(var(--color-bg-primary));
-  box-shadow: 0 10px 30px rgb(0 0 0/0.12);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  animation: adminToast 0.25s ease;
-}
-.admin-toast .icon-check {
-  color: #10b981;
-}
-.admin-toast .icon-error {
-  color: #ef4444;
-}
-.admin-toast button {
-  margin-left: auto;
-  opacity: 0.5;
-}
-.admin-toast button:hover {
-  opacity: 1;
-}
 .admin-sidebar-overlay {
   display: none;
 }
@@ -1450,16 +1415,6 @@
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-@keyframes adminToast {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 @keyframes adminChart {
@@ -1642,16 +1597,6 @@
   .admin-modal-root {
     padding: 12px;
   }
-  .admin-toasts {
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
-  }
-  .admin-toast {
-    min-width: 0;
-    max-width: none;
-    width: 100%;
-  }
   .login-form-wrap {
     padding: 32px 24px;
   }
@@ -1674,8 +1619,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chart-line,
   .chart-area,
-  .admin-modal-content,
-  .admin-toast {
+  .admin-modal-content {
     animation: none !important;
   }
   .admin-sidebar,

@@ -13,6 +13,7 @@ interface Entry {
   sent: boolean;
 }
 const invalid: ToolFailure = { code: "INVALID_ARGUMENT", message: "请按工具定义修正参数一次。", retryable: false };
+const maxToolCalls = 50;
 
 function cacheKey(name: ToolName, args: Args) {
   const params: Args = name === "read_post" ? { offset: 0, limit: 2000 } : { page: 1, pageSize: 5 };
@@ -86,7 +87,7 @@ export class RoundResults {
 
   onEvent(event: AgentEvent) {
     if (event.type === "tool_execution_start") {
-      if (this.metrics.tools.length >= 8) throw new ChatError("BUDGET_EXCEEDED");
+      if (this.metrics.tools.length >= maxToolCalls) throw new ChatError("BUDGET_EXCEEDED");
       this.raw = event.args;
       this.reused = false;
     }

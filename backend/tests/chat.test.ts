@@ -269,17 +269,17 @@ describe("Pi + SQLite + /api/chat", () => {
     expect(script.requests).toHaveLength(10);
   });
 
-  test("Q09: duplicate calls reuse results; counts include batches and stop at eight", async () => {
+  test("Q09: duplicate calls reuse results; counts include batches and stop at fifty", async () => {
     const loop = scripted(() => call("list_tags"));
-    const s = await setup(loop.stream);
+    const s = await setup(loop.stream, { ...fakeConfig, contextLength: 131072 });
     const r = await s.chat(ask("循环"));
-    expect(r.log).toMatchObject({ model_calls: 8, tool_calls: 8, error_code: "BUDGET_EXCEEDED" });
-    expect(JSON.parse(r.log.tools_json).filter((row: { cached: boolean }) => row.cached)).toHaveLength(7);
+    expect(r.log).toMatchObject({ model_calls: 50, tool_calls: 50, error_code: "BUDGET_EXCEEDED" });
+    expect(JSON.parse(r.log.tools_json).filter((row: { cached: boolean }) => row.cached)).toHaveLength(49);
     expect(new Set(loop.results.at(-1)!.map(x => x.resultId)).size).toBe(1);
-    const batch = scripted(() => Array.from({ length: 10 }, (_, i) => call("list_posts", { page: i + 1 })));
+    const batch = scripted(() => Array.from({ length: 60 }, (_, i) => call("list_posts", { page: i + 1 })));
     const b = await (await setup(batch.stream)).chat(ask("超量"));
-    expect(b.log).toMatchObject({ model_calls: 1, tool_calls: 8, error_code: "BUDGET_EXCEEDED" });
-    expect(b.events).toHaveLength(9);
+    expect(b.log).toMatchObject({ model_calls: 1, tool_calls: 50, error_code: "BUDGET_EXCEEDED" });
+    expect(b.events).toHaveLength(51);
   });
 
   test("older messages count toward the limit without resending them to the model", async () => {

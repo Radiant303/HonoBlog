@@ -7,7 +7,7 @@ import type { ThinkingStream } from "./thinking";
 
 const transientStatuses = new Set([408, 409, 429, 500, 502, 503, 504]);
 const maxRetries = 3;
-const maxModelCalls = 8;
+const maxModelCalls = 50;
 
 function transient(error: unknown, response?: ProviderResponse) {
   if (error instanceof ChatError) return false;

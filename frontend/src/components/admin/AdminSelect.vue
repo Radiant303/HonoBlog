@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import TableActionIcon from './TableActionIcon.vue';
 import { usePopup } from './usePopup';
 
 const props = defineProps<{
@@ -12,10 +13,13 @@ const props = defineProps<{
   faceted?: boolean;
   create?: boolean;
   compact?: boolean;
+  contextKeys?: ReadonlySet<T>;
 }>();
 const value = defineModel<T>({ required: true });
-const emit = defineEmits<{ change: [] }>();
-const { trigger, popup, open, above, position, show: place, close } = usePopup();
+const emit = defineEmits<{ change: []; remove: [key: T] }>();
+const menu = ref<HTMLElement>();
+const target = shallowRef<{ key: T; left: number; top: number }>();
+const { trigger, popup, open, above, position, show: place, close } = usePopup(menu);
 const search = ref<HTMLInputElement>(), query = ref(''), active = ref(-1);
 const keys = computed(() => {
   const term = query.value.trim().toLowerCase();
@@ -62,8 +66,53 @@ function choose(key: T) {
   }
   close(true);
 }
+async function showMenu(event: MouseEvent | KeyboardEvent, index: number) {
+  const key = keys.value[index];
+  if (key === undefined || !props.contextKeys?.has(key)) return;
+  event.preventDefault();
+  active.value = index;
+  const rect = document.getElementById(listId.value + '-' + index)?.getBoundingClientRect();
+  const pointer = event instanceof MouseEvent && (event.clientX || event.clientY);
+  const left = pointer ? event.clientX : (rect?.left ?? 0) + 20;
+  const top = pointer ? event.clientY : (rect?.bottom ?? 0);
+  target.value = { key, left, top };
+  await nextTick();
+  if (!menu.value || target.value?.key !== key) return;
+  target.value = {
+    key,
+    left: Math.max(8, Math.min(left, window.innerWidth - menu.value.offsetWidth - 8)),
+    top: Math.max(8, Math.min(top, window.innerHeight - menu.value.offsetHeight - 8)),
+  };
+  menu.value.querySelector('button')?.focus({ preventScroll: true });
+}
+function dismissMenu() {
+  if (!target.value) return;
+  target.value = undefined;
+  (search.value ?? trigger.value)?.focus({ preventScroll: true });
+}
+function menuKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    dismissMenu();
+  } else if (event.key === 'Tab') close(true);
+  else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const items = menu.value!.querySelectorAll('button');
+    const first = event.key === 'Home' || (event.key !== 'End' && document.activeElement !== items[0]);
+    items[first ? 0 : 1]?.focus({ preventScroll: true });
+  }
+}
+function remove(key: T) {
+  if (!props.contextKeys?.has(key)) return;
+  close(true);
+  emit('remove', key);
+}
 function keydown(event: KeyboardEvent) {
   if (event.isComposing) return;
+  if (open.value && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+    void showMenu(event, active.value);
+    return;
+  }
   if (event.key === 'Tab') { if (open.value) close(true); return; }
   if (event.key === 'Escape' && open.value) {
     event.preventDefault();
@@ -85,6 +134,7 @@ function keydown(event: KeyboardEvent) {
   }
 }
 watch(() => props.disabled, disabled => { if (disabled) close(); });
+watch(open, visible => { if (!visible) target.value = undefined; });
 watch(query, () => reveal(0));
 </script>
 
@@ -105,16 +155,17 @@ watch(query, () => reveal(0));
     </button>
     <Teleport to="body">
       <Transition name="pick">
-        <div v-if="open" ref="popup" class="popover-menu admin-select-menu settings-options" :class="{ above, 'faceted-menu': faceted }" :style="position" @keydown="keydown">
+        <div v-if="open" ref="popup" class="popover-menu admin-select-menu settings-options" :class="{ above, 'faceted-menu': faceted }" :style="position" @keydown="keydown" @pointerdown="dismissMenu">
           <div v-if="searchLabel" class="faceted-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <input ref="search" v-model="query" role="combobox" aria-expanded="true" :aria-controls="listId" :aria-activedescendant="activeId"
               :aria-label="searchLabel" :placeholder="searchLabel+'…'" :maxlength="create ? 20 : undefined">
           </div>
-          <div :id="listId" role="listbox" :aria-label="label" class="option-list" :class="{ 'faceted-group':faceted }">
+          <div :id="listId" role="listbox" :aria-label="label" class="option-list" :class="{ 'faceted-group':faceted }" @scroll="dismissMenu">
             <button v-for="(key,index) in keys" :key="key" :id="listId+'-'+index" type="button" tabindex="-1" role="option"
               :aria-selected="key===value" :class="faceted ? { 'faceted-option':true, 'is-active':index===active } : { 'select-option':true, highlighted:index===active }" :title="optionText(key)"
-              @mousedown.prevent @mousemove="active=index" @click="choose(key)">
+              :aria-haspopup="contextKeys?.has(key) ? 'menu' : undefined"
+              @mousedown.prevent @mousemove="!target && (active=index)" @click="choose(key)" @contextmenu="showMenu($event,index)">
               <span v-if="faceted" class="filter-radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span>
               <span class="select-current">{{ optionText(key) }}</span>
               <svg v-if="!faceted" class="select-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
@@ -127,6 +178,11 @@ watch(query, () => reveal(0));
           </template>
         </div>
       </Transition>
+      <div v-if="open && target" ref="menu" class="popover-menu open option-actions" role="menu" :aria-label="optionText(target.key)"
+        :style="{ left: target.left + 'px', top: target.top + 'px' }" @keydown.stop="menuKeydown" @contextmenu.prevent>
+        <button type="button" role="menuitem" tabindex="-1" @click="choose(target.key)"><TableActionIcon name="approved" />选择</button>
+        <button type="button" role="menuitem" tabindex="-1" class="danger" @click="remove(target.key)"><TableActionIcon name="delete" />删除</button>
+      </div>
     </Teleport>
   </div>
 </template>
@@ -150,6 +206,11 @@ watch(query, () => reveal(0));
 .option-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .settings-options .select-option { height: 32px; padding: 4px 32px 4px 8px; border-radius: var(--admin-radius-md); font-size: 14px; }
 .select-option.highlighted { background: rgb(var(--color-muted)); }
+.option-actions { z-index: 901; min-width: 124px; border-radius: 10px; }
+.option-actions button { min-height: 32px; gap: 9px; padding-inline: 10px; border-radius: 6px; }
+.option-actions button:is(:hover,:focus-visible) { outline: none; background: rgb(var(--color-muted)); }
+.option-actions .danger { color: rgb(var(--color-danger)); }
+.option-actions .danger:is(:hover,:focus-visible) { background: rgb(var(--color-danger) / .1); }
 .pick-enter-active, .pick-leave-active { transition: opacity .1s, transform .1s; }
 .pick-leave-active { pointer-events: none; }
 .pick-enter-from, .pick-leave-to { opacity: 0; transform: translateY(-8px) scale(.95); }

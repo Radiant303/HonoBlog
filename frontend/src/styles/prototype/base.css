@@ -217,9 +217,10 @@ html {
   background: rgb(var(--color-bg-root));
   scroll-padding-top: 64px;
   scroll-behavior: smooth;
-  font-family:
+  --font-article:
     'Noto Sans SC', 'Source Han Sans SC', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
     'Segoe UI Symbol', 'Noto Color Emoji';
+  font-family: var(--font-article);
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
@@ -1303,6 +1304,7 @@ main {
   color: rgb(var(--color-accent));
 }
 .markdown {
+  font-family: var(--font-article);
   font-size: 16px;
   line-height: 1.75;
   overflow-wrap: break-word;
@@ -1477,6 +1479,7 @@ main {
   color: #e1e4e8;
 }
 .table-wrapper {
+  max-width: 100%;
   overflow-x: auto;
   margin: 20px 0;
 }
@@ -1514,7 +1517,13 @@ main {
   color: rgb(var(--color-text-secondary));
   font-size: 14px;
 }
+.markdown .heading {
+  scroll-margin-top: 80px;
+}
 .heading-anchor {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 0.7em;
   margin-left: 4px;
   opacity: 0;
 }
@@ -1524,6 +1533,11 @@ main {
 }
 .heading-anchor:hover {
   text-decoration: none;
+}
+@media (hover: none) {
+  .heading-anchor {
+    opacity: 0.55;
+  }
 }
 .markdown hr {
   margin: 48px auto;
@@ -1570,6 +1584,12 @@ main {
   font-style: italic;
   white-space: nowrap;
 }
+.markdown .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 0;
+}
 .math-block {
   display: block;
   text-align: center;
@@ -1607,6 +1627,13 @@ mark {
   position: relative;
   margin-bottom: 20px;
   border: 1px solid var(--color-border-default, rgb(var(--color-border-primary)));
+}
+.embed-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 .embed-video {
   aspect-ratio: 16/9;

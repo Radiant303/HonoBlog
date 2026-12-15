@@ -183,6 +183,65 @@ describe("公开站点对话", () => {
     expect(input.element.value).toBe("");
   });
 
+  it("流式排版中文回答，完成时只为正文中已核实的文章标题加链接", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    let upstream!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({ start(c) { upstream = c; } });
+    fetcher.mockResolvedValueOnce(new Response(body, { headers }));
+    const send = async (event: unknown) => {
+      upstream.enqueue(new TextEncoder().encode(JSON.stringify(event) + "\n"));
+      await flushPromises();
+    };
+    await ask("**姐姐**是谁");
+    expect(wrapper.get(".bc-user").text()).toBe("**姐姐**是谁");
+    await send({ type: "text", text: "在**《我不是个好" });
+    expect(wrapper.get(".bc-text").text()).toContain("我不是个好");
+    await send({ type: "text", text: "姐姐》**中（slug：`sister`）\n\n- 她就是**这篇文章的叙述者 “我”**。" });
+    expect(wrapper.get(".bc-text p strong").text()).toBe("《我不是个好姐姐》");
+    expect(wrapper.get(".bc-text code").text()).toBe("sister");
+    expect(wrapper.get(".bc-text ul li strong").text()).toBe("这篇文章的叙述者 “我”");
+    expect(wrapper.find(".bc-text a").exists()).toBe(false);
+    await send({ type: "text", text: "\n\n```md\n**《我不是个好姐姐》**\n```" });
+    await send({ type: "done", status: "answer", links: [{ title: "我不是个好姐姐", url: "/posts/sister" }] });
+    expect(wrapper.get(".bc-text strong a").attributes("href")).toBe("/posts/sister");
+    expect(wrapper.get(".bc-text pre code").text()).toBe("**《我不是个好姐姐》**");
+    expect(wrapper.findAll(".bc-text a")).toHaveLength(1);
+  });
+
+  it("支持标题、引用、列表和表格，保留原文复制并朗读可见文字", async () => {
+    const speech = { speak: vi.fn(), cancel: vi.fn() };
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    const { wrapper, fetcher, ask } = await setup();
+    const source = "## 示例\n\n> **要点**\n\n2. *第一项*\n3. 第二项\n\n| 文章 | 标识 |\n| --- | --- |\n| 视频 | `bvid` |";
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: source }, { type: "done", status: "conversation" }));
+    await ask("举例");
+    expect(wrapper.get(".bc-text h4").text()).toBe("示例");
+    expect(wrapper.get(".bc-text blockquote strong").text()).toBe("要点");
+    expect(wrapper.get(".bc-text ol").attributes("start")).toBe("2");
+    expect(wrapper.get(".bc-text li em").text()).toBe("第一项");
+    expect(wrapper.get(".bc-text td code").text()).toBe("bvid");
+    await wrapper.get('[aria-label="复制回复"]').trigger("click");
+    expect(write).toHaveBeenCalledWith(source);
+    await wrapper.get('[aria-label="朗读回复"]').trigger("click");
+    const spoken = speech.speak.mock.calls[0]![0].text;
+    expect(spoken).toContain("要点");
+    expect(spoken).toContain("bvid");
+    expect(spoken).not.toMatch(/[*#`|]/);
+  });
+
+  it("不加载模型给出的图片或链接，也不解析代码里的标签", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    const source = "[阅读](javascript:alert(1)) ![图](https://example.org/a.jpg) https://example.org\n\n" +
+      "<img src=x onerror=alert(1)>\n\n`<script>hello</script>`";
+    fetcher.mockResolvedValueOnce(stream({ type: "text", text: source }, { type: "done", status: "answer" }));
+    await ask("举例");
+    expect(wrapper.get(".bc-text code").text()).toBe("<script>hello</script>");
+    expect(wrapper.get(".bc-text").text()).toContain("<img src=x onerror=alert(1)>");
+    expect(wrapper.find(".bc-text :is(img, a, script)").exists()).toBe(false);
+  });
+
   it("把模型返回的 HTML、外部链接和未匹配文章名当作普通文本", async () => {
     const { wrapper, fetcher, ask } = await setup();
     const content = '<a href="https://example.org">详情</a> 《同名文章》 [1]';

@@ -1,8 +1,39 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { operationsFixture } from './operations-fixture';
+import { inputFromPost, postInput } from './helpers';
 let f: Awaited<ReturnType<typeof operationsFixture>>;
 beforeEach(async () => { f = await operationsFixture(); });
 afterEach(() => f.cleanup());
+
+test('删除分类仅解除对应关联，保留文章、草稿、标签和其他分类', async () => {
+  const { call, admin, login, database, write, query } = f;
+  const category = { name: '教程', slug: 'tutorial' };
+  const published = await write.createPublished(postInput({
+    slug: 'guide', categories: [category], tags: [{ name: '教程', slug: 'tutorial' }],
+  }));
+  const draft = await write.createDraft(postInput({ slug: 'work', categories: [category, { name: '生活' }] }));
+  const url = '/api/admin/categories/' + published.categories[0]!.id;
+  const remove = (cookie: string) => call(url, cookie, {}, 'DELETE');
+  expect((await remove('')).status).toBe(401);
+  expect((await remove((await login('user')).cookie)).status).toBe(403);
+  expect((await call('/api/admin/categories/invalid', admin, {}, 'DELETE')).status).toBe(400);
+  expect((await remove(admin)).data).toEqual({ affectedPosts: 2 });
+  expect((await remove(admin)).status).toBe(404);
+  const post = (await call('/api/admin/posts/' + published.id, admin)).data.post;
+  expect(post).toMatchObject({ categories: [], tags: published.tags, contentMarkdown: published.contentMarkdown,
+    status: 'published', version: published.version + 1 });
+  expect(query.getPost('guide').categories).toEqual([]);
+  const savedDraft = (await call('/api/admin/posts/' + draft.id, admin)).data.post;
+  expect(savedDraft.status).toBe('draft');
+  expect(savedDraft.categories.map((item: { name: string }) => item.name)).toEqual(['生活']);
+  expect((await call('/api/admin/taxonomies', admin)).data.categories).toEqual(savedDraft.categories);
+  expect((await call('/api/admin/posts/' + f.post.id, admin)).data.post.version).toBe(f.post.version);
+  expect((await call('/api/admin/posts/' + published.id, admin, {
+    post: inputFromPost(published), status: 'published', version: published.version,
+  }, 'PUT')).status).toBe(409);
+  expect(database.query("SELECT id FROM audit_logs WHERE action = 'categories.delete'").all()).toHaveLength(1);
+});
+
 for (const kind of ['friends','projects']) test(`${kind} 唯一性、排序、版本、显隐、删除与审计`,async () => {
   const {call,admin,database,login} = f, url='/api/admin/'+kind;
   const row = {title:'溪流',link:'https://example.com',image:'/images/hanbing.jpg',description:'山水',visible:true,sortOrder:3};

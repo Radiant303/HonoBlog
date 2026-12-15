@@ -66,6 +66,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .admin-error { padding: 12px; color: rgb(var(--color-danger)); }
 .admin-error button { text-decoration: underline; }
 .summary-input { min-height: 80px; }
+.project-grid { gap: 14px; }
+@media (min-width: 560px) {
+  .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .project-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .preview-loading, .preview-empty { color: rgb(var(--color-text-secondary)); font-size: 12px; }
 .markdown-preview .markdown { max-width: none; }
 .settings-nav {

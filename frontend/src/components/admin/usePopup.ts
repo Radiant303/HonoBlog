@@ -1,7 +1,7 @@
-import { ref, watch, type CSSProperties } from 'vue';
+import { ref, watch, type CSSProperties, type Ref } from 'vue';
 
 // Popovers are teleported out of the scrollable admin panes.
-export function usePopup() {
+export function usePopup(submenu?: Ref<HTMLElement | undefined>) {
   const trigger = ref<HTMLButtonElement>(), popup = ref<HTMLElement>();
   const open = ref(false), above = ref(false), position = ref<CSSProperties>({});
 
@@ -27,7 +27,7 @@ export function usePopup() {
     const anchor = trigger.value!.getBoundingClientRect();
     function outside(event: Event) {
       const path = event.composedPath();
-      if (path.includes(trigger.value!) || path.includes(popup.value!)) return;
+      if (path.includes(trigger.value!) || path.includes(popup.value!) || (submenu?.value && path.includes(submenu.value))) return;
       if (event.type === 'scroll') {
         // Focusing the trigger can queue a scroll event before the menu opens.
         const rect = trigger.value?.getBoundingClientRect();

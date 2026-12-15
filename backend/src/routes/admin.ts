@@ -90,6 +90,10 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
     return context.json(posts.bulkDelete(body.items, actor(context)));
   });
   routes.get("/taxonomies", (context) => context.json(posts.taxonomies()));
+  routes.delete("/categories/:id", async (context) => {
+    await write(context);
+    return context.json(posts.deleteCategory(Number(context.req.param("id")), actor(context)));
+  });
   routes.post("/preview", async (context) => {
     const body = await write(context);
     return context.json(await posts.preview(body.contentMarkdown));

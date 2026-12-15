@@ -5,6 +5,7 @@ import type { Overview } from '../../common/overview';
 const props = defineProps<{ data: Overview }>();
 const bars = defineModel<boolean>('bars', { required: true });
 const active = ref<number>();
+watch(() => props.data.range, () => { active.value = undefined; });
 const chart = ref<SVGSVGElement>();
 const width = ref(1000);
 let observer: ResizeObserver | undefined;

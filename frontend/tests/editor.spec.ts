@@ -8,6 +8,75 @@ import EditorView from '../src/views/admin/EditorView.vue';
 
 afterEach(() => vi.unstubAllGlobals());
 
+test('右键分类仅打开菜单，选择、清除和取消均不删除，删除后原文可继续保存', async () => {
+  const category = { id: 11, name: '例子', slug: 'example' };
+  const other = { id: 12, name: '青春', slug: 'youth' };
+  const original = { id: 7, title: '随笔', slug: 'notes', date: '2025-01-02T00:00:00Z', contentMarkdown: '原文',
+    status: 'draft', version: 4, sticky: 0, comments: true, tags: [], categories: [category] };
+  const deletes: string[] = [];
+  let saved: unknown;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/taxonomies')) return Response.json({ tags: [], categories: [category, other] });
+    if (url.endsWith('/preview')) return Response.json({ contentHtml: '<p>预览</p>', wordCount: 2 });
+    if (init?.method === 'DELETE') {
+      deletes.push(url);
+      if (deletes.length === 1) return Response.json({ message: '稍后重试' }, { status: 500 });
+      return Response.json({ affectedPosts: 1 });
+    }
+    if (init?.method === 'PUT') {
+      saved = JSON.parse(String(init.body));
+      return Response.json({ post: { ...original, categories: [], version: 6 } });
+    }
+    return Response.json({ post: original });
+  });
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/admin/posts/:id/edit', name: 'post-edit', component: EditorView },
+    { path: '/admin/posts', component: { template: '<div />' } },
+  ] });
+  await router.push('/admin/posts/7/edit');
+  const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router], stubs: { teleport: true } } });
+  try {
+    await flushPromises();
+    const trigger = wrapper.get('#post-category');
+    const option = (text: string) => wrapper.findAll('[role=option]').find(el => el.text() === text)!;
+    const open = async () => { await trigger.trigger('click'); await flushPromises(); };
+    const actions = () => wrapper.findAll('[role=menuitem]');
+    await open();
+    await option('青春').trigger('contextmenu');
+    expect(actions().map(item => item.text())).toEqual(['选择', '删除']);
+    expect(trigger.text()).toBe('例子');
+    await actions()[0]!.trigger('keydown', { key: 'Escape' });
+    expect(actions()).toHaveLength(0);
+    await option('青春').trigger('contextmenu');
+    await actions()[0]!.trigger('click');
+    expect(trigger.text()).toBe('青春');
+    await open();
+    await option('清除分类').trigger('contextmenu');
+    expect(actions()).toHaveLength(0);
+    await option('清除分类').trigger('click');
+    expect(deletes).toEqual([]);
+    await open();
+    await option('例子').trigger('click');
+    await wrapper.get('#article-markdown').setValue('还没保存的正文');
+    for (const attempt of [1, 2]) {
+      await open();
+      await option('例子').trigger('contextmenu');
+      expect(deletes).toHaveLength(attempt - 1);
+      await actions()[1]!.trigger('click');
+      await flushPromises();
+      expect(deletes.at(-1)).toBe('/api/admin/categories/11');
+      expect(wrapper.find('dialog').exists()).toBe(false);
+      expect(trigger.text()).toBe(attempt === 1 ? '例子' : '选择或输入分类');
+    }
+    await open();
+    expect(wrapper.findAll('[role=option]').map(el => el.text())).toEqual(['青春']);
+    await trigger.trigger('click');
+    await wrapper.findAll('button').find(el => el.text() === '保存草稿')!.trigger('click');
+    await flushPromises();
+    expect(saved).toMatchObject({ version: 5, post: { contentMarkdown: '还没保存的正文', categories: [] } });
+  } finally { wrapper.unmount(); }
+});
+
 test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，重复点击只保存一次', async () => {
   const original = {
     id: 7, slug: 'video-note', title: '视频笔记', summary: null, cover: null, contentMarkdown: '正文', contentText: '正文',

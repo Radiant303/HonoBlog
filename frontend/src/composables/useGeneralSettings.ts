@@ -1,13 +1,14 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { management } from '../api/management';
+import { ApiRequestError } from '../common/api';
 import type { OAuthForm, SiteConfiguration } from '../common/management';
 import { UI, toastError } from '../common/ui';
 
 export function useGeneralSettings() {
   const draft = ref<SiteConfiguration['settings']>(), oauth = ref<SiteConfiguration['oauth']>();
   const oauthForm = ref<OAuthForm>({ clientId: '', clientSecret: '', callbackUrl: '' });
-  const loading = ref(false), saving = ref(false), oauthSaving = ref(false), error = ref('');
-  const controller = new AbortController();
+  const saving = ref(false), oauthSaving = ref(false), error = ref('');
+  let controller: AbortController | undefined;
   let version = 0;
   function syncOAuth(status: SiteConfiguration['oauth']) {
     oauth.value = status;
@@ -15,19 +16,26 @@ export function useGeneralSettings() {
       callbackUrl: status.callbackUrl ?? `${typeof location === 'undefined' ? '' : location.origin}/api/auth/github/callback` };
   }
   async function load() {
-    if (loading.value || draft.value) return;
-    loading.value = true; error.value = '';
+    if (controller || draft.value) return;
+    const active = controller = new AbortController();
+    const timer = setTimeout(() => active.abort(), 15_000);
+    error.value = '';
     try {
-      const result = await management.settings(controller.signal);
-      draft.value = result.settings;
+      const result = await management.settings(active.signal).catch(cause => {
+        if (active.signal.aborted || !(cause instanceof ApiRequestError) || cause.code !== 'INVALID_SETTINGS') throw cause;
+        return management.settings(active.signal);
+      });
+      if (controller !== active) return;
       syncOAuth(result.oauth);
       version = result.version;
+      draft.value = result.settings;
     } catch (cause) {
-      if (controller.signal.aborted) return;
-      error.value = (cause as Error).message;
-      toastError('站点设置加载失败', cause);
+      if (controller !== active) return;
+      error.value = active.signal.aborted ? '读取设置超时，请重试。' : (cause as Error).message || '站点设置加载失败，请重试。';
+    } finally {
+      clearTimeout(timer);
+      if (controller === active) controller = undefined;
     }
-    finally { loading.value = false; }
   }
   async function save() {
     if (!draft.value || saving.value) return;
@@ -52,6 +60,6 @@ export function useGeneralSettings() {
     finally { oauthSaving.value = false; }
   }
   onMounted(load);
-  onBeforeUnmount(() => controller.abort());
-  return { draft, oauth, oauthForm, loading, saving, oauthSaving, error, load, save, saveOAuth };
+  onBeforeUnmount(() => { controller?.abort(); controller = undefined; });
+  return { draft, oauth, oauthForm, saving, oauthSaving, error, load, save, saveOAuth };
 }

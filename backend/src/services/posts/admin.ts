@@ -43,6 +43,16 @@ export class AdminPostService {
     return { tags: this.database.query("SELECT id, name, slug FROM tags ORDER BY name;").all(),
       categories: this.database.query("SELECT id, name, slug FROM categories ORDER BY name;").all() };
   }
+  deleteCategory(id: number, actorUserId: number) {
+    assertInteger(id, "分类 ID", 1, Number.MAX_SAFE_INTEGER);
+    return this.database.transaction(() => {
+      const now = new Date().toISOString();
+      const affectedPosts = this.posts.deleteCategory(id, now);
+      if (affectedPosts === null) throw new AppError("NOT_FOUND", "分类不存在。", 404);
+      this.auditLog.audit(actorUserId, "categories.delete", String(id), now, { affectedPosts });
+      return { affectedPosts };
+    });
+  }
   async preview(markdown: unknown) {
     if (typeof markdown !== "string" || markdown.length > 1_000_000) throw new AppError("INVALID_ARGUMENT", "Markdown 必须是长度不超过 1000000 的字符串。", 400);
     const rendered = await renderMarkdown(markdown);

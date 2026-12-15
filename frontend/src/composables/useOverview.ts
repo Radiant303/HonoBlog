@@ -9,13 +9,21 @@ export function useOverview() {
   let current: AbortController | undefined;
   async function load() {
     current?.abort();
+    // 切回当前展示的区间时，只需取消在途请求。
+    if (data.value?.range === range.value) {
+      loading.value = false;
+      return;
+    }
     const controller = current = new AbortController();
-    data.value = undefined; loading.value = true; error.value = '';
+    loading.value = true; error.value = '';
     try {
       const response = await getOverview(range.value, controller.signal);
       if (!controller.signal.aborted) data.value = response;
     } catch(cause) {
-      if (!controller.signal.aborted) { error.value = (cause as Error).message; toastError('统计数据加载失败',cause); }
+      if (controller.signal.aborted) return;
+      if (data.value) range.value = data.value.range;
+      else error.value = (cause as Error).message;
+      toastError('统计数据加载失败', cause);
     } finally {
       if (!controller.signal.aborted) loading.value = false;
     }

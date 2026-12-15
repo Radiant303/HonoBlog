@@ -135,7 +135,23 @@ function enhanceHtml() {
             codepen: `https://codepen.io/${author}/embed/${id}?default-tab=result`,
           };
           if (!(provider in sources)) return { type: "text", value: "" };
-          return { type: "element", tagName: "div", properties: { className: ["embed-frame", provider === "codepen" ? "embed-codepen" : "embed-video"] }, children: [{ type: "element", tagName: "iframe", properties: { src: sources[provider], title: provider === "youtube" ? "YouTube 视频" : provider === "bilibili" ? "Bilibili 视频" : "CodePen 示例", loading: "lazy", allow: provider === "youtube" ? "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" : undefined, allowFullScreen: true }, children: [] }] } satisfies Element;
+          return {
+            type: "element", tagName: "div",
+            properties: { className: ["embed-frame", provider === "codepen" ? "embed-codepen" : "embed-video"] },
+            children: [{
+              type: "element", tagName: "iframe",
+              properties: {
+                src: sources[provider],
+                title: provider === "youtube" ? "YouTube 视频" : provider === "bilibili" ? "Bilibili 视频" : "CodePen 示例",
+                loading: "lazy",
+                // YouTube 需要来源标识。预览时只发送站点来源，保留后台其余请求的同源策略。
+                referrerPolicy: provider === "youtube" ? "strict-origin" : undefined,
+                allow: provider === "youtube" ? "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" : undefined,
+                allowFullScreen: true,
+              },
+              children: [],
+            }],
+          } satisfies Element;
         }
         return element;
       }).filter((child) => !(child.type === "element" && child.tagName === "p" && child.children.length === 0));

@@ -1,3 +1,4 @@
+@import "./prototype/theme.css";
 @import "./prototype/base.css";
 @import "./comment-text.css";
 @import "katex/dist/katex.min.css";

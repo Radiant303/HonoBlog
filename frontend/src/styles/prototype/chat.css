@@ -229,6 +229,86 @@
   text-underline-offset: 3px;
   text-decoration: underline;
 }
+.bc-markdown {
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+.bc-markdown :where(pre, hr) {
+  margin: 0;
+}
+.bc-markdown > * + *,
+.bc-markdown :is(blockquote, li) > * + :is(p, pre, blockquote, .bc-table) {
+  margin-top: 0.65em;
+}
+.bc-markdown :is(h3, h4, h5, h6) {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.bc-markdown h3 {
+  font-size: 16px;
+}
+.bc-markdown ul {
+  list-style: disc;
+  padding-left: 1.35em;
+}
+.bc-markdown ol {
+  list-style: decimal;
+  padding-left: 1.65em;
+}
+.bc-markdown li + li,
+.bc-markdown li > :is(ul, ol) {
+  margin-top: 0.25em;
+}
+.bc-markdown li::marker {
+  color: var(--bc-sub);
+}
+.bc-markdown blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--bc-line);
+  color: var(--bc-sub);
+}
+.bc-markdown hr {
+  border-top: 1px solid var(--bc-line);
+}
+.bc-markdown code {
+  font: 0.9em/1.6 ui-monospace, Consolas, monospace;
+}
+.bc-markdown :not(pre) > code {
+  padding: 0.12em 0.35em;
+  background: var(--bc-soft);
+  border-radius: 4px;
+}
+.bc-markdown pre,
+.bc-table {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--bc-soft);
+}
+.bc-markdown pre {
+  padding: 10px 12px;
+  white-space: pre;
+  line-height: 1.5;
+}
+.bc-table {
+  border: 1px solid var(--bc-line);
+}
+.bc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  overflow-wrap: normal;
+}
+.bc-table :is(th, td) {
+  padding: 5px 9px;
+  min-width: 5em;
+}
+.bc-table td {
+  background: var(--bc-bg);
+  border-top: 1px solid var(--bc-line);
+}
 .bc-progress,
 .bc-tool,
 .bc-failure,

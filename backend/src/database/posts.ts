@@ -299,12 +299,23 @@ export class PostRepository {
     this.database
       .query(`UPDATE ${kind} SET name = ?, slug = ?, updated_at = ? WHERE id = ?;`)
       .run(input.name, input.slug, now, id);
-    this.database
+    this.touchTaxonomyPosts(kind, id, now);
+  }
+
+  private touchTaxonomyPosts(kind: TaxonomyKind, id: number, now: string): number {
+    return this.database
       .query(
         `UPDATE posts SET version = version + 1, updated_at = ?
          WHERE id IN (SELECT post_id FROM ${taxonomyConfig[kind].junction} WHERE ${taxonomyConfig[kind].foreignKey} = ?);`,
       )
-      .run(now, id);
+      .run(now, id).changes;
+  }
+
+  deleteCategory(id: number, now: string): number | null {
+    // 先使旧编辑版本失效。外键级联只清理 posts_categories 中的关联。
+    const affectedPosts = this.touchTaxonomyPosts("categories", id, now);
+    const result = this.database.query("DELETE FROM categories WHERE id = ?;").run(id);
+    return result.changes ? affectedPosts : null;
   }
 
   private taxonomyFilter(kind: TaxonomyKind, value: string): { sql: string; id: number } {

@@ -33,12 +33,12 @@ function silence() {
   speaking.value = undefined;
   window.speechSynthesis.cancel();
 }
-function speak(turn: ChatTurn) {
+function speak(turn: ChatTurn, text: string) {
   const playing = speaking.value === turn.id;
   silence();
   if (playing) return;
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return UI.toast("浏览器不支持朗读", {type:"warning"});
-  const voice = new SpeechSynthesisUtterance(turn.text);
+  const voice = new SpeechSynthesisUtterance(text);
   voice.lang = document.documentElement.lang || "zh-CN";
   voice.onend = voice.onerror = (event: SpeechSynthesisEvent) => {
     if (utterance !== voice) return;
@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
           <template v-for="turn in turns" :key="turn.id">
             <div class="bc-user">{{ turn.question }}</div>
             <ChatReply :turn="turn" :busy="busy || atLimit" :speaking="speaking === turn.id" @copy="copy(turn.text)" @new-chat="newChat(turn.question)"
-              @speak="speak(turn)" @retry="send(turn.question)" @edit="edit(turn.question)" @navigate="close()" />
+              @speak="speak(turn, $event)" @retry="send(turn.question)" @edit="edit(turn.question)" @navigate="close()" />
           </template>
         </div>
       </div>

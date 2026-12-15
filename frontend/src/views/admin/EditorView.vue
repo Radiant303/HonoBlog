@@ -7,13 +7,15 @@ import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from "vue-router";
 import { postsApi } from "../../admin/api";
+import { useEditorCategories } from "../../composables/useEditorCategories";
 import type { Post, PostPayload, Taxonomy } from "../../admin/types";
 import { ApiRequestError } from "../../common/api";
 
 const route = useRoute(), router = useRouter(), id = computed(() => route.name === "post-edit" ? Number(route.params.id) : null);
 const localDate = (date = new Date(), seconds = false) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, seconds ? 19 : 16);
 const form = reactive({ slug: "", title: "", summary: "", cover: "", contentMarkdown: "", date: localDate(), lastMod: null as string | null, sticky: false, comments: true, status: "draft" as "draft" | "published", tags: "", category: "" });
-const existing = ref<Post>(), categories = ref<Taxonomy[]>([]), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), version = ref(0), ready = ref(false), saving = ref(false), error = ref(""), preview = ref(""), previewText = ref(""), wordCount = ref(0), previewLoading = ref(false), markdown = ref<HTMLTextAreaElement>();
+const existing = ref<Post>(), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), ready = ref(false), saving = ref(false), error = ref(""), preview = ref(""), previewText = ref(""), wordCount = ref(0), previewLoading = ref(false), markdown = ref<HTMLTextAreaElement>();
+const version = computed(() => existing.value?.version ?? 0);
 let previewController: AbortController | undefined, previewSequence = 0, previewTimer: ReturnType<typeof setTimeout> | undefined, originalDate = "", originalDateInput = "";
 const saved = shallowRef({ ...form });
 const dirty = computed(() => ready.value && (Object.keys(form) as (keyof typeof form)[]).some(key => form[key] !== saved.value[key]));
@@ -47,11 +49,17 @@ function validate() {
   });
   return false;
 }
-const categoryOptions = computed(() => {
-  const names = new Set(categories.value.map(item => item.name));
-  if (form.category) names.add(form.category);
-  return Object.fromEntries([...names].map(name => [name, name]));
-});
+const { categories, categoryKeys, categoryOptions, deletingCategory, rememberCategories, removeCategory } =
+  useEditorCategories(() => form.category, (removed) => {
+    const post = existing.value;
+    if (post?.categories.some(item => item.id === removed.id)) {
+      // 只合并本次关联变更，保留正在编辑的正文和其他未保存字段。
+      post.categories = post.categories.filter(item => item.id !== removed.id);
+      post.version++;
+      saved.value = { ...saved.value, category: post.categories[0]?.name ?? "" };
+    }
+    if (form.category === removed.name) form.category = saved.value.category;
+  });
 const title = computed(() => id.value ? "编辑文章" : "新建文章");
 function handleError(cause: unknown) { error.value = cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。"; }
 async function renderPreview() {
@@ -90,7 +98,7 @@ async function load() {
     const [taxonomy, result] = await Promise.all([postsApi.taxonomies(), id.value ? postsApi.get(id.value) : null]);
     if (result) {
       const { post } = result;
-      existing.value = post; version.value = post.version;
+      existing.value = post;
       originalDate = post.date; originalDateInput = localDate(new Date(post.date), true);
       stickyWeight.value = post.sticky > 0 ? post.sticky : 1;
       Object.assign(form, { slug: post.slug, title: post.title, summary: post.summary ?? "", cover: post.cover ?? "", contentMarkdown: post.contentMarkdown,
@@ -115,16 +123,22 @@ function taxonomyInput(options: Taxonomy[], value: string): { name: string; slug
 function payload(): PostPayload {
   const tags = [...new Set(form.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))].map((name) => taxonomyInput(tagOptions.value, name));
   const category = form.category.trim();
+  const selected = existing.value?.categories;
+  const postCategories = selected?.[0]?.name === category
+    ? selected.map(({ name, slug }) => ({ name, slug }))
+    : category ? [taxonomyInput(categories.value, category)] : [];
   return { slug: form.slug.trim(), title: form.title.trim(), summary: form.summary.trim() || null, cover: form.cover.trim() || null,
     contentMarkdown: form.contentMarkdown, date: existing.value && form.date === originalDateInput ? originalDate : new Date(form.date).toISOString(), lastMod: form.lastMod,
-    sticky: form.sticky ? stickyWeight.value : 0, comments: form.comments, tags, categories: category ? [taxonomyInput(categories.value, category)] : [] };
+    sticky: form.sticky ? stickyWeight.value : 0, comments: form.comments, tags, categories: postCategories };
 }
 async function save(status: "draft" | "published") {
-  if (saving.value || !ready.value || !validate()) return;
+  if (saving.value || deletingCategory.value || !ready.value || !validate()) return;
   error.value = ""; saving.value = true;
   try {
     const data = id.value ? await postsApi.update(id.value, payload(), status, version.value) : await postsApi.create(payload(), status);
-    version.value = data.post.version; existing.value = data.post; form.status = data.post.status; form.lastMod = data.post.lastMod;
+    existing.value = data.post; form.status = data.post.status; form.lastMod = data.post.lastMod;
+    rememberCategories(data.post.categories);
+    form.category = data.post.categories[0]?.name ?? "";
     originalDate = data.post.date; originalDateInput = localDate(new Date(data.post.date), true); form.date = originalDateInput;
     if (data.post.sticky > 0) stickyWeight.value = data.post.sticky;
     form.slug = data.post.slug;
@@ -144,7 +158,7 @@ function insert(value: string) {
 }
 </script>
 <template>
-  <div class="editor-page"><div class="admin-page-head"><div><h1>{{ title }}</h1></div><div class="admin-page-actions"><a v-if="existing?.status === 'published'" class="btn" :href="'/posts/' + encodeURIComponent(existing.slug)" target="_blank" rel="noopener">查看公开文章</a><RouterLink class="btn" to="/admin/posts"><i class="iconfont icon-arrow-left" aria-hidden="true"/>返回列表</RouterLink><button class="btn" type="button" :disabled="saving || !ready" @click="save('draft')">保存草稿</button><button class="btn btn-primary" type="button" :disabled="saving || !ready" @click="save('published')"><i class="iconfont icon-check" aria-hidden="true" />{{ form.status === 'published' ? '发布更新' : '发布文章' }}</button></div></div>
+  <div class="editor-page"><div class="admin-page-head"><div><h1>{{ title }}</h1></div><div class="admin-page-actions"><a v-if="existing?.status === 'published'" class="btn" :href="'/posts/' + encodeURIComponent(existing.slug)" target="_blank" rel="noopener">查看公开文章</a><RouterLink class="btn" to="/admin/posts"><i class="iconfont icon-arrow-left" aria-hidden="true"/>返回列表</RouterLink><button class="btn" type="button" :disabled="saving || deletingCategory || !ready" @click="save('draft')">保存草稿</button><button class="btn btn-primary" type="button" :disabled="saving || deletingCategory || !ready" @click="save('published')"><i class="iconfont icon-check" aria-hidden="true" />{{ form.status === 'published' ? '发布更新' : '发布文章' }}</button></div></div>
     <form class="admin-content" novalidate @submit.prevent="save(form.status)">
       <p v-if="error" class="admin-error" role="alert">{{ error }} <button class="btn" type="button" @click="load">重试</button></p>
       <AdminSkeleton v-else-if="!ready" kind="editor" label="正在读取文章…" />
@@ -152,7 +166,11 @@ function insert(value: string) {
         <input id="post-slug" ref="slugInput" v-model="form.slug" class="form-control" required maxlength="128" placeholder="post-slug"
           :aria-invalid="showValidation && !!slugError" :aria-describedby="showValidation && slugError ? 'slug-error' : undefined">
         <span v-if="showValidation && slugError" id="slug-error" class="field-error">{{ slugError }}</span>
-      </div><div class="form-group"><label class="form-label" for="post-category">分类</label><AdminSelect id="post-category" label="分类" v-model="form.category" :options="categoryOptions" search-label="搜索或新增分类" create placeholder="选择或输入分类" /></div><div class="form-group"><label class="form-label" for="post-tags">标签</label><input id="post-tags" v-model="form.tags" class="form-control" placeholder="多个标签用逗号分隔"></div><div class="form-group"><label class="form-label" for="post-date">发布日期</label><TimeRange single id="post-date" label="发布日期" v-model:from="form.date" /></div><div class="switch-field"><strong>置顶文章</strong><label class="switch"><input v-model="form.sticky" type="checkbox" aria-label="置顶文章"><span class="switch-track" /></label></div><div class="switch-field"><strong>允许评论</strong><label class="switch"><input v-model="form.comments" type="checkbox" aria-label="允许评论"><span class="switch-track" /></label></div><div class="switch-field"><strong>保存为草稿</strong><label class="switch"><input :checked="form.status === 'draft'" type="checkbox" aria-label="保存为草稿" @change="form.status = ($event.target as HTMLInputElement).checked ? 'draft' : 'published'"><span class="switch-track" /></label></div></div></section></aside>
+      </div><div class="form-group"><label class="form-label" for="post-category">分类</label>
+        <AdminSelect id="post-category" label="分类" v-model="form.category" :options="categoryOptions"
+          :context-keys="categoryKeys" :disabled="deletingCategory" @remove="removeCategory"
+          search-label="搜索或新增分类" create placeholder="选择或输入分类" />
+      </div><div class="form-group"><label class="form-label" for="post-tags">标签</label><input id="post-tags" v-model="form.tags" class="form-control" placeholder="多个标签用逗号分隔"></div><div class="form-group"><label class="form-label" for="post-date">发布日期</label><TimeRange single id="post-date" label="发布日期" v-model:from="form.date" /></div><div class="switch-field"><strong>置顶文章</strong><label class="switch"><input v-model="form.sticky" type="checkbox" aria-label="置顶文章"><span class="switch-track" /></label></div><div class="switch-field"><strong>允许评论</strong><label class="switch"><input v-model="form.comments" type="checkbox" aria-label="允许评论"><span class="switch-track" /></label></div><div class="switch-field"><strong>保存为草稿</strong><label class="switch"><input :checked="form.status === 'draft'" type="checkbox" aria-label="保存为草稿" @change="form.status = ($event.target as HTMLInputElement).checked ? 'draft' : 'published'"><span class="switch-track" /></label></div></div></section></aside>
       <div class="editor-main"><section class="admin-card"><div class="admin-card-body"><div class="form-grid"><div class="form-group span-2"><label class="form-label" for="post-title">文章标题<span class="required">*</span></label>
         <input id="post-title" ref="titleInput" v-model="form.title" class="form-control" required maxlength="200"
           :aria-invalid="showValidation && !!titleError" :aria-describedby="showValidation && titleError ? 'title-error' : undefined">

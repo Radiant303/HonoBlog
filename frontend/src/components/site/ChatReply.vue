@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { toolLabels, type ChatTurn, type ToolStep } from "../../common/chat";
+import ChatMarkdown from "./ChatMarkdown";
 
 const props = defineProps<{ turn: ChatTurn; busy: boolean; speaking: boolean }>();
-const emit = defineEmits<{ copy: []; speak: []; retry: []; edit: []; navigate: []; newChat: [] }>();
+const emit = defineEmits<{ copy: []; speak: [text: string]; retry: []; edit: []; navigate: []; newChat: [] }>();
+const body = ref<HTMLElement>();
 const atLimit = computed(() => props.turn.failure?.code === "CONTEXT_EXCEEDED");
 const thinkingLabels = { summary: "思考摘要", process: "思考过程", mixed: "思考过程与摘要" };
 const thoughtBody = ref<HTMLElement>();
@@ -24,10 +26,6 @@ function describe(step: ToolStep) {
   if (step.name === "read_post") return step.count ? "已读取原文" : "已读至文末";
   return `本页 ${step.count} ${step.name === "list_tags" ? "个标签" : "篇文章"}`;
 }
-const parts = computed(() => {
-  const links = new Map(props.turn.links?.map(({ title, url }) => [`《${title}》`, url]));
-  return props.turn.text.split(/(《[^《》\n]+》)/g).map(text => ({ text, url: links.get(text) }));
-});
 </script>
 
 <template>
@@ -53,10 +51,11 @@ const parts = computed(() => {
       <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">修改问题</button>
     </div>
     <span v-else-if="!turn.status && !turn.text && !turn.thinking?.text.trim()" class="bc-progress" role="status">{{ progress }}</span>
-    <p v-if="turn.text" class="bc-text"><template v-for="(part, i) in parts" :key="i"><a
-      v-if="part.url" :href="part.url" @click.exact="emit('navigate')">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></p>
+    <div v-if="turn.text" ref="body" class="bc-text bc-markdown">
+      <ChatMarkdown :text="turn.text" :links="turn.links" @navigate="emit('navigate')" />
+    </div>
     <div v-if="turn.status" class="bc-tools">
-      <button type="button" class="bc-icon" :title="voiceLabel" :aria-label="voiceLabel" :aria-pressed="speaking" @click="emit('speak')">
+      <button type="button" class="bc-icon" :title="voiceLabel" :aria-label="voiceLabel" :aria-pressed="speaking" @click="emit('speak', body?.innerText.trim() || turn.text)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 6 9H2v6h4l5 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></svg>
       </button>
       <button type="button" class="bc-icon" title="复制回复" aria-label="复制回复" @click="emit('copy')">

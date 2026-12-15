@@ -14,7 +14,7 @@ const add=props.kind==='friends'?'添加友链':'新建项目';
     <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="load()">重新加载</button></p>
     <AdminSkeleton v-if="loading" :kind="kind" :label="'正在读取'+label+'…'" />
     <p v-else-if="!records.length && !error" class="table-empty">还没有{{label}}</p>
-    <div v-else class="content-card-grid">
+    <div v-else class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }">
       <article class="admin-card content-card" v-for="(row,index) in records" :style="{ '--item': index }" :key="row.id">
         <div v-if="kind==='projects'" class="project-cover">
           <img v-if="row.image" :key="row.image" :src="row.image" alt="" loading="lazy" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).hidden=true">
@@ -26,7 +26,7 @@ const add=props.kind==='friends'?'添加友链':'新建项目';
             <a :href="row.link" :title="row.link" target="_blank" rel="noopener noreferrer">{{row.link}}</a>
           </div>
         </div>
-        <p class="content-card-description">{{row.description}}</p>
+        <p class="content-card-description" :title="kind === 'projects' ? row.description : undefined">{{row.description}}</p>
         <footer class="content-card-footer">
           <label class="switch" :title="row.visible?'前台展示':'已隐藏'">
             <input type="checkbox" role="switch" :aria-label="'前台展示 '+row.title" :checked="row.visible" :disabled="busy" @click.prevent="commit(row)">
@@ -66,6 +66,21 @@ const add=props.kind==='friends'?'添加友链':'新建项目';
 .content-card { min-width: 0; display: flex; flex-direction: column; }
 .content-card-description { flex: 1; overflow-wrap: anywhere; }
 .content-card-avatar { flex: none; }
+.project-grid .content-card { padding: 12px 12px 9px; }
+.project-grid .project-cover { margin: -12px -12px 8px; }
+.project-grid .content-card-title { font-size: 15px; }
+.project-grid .content-card-title a { margin-top: 1px; font-weight: 400; }
+.project-grid .content-card-description {
+  margin: 7px 0;
+  line-height: 19px;
+  flex: 0 0 38px;
+  min-height: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.project-grid .content-card-footer { padding-top: 7px; }
 #link-form { display: grid; gap: 12px; min-width: 0; }
 .name-fields { display: grid; grid-template-columns: minmax(0,1fr) 90px; gap: 8px; }
 .visual { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

@@ -1001,16 +1001,14 @@
   box-shadow: none !important;
 }
 .markdown-preview {
+  --color-border-default: rgb(var(--color-border-primary));
   padding: 18px;
   overflow: auto;
   min-height: 510px;
   max-height: 720px;
-  font-size: 14px;
+  color: rgb(var(--color-text-primary));
   background: rgb(var(--color-bg-primary));
   border-radius: 0 0 9px 0;
-}
-.markdown-preview .markdown {
-  font-size: 14px;
 }
 .editor-statusbar {
   padding: 10px 14px;

@@ -51,16 +51,101 @@ test('未配置 GitHub 登录时隐藏登录按钮并允许游客直接提交评
   wrapper.unmount();
 });
 
-test('审核刷新只使用已提交筛选，重置立即生效',async () => {
-  const fetch = vi.fn(async (path:string) => Response.json(path.endsWith('review')?{updated:1,pending:0}:{items:[{...row,ip:null}],total:1,pending:1}));
+test('屏蔽和恢复只更新当前行与直接回复，保留表格、选中项和最新版本',async () => {
+  const items = [
+    { ...row, ip:null, status:'approved' },
+    { ...row, id:2, ip:null, parentId:1, parentAuthor:row.author, parentStatus:'approved' },
+  ];
+  const fetch = vi.fn(async (path:string, init:RequestInit) => Response.json(
+    init.method === 'POST' ? {updated:1,pending:1} : {items,total:2,pending:1},
+  ));
   vi.stubGlobal('fetch',fetch);
-  const wrapper = mount(CommentsView); await flushPromises();
+  const wrapper = mount(CommentsView);
+  try {
+    await flushPromises();
+    const tbody = wrapper.get('tbody').element;
+    const rows = wrapper.findAll('tbody tr');
+    await rows[1]!.get('input').setValue(true);
+    await rows[0]!.get('[aria-label="屏蔽评论"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('tbody').element).toBe(tbody);
+    expect(rows[0]!.get('.badge').text()).toBe('已屏蔽');
+    expect(rows[1]!.text()).toContain('原评论已屏蔽');
+    expect(wrapper.get('.bulk-count').text()).toBe('1');
+    await rows[0]!.get('[aria-label="通过评论"]').trigger('click');
+    await flushPromises();
+    expect(rows[0]!.get('.badge').text()).toBe('已通过');
+    expect(rows[1]!.text()).not.toContain('原评论已屏蔽');
+    expect(wrapper.get('tbody').element).toBe(tbody);
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual([
+      '/api/admin/comments?page=1&pageSize=10','/api/admin/comments/review','/api/admin/comments/review',
+    ]);
+    expect(JSON.parse(String(fetch.mock.calls[2]![1].body))).toEqual({ status:'approved',items:[{id:1,version:2}] });
+  } finally { wrapper.unmount(); }
+});
+
+test('状态筛选下静默补位只使用已提交筛选，保留勾选，重置立即生效',async () => {
+  const items = Array.from({length:11}, (_, i) => ({...row,id:i+1,ip:null}));
+  let reviewed = false;
+  const fetch = vi.fn(async (path:string) => {
+    if (path.endsWith('review')) {
+      reviewed = true;
+      return Response.json({updated:1,pending:10});
+    }
+    const offset = reviewed && path.includes('status=pending') ? 1 : 0;
+    return Response.json({items:items.slice(offset,offset+10),total:11-offset,hasMore:!offset,pending:11-offset});
+  });
+  vi.stubGlobal('fetch',fetch);
+  const wrapper = mount(CommentsView,{global:{stubs:{teleport:true}}}); await flushPromises();
   const search = wrapper.get('[aria-label="搜索评论者"]');
+  await wrapper.get('#filter-status').trigger('click');
+  await wrapper.get('[role=option]').trigger('click');
   await search.setValue('first'); await wrapper.get('form').trigger('submit'); await flushPromises();
+  const tbody = wrapper.get('tbody').element;
+  await wrapper.findAll('tbody input')[1]!.setValue(true);
   await search.setValue('second'); await wrapper.get('[aria-label="通过评论"]').trigger('click'); await flushPromises();
   expect(fetch.mock.calls.at(-1)![0]).toContain('author=first');
+  expect(fetch.mock.calls.at(-1)![0]).toContain('status=pending');
+  expect(wrapper.get('tbody').element).toBe(tbody);
+  expect(wrapper.get('.bulk-count').text()).toBe('1');
+  expect(wrapper.get('.page-total strong').text()).toBe('10');
+  expect(wrapper.findAll('tbody tr')).toHaveLength(10);
   await wrapper.get('.filter-footer button').trigger('click'); await flushPromises();
   expect(fetch.mock.calls.at(-1)![0]).not.toContain('author='); wrapper.unmount();
+});
+
+test('屏蔽筛选末页的最后一条评论时原表保留到前一页返回', async () => {
+  let finish!: (response: Response) => void;
+  const items = Array.from({length:11}, (_, i) => ({...row, id:i+1, status:'approved', ip:null}));
+  let reviewed = false;
+  const fetch = vi.fn(async (path:string) => {
+    if (path.endsWith('review')) {
+      reviewed = true;
+      return Response.json({updated:1,pending:0});
+    }
+    const page = Number(new URL(path, 'http://localhost').searchParams.get('page'));
+    if (reviewed) return new Promise<Response>(resolve => { finish = resolve; });
+    return Response.json({items:page === 1 ? items.slice(0,10) : items.slice(10),total:11,page,pageSize:10,hasMore:page===1,pending:0});
+  });
+  vi.stubGlobal('fetch',fetch);
+  const wrapper = mount(CommentsView,{global:{stubs:{teleport:true}}});
+  try {
+    await flushPromises();
+    await wrapper.get('#filter-status').trigger('click');
+    await wrapper.findAll('[role=option]').find(el => el.text()==='已通过')!.trigger('click');
+    await wrapper.get('form').trigger('submit'); await flushPromises();
+    await wrapper.get('[aria-label="最后一页"]').trigger('click'); await flushPromises();
+    const body = wrapper.get('tbody').element;
+    await wrapper.get('[aria-label="屏蔽评论"]').trigger('click'); await flushPromises();
+    expect(fetch.mock.calls.at(-1)![0]).toContain('page=1&');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.find('.admin-skeleton, .table-empty').exists()).toBe(false);
+    finish(Response.json({items:items.slice(0,10),total:10,page:1,pageSize:10,hasMore:false,pending:0}));
+    await flushPromises();
+    expect(wrapper.get('tbody').element).toBe(body);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+    expect(wrapper.get('[aria-current=page]').text()).toBe('1');
+  } finally { wrapper.unmount(); }
 });
 
 test('回复中的 @ 指向直接回复对象的 GitHub 主页，游客没有链接', async () => {

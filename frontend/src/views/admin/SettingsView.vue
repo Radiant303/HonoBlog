@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import AdminSelect from '../../components/admin/AdminSelect.vue';
-import { computed, nextTick, onMounted, watch } from 'vue';
+import { computed, nextTick, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import GeneralSettings from '../../components/admin/GeneralSettings.vue';
 import OAuthSettings from '../../components/admin/OAuthSettings.vue';
@@ -9,7 +9,8 @@ import { useGeneralSettings } from '../../composables/useGeneralSettings';
 import { useModelConfig } from '../../composables/useModelConfig';
 
 const route = useRoute(), router = useRouter(), model = useModelConfig();
-const { draft, oauth, oauthForm, saving, oauthSaving, loading, error, load, save, saveOAuth } = useGeneralSettings();
+const { draft, oauth, oauthForm, saving, oauthSaving, error, load, save, saveOAuth } = useGeneralSettings();
+const panelFailed = ref(false);
 const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型'};
 const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
@@ -21,7 +22,13 @@ function chooseModel(id: string) {
   if (selected) model.selectModel(selected);
 }
 onMounted(model.restore);
+onErrorCaptured((cause) => {
+  panelFailed.value = true;
+  console.error('设置面板显示失败', cause);
+  return false;
+});
 watch(section,async()=>{
+  panelFailed.value=false;
   model.showKey.value=false;
   await nextTick();
   const nav = document.querySelector('.settings-nav');
@@ -34,8 +41,8 @@ watch(section,async()=>{
     <div class="admin-page-head">
       <h1>站点设置</h1>
       <div class="admin-page-actions">
-        <button v-if="section==='ai'" class="btn btn-primary" type="button" :disabled="!model.canSave.value" @click="model.save"><i class="iconfont icon-check"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
-        <button v-else class="btn btn-primary" type="button" :disabled="!draft || saving" @click="save"><i class="iconfont icon-check"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
+        <button v-if="section==='ai'" class="btn btn-primary" type="button" :disabled="panelFailed || !model.canSave.value" @click="model.save"><i class="iconfont icon-check"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
+        <button v-else class="btn btn-primary" type="button" :disabled="panelFailed || !draft || saving" @click="save"><i class="iconfont icon-check"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
       </div>
     </div>
     <div class="admin-content"><div class="settings-layout">
@@ -47,14 +54,19 @@ watch(section,async()=>{
           <i v-else class="iconfont" :class="icons[id]" aria-hidden="true"/>{{title}}
         </button>
       </nav>
-      <section v-show="section!=='ai'" :id="'settings-'+(section==='ai'?'basic':section)" class="admin-card settings-panel active" aria-label="站点常规设置">
-        <AdminSkeleton v-if="loading" kind="settings" label="正在读取设置…" />
-        <p v-if="error" role="alert" class="settings-message error">{{error}} <button v-if="!draft" class="btn" @click="load">重试</button></p>
-        <GeneralSettings v-if="draft" v-model="draft" :section="section" :busy="saving"/>
-        <OAuthSettings v-if="draft && section==='services'" v-model="oauthForm" :oauth="oauth" :saving="oauthSaving" @save="saveOAuth"/>
-      </section>
-      <section v-show="section==='ai'" id="settings-ai" class="admin-card settings-panel active" aria-label="AI 模型">
-        <AdminSkeleton v-if="!model.ready.value" kind="settings" label="正在读取模型…" />
+      <p v-if="panelFailed" role="alert" class="admin-card settings-message error">
+        设置面板显示失败。 <button type="button" class="btn" @click="panelFailed=false">重试</button>
+      </p>
+      <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-label="section==='ai' ? 'AI 模型' : '站点常规设置'">
+        <KeepAlive>
+          <GeneralSettings v-if="section!=='ai' && draft" :key="section" v-model="draft" :section="section" :busy="saving"/>
+        </KeepAlive>
+        <template v-if="section!=='ai'">
+          <p v-if="error" role="alert" class="settings-message error">{{error}} <button type="button" class="btn" @click="load">重试</button></p>
+          <AdminSkeleton v-else-if="!draft" kind="settings" label="正在读取设置…" />
+          <OAuthSettings v-else-if="section==='services'" v-model="oauthForm" :oauth="oauth" :saving="oauthSaving" @save="saveOAuth"/>
+        </template>
+        <AdminSkeleton v-else-if="!model.ready.value" kind="settings" label="正在读取模型…" />
         <form v-else class="model-settings" autocomplete="off" @submit.prevent="model.save">
           <fieldset :disabled="model.saving.value">
             <section class="settings-section" aria-labelledby="api-heading">

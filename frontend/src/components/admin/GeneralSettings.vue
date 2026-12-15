@@ -18,7 +18,7 @@ const localDate = computed({
 </script>
 <template>
   <fieldset class="general" :disabled="props.busy">
-    <div v-show="section==='basic'">
+    <div v-if="section==='basic'">
       <section class="settings-section">
         <h2>站点信息</h2>
         <div class="form-grid">
@@ -47,7 +47,7 @@ const localDate = computed({
         <label class="form-group">页脚文案<input v-model="form.footer" class="form-control" maxlength="500"></label>
       </section>
     </div>
-    <section v-show="section==='hero'" class="settings-section">
+    <section v-else-if="section==='hero'" class="settings-section">
       <h2>首页 Hero</h2>
       <label class="form-group">首页昵称<input id="hero-name" v-model="form.heroName" class="form-control" maxlength="80" placeholder="Hanbing"></label>
       <label class="form-group">个人简介<input v-model="form.heroBio" class="form-control" maxlength="500"></label>
@@ -62,7 +62,7 @@ const localDate = computed({
       </div>
       <div class="inline"><button v-for="name in ['GitHub','X','其他']" :key="name" class="btn" type="button" :disabled="form.social.length>=20" @click="form.social.push({name:name==='其他'?'':name,url:''})">+ {{name}}</button></div>
     </section>
-    <section v-show="section==='appearance'" class="settings-section">
+    <section v-else-if="section==='appearance'" class="settings-section">
       <h2>主题强调色</h2>
       <div class="color-swatches"><button v-for="color in colors" :key="color" type="button" class="color-swatch" :class="{active:form.accent===color}" :style="{background:color==='random'?'conic-gradient('+colors.slice(1).join(',')+')':color}" :aria-pressed="form.accent===color" :aria-label="color==='random'?'随机配色':color" @click="form.accent=color"/></div>
       <label class="switch-field"><strong>特殊日期开启灰度</strong><span class="switch"><input v-model="form.grayDays" type="checkbox"><span class="switch-track"/></span></label>
@@ -72,7 +72,7 @@ const localDate = computed({
         <TimeRange single id="site-start" label="站点运行起始时间" v-model:from="localDate" />
       </div>
     </section>
-    <div v-show="section==='services'">
+    <div v-else-if="section==='services'">
       <section class="settings-section">
         <h2>评论与友链</h2>
         <label class="switch-field"><strong>仅允许登录用户评论</strong><span class="switch"><input v-model="form.requireLogin" type="checkbox"><span class="switch-track"/></span></label>

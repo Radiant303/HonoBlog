@@ -24,8 +24,8 @@ defineProps<{
       </div>
       <span class="placeholder chart" />
     </template>
-    <div v-else-if="kind==='friends' || kind==='projects'" class="content-card-grid">
-      <div v-for="n in 6" :key="n" class="admin-card card">
+    <div v-else-if="kind==='friends' || kind==='projects'" class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }">
+      <div v-for="n in (kind === 'projects' ? 8 : 6)" :key="n" class="admin-card card">
         <span v-if="kind==='projects'" class="placeholder cover" />
         <div class="lines">
           <span v-if="kind==='friends'" class="placeholder avatar" />
@@ -84,6 +84,7 @@ defineProps<{
 .control { height: 32px; }
 .field { height: 110px; }
 .cover { aspect-ratio: 16/9; height: auto; }
+.project-grid .lines { padding: 12px; gap: 12px; }
 .avatar { width: 48px; height: 48px; border-radius: 50%; }
 .loading-editor .lines, .card { border: 1px solid var(--color-border-default); border-radius: var(--admin-radius); }
 .loading-editor .body { height: 45vh; }

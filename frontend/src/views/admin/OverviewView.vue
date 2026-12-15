@@ -33,8 +33,13 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
 <template>
   <header class="admin-page-head"><h1>管理概览</h1><div class="admin-page-actions"><RouterLink class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen"/>撰写文章</RouterLink></div></header>
   <div class="admin-content overview" :aria-busy="loading">
-    <div class="period"><div class="segment" role="group" aria-label="统计范围"><button v-for="(label,id) in ranges" :key="id" :aria-pressed="id===range" @click="range=id">{{label}}</button></div></div>
-    <AdminSkeleton v-if="loading" kind="overview" label="正在统计访问与互动…" />
+    <div class="period">
+      <div class="segment" role="group" aria-label="统计范围">
+        <button v-for="(label,id) in ranges" :key="id" type="button" :aria-pressed="id===range"
+          :aria-busy="!!data && loading && id===range" @click="range=id">{{label}}</button>
+      </div>
+    </div>
+    <AdminSkeleton v-if="loading && !data" kind="overview" label="正在统计访问与互动…" />
     <p v-else-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">重试</button></p>
     <template v-else-if="data">
       <div class="metrics">
@@ -85,6 +90,17 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
 </template>
 <style scoped>
 .period { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.period button { position: relative; }
+.period button::after {
+  content: '';
+  position: absolute;
+  inset: auto 25% 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-ring);
+  opacity: 0;
+}
+.period button[aria-busy=true]::after { opacity: 1; transition: opacity .12s .25s; }
 .overview :deep(.segment) {
   display: inline-flex;
   align-items: center;

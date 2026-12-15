@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useOverview } from '../../composables/useOverview';
@@ -39,26 +38,26 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
           :aria-busy="!!data && loading && id===range" @click="range=id">{{label}}</button>
       </div>
     </div>
-    <AdminSkeleton v-if="loading && !data" kind="overview" label="正在统计访问与互动…" />
-    <p v-else-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">重试</button></p>
-    <template v-else-if="data">
+    <p v-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">重试</button></p>
+    <template v-else>
+      <span v-if="!data" class="sr-only admin-skeleton" role="status">正在统计访问与互动…</span>
       <div class="metrics">
         <section class="total-card">
           <h2>累计内容阅读</h2>
           <div class="metric-icon"><img :src="iconPath('book_sum')" alt=""></div>
-          <strong class="ref-main-number">{{format(data.reads)}}</strong>
+          <strong class="ref-main-number"><template v-if="data">{{format(data.reads)}}</template><span v-else class="skeleton-block" /></strong>
         </section>
         <div class="tiles">
           <section v-for="(metric,key,index) in metrics" :style="{ '--item': index+1 }" :key="key" class="tile">
             <div class="metric-icon"><img :src="iconPath(metric.icon)" alt=""></div>
-            <strong class="ref-traffic-value">{{format(data[key])}}</strong>
+            <strong class="ref-traffic-value"><template v-if="data">{{format(data[key])}}</template><span v-else class="skeleton-block" /></strong>
             <h2>{{metric.title}}</h2>
           </section>
         </div>
         <section class="breakdown" style="--item: 5">
           <h2>阅读 / 评论互动占比</h2>
           <div class="distribution">
-            <svg viewBox="0 0 340 280" role="img" :aria-label="ratio===null?'暂无互动和阅读':`阅读占 ${ratio.toFixed(1)}%`">
+            <svg viewBox="0 0 340 280" role="img" :aria-hidden="!data" :aria-label="!data ? undefined : ratio===null?'暂无互动和阅读':`阅读占 ${ratio.toFixed(1)}%`">
               <defs>
                 <linearGradient id="ratio-orange" x1="0" y1="0" x2="0" y2="1">
                   <stop stop-color="#feb791"/><stop offset="1" stop-color="#fe8b4c"/>
@@ -76,11 +75,15 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
               </g>
               <g text-anchor="middle" fill="rgb(var(--color-text-secondary))">
                 <text x="205" y="145" fill="rgb(var(--color-text-primary))" font-size="17" font-weight="600">阅读 / 评论</text>
-                <text x="205" y="168" font-size="13">{{ratio===null?'暂无数据':'互动占比'}}</text>
+                <text v-if="data" x="205" y="168" font-size="13">{{ratio===null?'暂无数据':'互动占比'}}</text>
+                <rect v-else x="172" y="158" width="66" height="12" rx="6" opacity=".15" />
                 <text v-for="(part,i) in shares" :key="part.color" x="205" :y="i===0 ? 51 : 257" font-size="15">{{+part.value.toFixed(1)}}%</text>
               </g>
             </svg>
-            <div class="legend"><span>内容阅读 {{format(data.reads)}}</span><span>评论互动 {{format(data.interactions)}}</span></div>
+            <div class="legend">
+              <span>内容阅读 <template v-if="data">{{format(data.reads)}}</template><i v-else class="skeleton-block" /></span>
+              <span>评论互动 <template v-if="data">{{format(data.interactions)}}</template><i v-else class="skeleton-block" /></span>
+            </div>
           </div>
         </section>
       </div>
@@ -138,6 +141,9 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
 }
 .metrics { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,4fr) minmax(0,5fr); gap: 16px; }
 .metrics strong { overflow-wrap: anywhere; }
+.metrics strong .skeleton-block { width: 2.5em; max-width: 100%; height: 1lh; --skeleton-base: color-mix(in srgb, currentColor 18%, transparent); }
+.total-card strong .skeleton-block { width: 3.5em; --skeleton-base: #fff6; }
+.legend .skeleton-block { display: inline-block; width: 2.5em; height: 1em; vertical-align: middle; }
 .total-card, .tile { display: flex; flex-direction: column; align-items: flex-start; }
 .total-card {
   min-height: 200px;

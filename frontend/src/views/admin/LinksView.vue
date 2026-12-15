@@ -1,41 +1,54 @@
 <script setup lang="ts">
-import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
-import type { LinkKind } from '../../common/management';
+import { computed } from 'vue';
+import AdminImage from '../../components/admin/AdminImage.vue';
+import type { LinkKind, LinkRecord } from '../../common/management';
 import { useLinks } from '../../composables/useLinks';
 import AdminModal from '../../components/admin/AdminModal.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 const props=defineProps<{kind:LinkKind}>();
 const {label,imageLabel,records,page,more,loading,error,editing,id,removing,busy,preview,load,edit,commit}=useLinks(props.kind);
 const add=props.kind==='friends'?'添加友链':'新建项目';
+const placeholders = Array<LinkRecord | undefined>(props.kind === 'projects' ? 8 : 6).fill(undefined);
+const cards = computed(() => loading.value && !records.value.length ? placeholders : records.value);
 </script>
 <template>
   <header class="admin-page-head"><h1>{{label}}管理</h1><div class="admin-page-actions"><button class="btn btn-primary" @click="edit()"><i class="iconfont" :class="kind==='friends'?'icon-hearts':'icon-flask'"/>{{add}}</button></div></header>
   <div class="admin-content">
     <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="load()">重新加载</button></p>
-    <AdminSkeleton v-if="loading" :kind="kind" :label="'正在读取'+label+'…'" />
-    <p v-else-if="!records.length && !error" class="table-empty">还没有{{label}}</p>
-    <div v-else class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }">
-      <article class="admin-card content-card" v-for="(row,index) in records" :style="{ '--item': index }" :key="row.id">
-        <div v-if="kind==='projects'" class="project-cover">
-          <img v-if="row.image" :key="row.image" :src="row.image" alt="" loading="lazy" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).hidden=true">
-        </div>
+    <span v-if="loading" class="sr-only admin-skeleton" role="status">正在读取{{label}}…</span>
+    <p v-if="!cards.length && !error" class="table-empty">还没有{{label}}</p>
+    <div v-if="cards.length" class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }" :aria-busy="loading">
+      <article v-for="(row,index) in cards" :key="index" class="admin-card content-card" :style="{ '--item': index }" :aria-hidden="!row">
+        <AdminImage v-if="kind==='projects'" class="project-cover" :src="row ? row.image || null : undefined" />
         <div class="content-card-top">
-          <img v-if="kind==='friends' && row.image" class="content-card-avatar" :key="row.image" :src="row.image" alt="" loading="lazy" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).hidden=true">
+          <AdminImage v-if="kind==='friends'" class="content-card-avatar" :src="row ? row.image || null : undefined">{{row?.title.slice(0,1)}}</AdminImage>
           <div class="content-card-title">
-            <strong :title="row.title">{{row.title}}</strong>
-            <a :href="row.link" :title="row.link" target="_blank" rel="noopener noreferrer">{{row.link}}</a>
+            <template v-if="row">
+              <strong :title="row.title">{{row.title}}</strong>
+              <a :href="row.link" :title="row.link" target="_blank" rel="noopener noreferrer">{{row.link}}</a>
+            </template>
+            <template v-else><span class="skeleton-block" /><span class="skeleton-block" /></template>
           </div>
         </div>
-        <p class="content-card-description" :title="kind === 'projects' ? row.description : undefined">{{row.description}}</p>
-        <footer class="content-card-footer">
-          <label class="switch" :title="row.visible?'前台展示':'已隐藏'">
-            <input type="checkbox" role="switch" :aria-label="'前台展示 '+row.title" :checked="row.visible" :disabled="busy" @click.prevent="commit(row)">
-            <span class="switch-track"/>
-          </label>
-          <div class="card-actions">
-            <button class="icon-button" :aria-label="`编辑${label} ${row.title}`" @click="edit(row)"><i class="iconfont icon-pen" /></button>
-            <button class="icon-button danger" :aria-label="`删除${label} ${row.title}`" @click="removing=row"><i class="iconfont icon-close" /></button>
-          </div>
+        <p class="content-card-description" :title="kind === 'projects' ? row?.description : undefined">
+          <template v-if="row">{{row.description}}</template>
+          <template v-else><span class="skeleton-block" /><span class="skeleton-block" /></template>
+        </p>
+        <footer class="content-card-footer" :key="row?.id">
+          <template v-if="row">
+            <label class="switch" :title="row.visible?'前台展示':'已隐藏'">
+              <input type="checkbox" role="switch" :aria-label="'前台展示 '+row.title" :checked="row.visible" :disabled="busy || loading" @click.prevent="commit(row)">
+              <span class="switch-track"/>
+            </label>
+            <div class="card-actions">
+              <button class="icon-button" :disabled="busy || loading" :aria-label="`编辑${label} ${row.title}`" @click="edit(row)"><i class="iconfont icon-pen" /></button>
+              <button class="icon-button danger" :disabled="busy || loading" :aria-label="`删除${label} ${row.title}`" @click="removing=row"><i class="iconfont icon-close" /></button>
+            </div>
+          </template>
+          <template v-else>
+            <span class="skeleton-block switch" />
+            <div class="card-actions"><span class="skeleton-block icon-button" /><span class="skeleton-block icon-button" /></div>
+          </template>
         </footer>
       </article>
     </div>
@@ -65,7 +78,12 @@ const add=props.kind==='friends'?'添加友链':'新建项目';
 <style scoped>
 .content-card { min-width: 0; display: flex; flex-direction: column; }
 .content-card-description { flex: 1; overflow-wrap: anywhere; }
-.content-card-avatar { flex: none; }
+.content-card[aria-hidden=true] { pointer-events: none; }
+.content-card-title { flex: 1; }
+.content-card-title .skeleton-block:first-child { width: 48%; height: 1em; margin: 3px 0 8px; }
+.content-card-title .skeleton-block:last-child { width: 80%; height: 11px; margin-bottom: 3px; }
+.content-card-description .skeleton-block { height: 12px; margin: 4px 0 7px; }
+.content-card-description .skeleton-block:last-child { width: 65%; }
 .project-grid .content-card { padding: 12px 12px 9px; }
 .project-grid .project-cover { margin: -12px -12px 8px; }
 .project-grid .content-card-title { font-size: 15px; }

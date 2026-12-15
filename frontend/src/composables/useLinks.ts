@@ -5,11 +5,13 @@ import { UI, toastError } from '../common/ui';
 
 export function useLinks(kind:LinkKind) {
   const label=kind==='projects'?'项目':'友链', imageLabel=kind==='projects'?'封面':'头像';
-  const records=ref<LinkRecord[]>([]), page=ref(1), more=ref(false), loading=ref(false), error=ref('');
+  const records=ref<LinkRecord[]>([]), page=ref(1), more=ref(false), loading=ref(true), error=ref('');
   const editing=ref<LinkDraft>(), id=ref(0), removing=ref<LinkRecord>(), busy=ref(false);
   const preview=computed(()=>/^https?:\/\/|^\/(?!\/)/i.test(editing.value?.image??'')?editing.value?.image:'');
   let request:AbortController|undefined;
-  async function load(n=page.value) {
+  let requestedPage = 1;
+  async function load(n=requestedPage) {
+    requestedPage = n;
     request?.abort(); const active=request=new AbortController(); loading.value=true; error.value='';
     try {
       const res=await management.list(kind,n,active.signal);

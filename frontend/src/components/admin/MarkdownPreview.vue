@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, watchPostEffect } from "vue";
+import MarkdownSkeleton from './MarkdownSkeleton.vue';
 
-const props = defineProps<{ html: string; loading: boolean; error: string }>();
+const props = defineProps<{ html: string; loading: boolean; error: string; pending?: boolean }>();
 defineEmits<{ retry: [] }>();
 const article = ref<HTMLElement>();
 
@@ -33,8 +34,9 @@ watchPostEffect(() => {
       <span>实时预览</span>
       <span v-if="loading" class="preview-loading" role="status">正在渲染…</span>
     </div>
-    <div class="markdown-preview" :aria-busy="loading">
-      <p v-if="error" class="admin-error" role="alert">{{ error }} <button type="button" class="btn" @click="$emit('retry')">重试</button></p>
+    <div class="markdown-preview" :aria-busy="pending || loading">
+      <MarkdownSkeleton v-if="pending || (loading && !html)" />
+      <p v-else-if="error" class="admin-error" role="alert">{{ error }} <button type="button" class="btn" @click="$emit('retry')">重试</button></p>
       <p v-else-if="!html && !loading" class="preview-empty">输入 Markdown 后显示预览。</p>
       <article v-show="html" ref="article" class="markdown" />
     </div>

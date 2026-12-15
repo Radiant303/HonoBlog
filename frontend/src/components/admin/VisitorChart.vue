@@ -2,10 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { Overview } from '../../common/overview';
 
-const props = defineProps<{ data: Overview }>();
+const props = defineProps<{ data?: Overview }>();
 const bars = defineModel<boolean>('bars', { required: true });
 const active = ref<number>();
-watch(() => props.data.range, () => { active.value = undefined; });
+watch(() => props.data?.range, () => { active.value = undefined; });
 const chart = ref<SVGSVGElement>();
 const width = ref(1000);
 let observer: ResizeObserver | undefined;
@@ -21,13 +21,14 @@ watch(chart, (svg) => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const step = computed(() => {
-  const max = Math.max(0, ...props.data.series.map(p => p.visitors));
+  const max = Math.max(0, ...(props.data?.series ?? []).map(p => p.visitors));
   return max < 40 ? Math.max(1, Math.ceil(max / 4)) : Math.ceil(max / 40) * 10;
 });
-const slot = computed(() => (width.value - 86) / Math.max(1, props.data.series.length));
+const slot = computed(() => (width.value - 86) / Math.max(1, props.data?.series.length ?? 0));
 const barWidth = computed(() => Math.min(46, slot.value * .34));
 const stride = computed(() => Math.max(1, Math.ceil(42 / slot.value)));
 const points = computed(() => {
+  if (!props.data) return [];
   const { timezone, series, range } = props.data;
   const month = range === 'half' || range === 'year';
   const format = new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, month: '2-digit', ...(month ? {year:'numeric'} : {day:'2-digit'}) });
@@ -60,7 +61,11 @@ const line = computed(() => {
 <template>
   <section class="traffic" aria-labelledby="visitors-title">
     <header>
-      <div class="heading"><h2 id="visitors-title">访客统计</h2><span>访客 {{data.visitors.toLocaleString()}} · 访问 {{data.views.toLocaleString()}}</span></div>
+      <div class="heading">
+        <h2 id="visitors-title">访客统计</h2>
+        <span v-if="data">访客 {{data.visitors.toLocaleString()}} · 访问 {{data.views.toLocaleString()}}</span>
+        <span v-else class="skeleton-block" aria-hidden="true" />
+      </div>
       <div class="segment" role="group" aria-label="图表类型">
         <button type="button" :aria-pressed="bars" @click="bars=true">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>柱状图
@@ -70,14 +75,18 @@ const line = computed(() => {
         </button>
       </div>
     </header>
-    <div v-if="!data.views || !points.length" class="empty" role="status">所选时间内暂无访问记录</div>
+    <div v-if="data && (!data.views || !points.length)" class="empty" role="status">所选时间内暂无访问记录</div>
     <div v-else class="chart-scroll" @mouseleave="active=undefined">
-      <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" aria-label="分时段独立访客数" @focusout="active=undefined" @keydown.esc="active=undefined">
+      <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" :aria-hidden="!data" aria-label="分时段独立访客数" @focusout="active=undefined" @keydown.esc="active=undefined">
         <g v-for="i in 5" :key="i">
           <line x1="56" :x2="width-30" :y1="36+(i-1)*66" :y2="36+(i-1)*66" stroke="var(--color-border-default)"/>
-          <text x="38" :y="40+(i-1)*66" text-anchor="end">{{((5-i)*step).toLocaleString()}}</text>
+          <text v-if="data" x="38" :y="40+(i-1)*66" text-anchor="end">{{((5-i)*step).toLocaleString()}}</text>
+          <rect v-else x="14" :y="31+(i-1)*66" width="24" height="10" rx="5" fill="currentColor" opacity=".1" />
         </g>
-        <g v-if="!bars" class="area">
+        <g v-if="!data" fill="currentColor" opacity=".1">
+          <rect v-for="n in 12" :key="n" :x="56+(width-86)*(n-.5)/12-16" y="316" width="32" height="10" rx="5" />
+        </g>
+        <g v-else-if="!bars" class="area">
           <path :d="line+' L'+points.at(-1)!.x+' 300 H'+points[0]!.x+' Z'" fill="#6b9dfe" fill-opacity=".08"/>
           <path :d="line" stroke="#6b9dfe" fill="none" stroke-width="2"/>
         </g>
@@ -97,6 +106,7 @@ const line = computed(() => {
 .traffic header { min-height: 64px; padding: 0 16px; border-bottom: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .traffic h2 { font-size: 16px; font-weight: 600; }
+.heading .skeleton-block { width: 112px; align-self: center; }
 .traffic span, text, .empty { color: rgb(var(--color-text-secondary)); font-size: 12px; fill: currentColor; }
 .traffic .segment { flex: none; padding: 2px; }
 .traffic .segment button { height: 28px; padding: 0 10px; }

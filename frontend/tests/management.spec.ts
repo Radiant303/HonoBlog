@@ -31,9 +31,23 @@ test('设置首次返回缺少社交链接时自动恢复，慢请求期间切�
     await flushPromises();
     expect(reads).toBe(2);
     expect(view.find('.settings-panel .admin-skeleton').exists()).toBe(true);
+    expect(view.get('.settings-panel').text()).toContain('站点名称');
+    expect(view.find('#site-title').exists()).toBe(false);
+    await router.replace('#settings-appearance');
+    expect(view.findAll('.color-swatch')).toHaveLength(7);
+    expect(view.findAll('.switch-field .skeleton-block')).toHaveLength(2);
+    await router.replace('#settings-services');
+    expect(view.get('.oauth-settings').text()).toContain('GitHub 登录');
+    expect(view.get('.oauth-settings').text()).not.toContain('未配置');
+    expect(view.get<HTMLButtonElement>('#save-oauth').element.disabled).toBe(true);
     await router.replace('#settings-hero');
+    const hero = view.get('.general .settings-section').element;
+    expect(view.get('.general').text()).toContain('首页昵称');
+    expect(view.find('.general .skeleton-block').exists()).toBe(true);
     complete(Response.json(configuration));
     await flushPromises();
+    expect(view.get('.general .settings-section').element).toBe(hero);
+    expect(view.find('.settings-panel .skeleton-block').exists()).toBe(false);
     expect(view.find('#site-title').exists()).toBe(false);
     await view.get('#hero-name').setValue('首页草稿');
     await router.replace('#settings-basic'); await flushPromises();
@@ -41,6 +55,32 @@ test('设置首次返回缺少社交链接时自动恢复，慢请求期间切�
     await router.replace('#settings-hero'); await flushPromises();
     expect(view.get<HTMLInputElement>('#hero-name').element.value).toBe('首页草稿');
     expect(reads).toBe(2);
+  } finally { view.unmount(); }
+});
+
+test('模型和常规设置分别填充，模型慢响应保留可编辑的站点信息', async () => {
+  let finish!: (response: Response) => void;
+  vi.stubGlobal('fetch', async (path: string) => path.endsWith('model-config')
+    ? new Promise<Response>(resolve => { finish = resolve; })
+    : Response.json(configuration));
+  const { router, view } = await openSettings();
+  try {
+    await flushPromises();
+    await view.get('#site-title').setValue('编辑中的标题');
+    expect(view.get('.settings-panel').attributes('aria-busy')).toBe('false');
+    await router.replace('#settings-ai');
+    const api = view.get('#api-heading').element;
+    expect(view.get('.model-settings').text()).toContain('上下文长度');
+    expect(view.find('#base-url').exists()).toBe(false);
+    expect(view.findAll('.model-settings .skeleton-block')).toHaveLength(6);
+    expect(view.get<HTMLButtonElement>('.admin-page-actions button').element.disabled).toBe(true);
+    finish(Response.json({ config: null }));
+    await flushPromises();
+    expect(view.get('#api-heading').element).toBe(api);
+    expect(view.find('.model-settings .skeleton-block').exists()).toBe(false);
+    expect(view.get<HTMLInputElement>('#base-url').element.value).toBe('https://api.openai.com/v1');
+    await router.replace('#settings-basic');
+    expect(view.get<HTMLInputElement>('#site-title').element.value).toBe('编辑中的标题');
   } finally { view.unmount(); }
 });
 
@@ -73,7 +113,7 @@ test('组件渲染异常只影响当前设置面板，重试保留未保存的�
   let fail = true;
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const view = mount(SettingsView, { global: { plugins: [router], stubs: {
-    SignatureEditor: { render() { if (fail) throw new Error('签名预览异常'); return '签名预览'; } },
+    SignatureEditor: { inheritAttrs: false, render() { if (fail) throw new Error('签名预览异常'); return '签名预览'; } },
   } } });
   try {
     await flushPromises();

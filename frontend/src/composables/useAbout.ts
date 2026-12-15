@@ -12,9 +12,9 @@ export function useAbout() {
   const controller=new AbortController();
   const dirty=computed(()=>!!draft.value && saved.value!==JSON.stringify(draft.value));
   function leave(event:BeforeUnloadEvent) { if (dirty.value) {event.preventDefault();event.returnValue='';} }
-  onBeforeRouteLeave(()=>!busy.value && (!dirty.value || window.confirm('关于内容尚未保存，确认离开？')));
+  onBeforeRouteLeave(()=>!draft.value || (!busy.value && (!dirty.value || window.confirm('关于内容尚未保存，确认离开？'))));
   async function persist(save=false) {
-    if (busy.value) return;
+    if (busy.value || (save && !draft.value)) return;
     busy.value=true; error.value='';
     try {
       const { contentHtml, ...page } = save?await management.saveAbout(draft.value!):await management.about(controller.signal);

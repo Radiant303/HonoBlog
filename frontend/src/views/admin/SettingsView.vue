@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import AdminSelect from '../../components/admin/AdminSelect.vue';
 import { computed, nextTick, onErrorCaptured, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -14,6 +13,7 @@ const panelFailed = ref(false);
 const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型'};
 const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
+const pending = computed(() => section.value === 'ai' ? !model.ready.value : !draft.value && !error.value);
 const protocols = { openai:'OpenAI', 'openai-responses':'OpenAI Responses', anthropic:'Anthropic Messages', gemini:'Google Gemini' };
 const levels = { auto:'跟随模型默认值', low:'低', medium:'中', high:'高' };
 const models = computed(() => Object.fromEntries(model.models.value.map(item => [item.id, item.id])));
@@ -57,30 +57,34 @@ watch(section,async()=>{
       <p v-if="panelFailed" role="alert" class="admin-card settings-message error">
         设置面板显示失败。 <button type="button" class="btn" @click="panelFailed=false">重试</button>
       </p>
-      <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-label="section==='ai' ? 'AI 模型' : '站点常规设置'">
+      <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-busy="pending" :aria-label="section==='ai' ? 'AI 模型' : '站点常规设置'">
+        <span v-if="pending" class="admin-skeleton sr-only" role="status">{{section==='ai' ? '正在读取模型…' : '正在读取设置…'}}</span>
         <KeepAlive>
-          <GeneralSettings v-if="section!=='ai' && draft" :key="section" v-model="draft" :section="section" :busy="saving"/>
+          <GeneralSettings v-if="section!=='ai' && !error" :key="section" v-model="draft" :section="section" :busy="saving"/>
         </KeepAlive>
         <template v-if="section!=='ai'">
           <p v-if="error" role="alert" class="settings-message error">{{error}} <button type="button" class="btn" @click="load">重试</button></p>
-          <AdminSkeleton v-else-if="!draft" kind="settings" label="正在读取设置…" />
           <OAuthSettings v-else-if="section==='services'" v-model="oauthForm" :oauth="oauth" :saving="oauthSaving" @save="saveOAuth"/>
         </template>
-        <AdminSkeleton v-else-if="!model.ready.value" kind="settings" label="正在读取模型…" />
         <form v-else class="model-settings" autocomplete="off" @submit.prevent="model.save">
-          <fieldset :disabled="model.saving.value">
+          <fieldset :disabled="pending || model.saving.value">
             <section class="settings-section" aria-labelledby="api-heading">
               <h2 id="api-heading">API 接入</h2>
               <div class="form-grid">
                 <div class="form-group">
                   <label class="form-label" for="api-protocol">API 协议</label>
-                  <AdminSelect id="api-protocol" label="API 协议" v-model="model.protocol.value" :options="protocols" @change="model.connectionChanged('protocol')" />
+                  <span v-if="pending" class="skeleton-block control" />
+                  <AdminSelect v-else id="api-protocol" label="API 协议" v-model="model.protocol.value" :options="protocols" @change="model.connectionChanged('protocol')" />
                 </div>
-                <label class="form-group"><span class="form-label">Base URL</span><input id="base-url" v-model="model.baseUrl.value" class="form-control" type="url" required spellcheck="false" @input="model.connectionChanged('base')"></label>
+                <label class="form-group"><span class="form-label">Base URL</span>
+                  <span v-if="pending" class="skeleton-block control" />
+                  <input v-else id="base-url" v-model="model.baseUrl.value" class="form-control" type="url" required spellcheck="false" @input="model.connectionChanged('base')">
+                </label>
               </div>
               <div class="form-group">
                 <label class="form-label" for="api-key">API Key</label>
-                <div class="password-box">
+                <span v-if="pending" class="skeleton-block control" />
+                <div v-else class="password-box">
                   <input id="api-key" v-model="model.apiKey.value" class="form-control" :type="model.showKey.value ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" :placeholder="model.hasApiKey.value ? '已保存密钥；留空则沿用' : '请输入 API Key'" @input="model.keyChanged">
                   <button id="reveal-key" type="button" :aria-label="model.showKey.value ? '隐藏 API Key' : '显示 API Key'" :aria-pressed="model.showKey.value" @click="model.showKey.value = !model.showKey.value"><i class="iconfont" :class="model.showKey.value ? 'icon-check' : 'icon-ghost'"/></button>
                 </div>
@@ -92,7 +96,8 @@ watch(section,async()=>{
                 <label class="form-label" for="model-search">选择模型</label>
                 <div class="model-line">
                   <button class="btn" type="button" :disabled="model.loading.value" :aria-busy="model.loading.value" @click="model.fetchModels"><span v-if="model.loading.value" class="admin-loader" aria-hidden="true"/>{{model.loading.value?'正在获取…':'获取模型列表'}}</button>
-                  <AdminSelect id="model-search" label="选择模型" search-label="搜索模型" :model-value="model.modelId.value" :options="models"
+                  <span v-if="pending || (model.loading.value && !model.modelId.value)" class="skeleton-block control field-select" />
+                  <AdminSelect v-else id="model-search" label="选择模型" search-label="搜索模型" :model-value="model.modelId.value" :options="models"
                     :disabled="!model.models.value.length || model.loading.value" :placeholder="model.models.value.length ? '请选择模型' : '请先获取模型列表'"
                     @update:model-value="chooseModel" />
                 </div>
@@ -100,9 +105,12 @@ watch(section,async()=>{
               <div class="form-grid">
                 <div class="form-group">
                   <label class="form-label" for="reasoning">思考等级</label>
-                  <AdminSelect id="reasoning" label="思考等级" v-model="model.reasoning.value" :options="levels" />
+                  <span v-if="pending" class="skeleton-block control" />
+                  <AdminSelect v-else id="reasoning" label="思考等级" v-model="model.reasoning.value" :options="levels" />
                 </div>
-                <label class="form-group"><span class="form-label">上下文长度</span><span class="token-field"><input id="context-length" v-model.number="model.contextLength.value" class="form-control" type="number" inputmode="numeric" min="1" :max="model.selectedLimit.value ?? undefined" step="1" required><span class="token-unit">Tokens</span></span><span v-if="model.selectedLimit.value" class="form-help">当前模型上限为 {{ model.selectedLimit.value.toLocaleString('zh-CN') }} Tokens</span></label>
+                <label class="form-group"><span class="form-label">上下文长度</span>
+                  <span v-if="pending" class="skeleton-block control" />
+                  <span v-else class="token-field"><input id="context-length" v-model.number="model.contextLength.value" class="form-control" type="number" inputmode="numeric" min="1" :max="model.selectedLimit.value ?? undefined" step="1" required><span class="token-unit">Tokens</span></span><span v-if="model.selectedLimit.value" class="form-help">当前模型上限为 {{ model.selectedLimit.value.toLocaleString('zh-CN') }} Tokens</span></label>
               </div>
             </section>
           </fieldset>

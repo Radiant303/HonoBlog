@@ -29,7 +29,17 @@ test('关于页面直接显示已保存的正文，输入只在本地预览，�
   ] });
   await router.push('/admin/pages/about');
   const wrapper = mount(RouterView, { global: { plugins: [router] } });
+  const split = wrapper.get('.editor-split').element;
+  expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined();
+  expect(wrapper.get<HTMLInputElement>('input[readonly]').element.value).toBe('/about');
+  expect(wrapper.findAll('.editor-pane .skeleton-prose')).toHaveLength(2);
+  expect(wrapper.get('.editor-meta').text()).toContain('页面标题');
+  expect(wrapper.text()).not.toMatch(/输入 Markdown 后显示预览|0 字符/);
+  await wrapper.get('#about-form').trigger('submit');
   await flushPromises();
+  expect(wrapper.get('.editor-split').element).toBe(split);
+  expect(wrapper.find('.skeleton-block').exists()).toBe(false);
+  expect(wrapper.get('fieldset').attributes('disabled')).toBeUndefined();
   const input = wrapper.get('.markdown-input');
   const article = wrapper.get('.markdown-preview article');
   expect(article.text()).toBe('初稿');
@@ -72,6 +82,27 @@ test('关于页面直接显示已保存的正文，输入只在本地预览，�
   expect(JSON.parse(String(fetch.mock.calls[1]![1]?.body))).toEqual({ ...page, contentMarkdown: '终稿' });
   wrapper.unmount();
   expect(terminate).toHaveBeenCalledTimes(2);
+});
+
+test('关于内容加载失败后可重试，等待期间离开页面会取消读取', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ message: '服务繁忙' }, { status: 503 }))
+    .mockImplementationOnce(() => new Promise(() => {}));
+  vi.stubGlobal('fetch', fetch);
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/about', component: AboutEditor }, { path: '/next', component: { template: '<p>下一页</p>' } },
+  ] });
+  await router.push('/about');
+  const wrapper = mount(RouterView, { global: { plugins: [router] } });
+  try {
+    await flushPromises();
+    expect(wrapper.find('.skeleton-block').exists()).toBe(false);
+    await wrapper.get('.admin-error button').trigger('click');
+    expect(wrapper.find('.editor-split .skeleton-block').exists()).toBe(true);
+    await router.push('/next');
+    await nextTick();
+    expect(wrapper.text()).toContain('下一页');
+    expect(fetch.mock.calls[1]![1].signal.aborted).toBe(true);
+  } finally { wrapper.unmount(); }
 });
 
 test('相同段落可重复增删，修改正文保留未变动的嵌入节点', async () => {

@@ -49,7 +49,7 @@ export function useGeneralSettings() {
     finally { saving.value = false; }
   }
   async function saveOAuth() {
-    if (oauthSaving.value) return;
+    if (!oauth.value || oauthSaving.value) return;
     oauthSaving.value = true;
     try {
       const form = oauthForm.value;

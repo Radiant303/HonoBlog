@@ -10,6 +10,27 @@
   place-items: center;
   min-height: 100dvh;
 }
+:where(.skeleton-block) {
+  display: block;
+  height: 14px;
+  border-radius: var(--admin-radius-md);
+}
+.skeleton-block {
+  --skeleton-base: color-mix(in srgb, currentColor 9%, transparent);
+  background-image: linear-gradient(100deg, var(--skeleton-base) 34%, color-mix(in srgb, currentColor 3%, transparent) 50%, var(--skeleton-base) 66%);
+  background-size: 300% 100%;
+  pointer-events: none;
+}
+.skeleton-block.control { height: 32px; border-radius: var(--admin-radius); }
+.skeleton-block.multiline { height: 110px; border-radius: var(--admin-radius); }
+.skeleton-block.switch { border-radius: 999px; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-block { animation: skeleton-sweep 1.8s ease-in-out infinite; }
+}
+@keyframes skeleton-sweep {
+  from { background-position: 100% 50%; }
+  to { background-position: -100% 50%; }
+}
 .admin-progress {
   position: fixed;
   z-index: 1400;

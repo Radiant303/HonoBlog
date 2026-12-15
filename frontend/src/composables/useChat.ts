@@ -77,6 +77,7 @@ export function useChat(pageSlug: () => string | undefined) {
             break;
           case "thinking_reset": turn.thinking = undefined; break;
           case "tool": turn.tools.push(event); break;
+          case "text_reset": turn.text = ""; break;
           case "text": turn.text += event.text; break;
           case "done":
             turn.links = event.links;

@@ -36,6 +36,7 @@ const chat = new ChatService({ posts: new PostTools(posts), reference: slug => r
   loadModel: () => models.forInference(), record: entry => usage.record(entry) });
 const site = new SiteQueryService(new SiteRepository(database));
 const auth = new AuthService(database, { env: process.env as AuthEnv });
+delete process.env.ADMIN_PASSWORD_MD5;
 let renderSite: SiteRenderer | undefined;
 try {
   const entry = await import(pathToFileURL(serverModule).href) as { renderSitePage: SiteRenderer };

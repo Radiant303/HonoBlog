@@ -301,6 +301,18 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 11,
+    name: "one_time_admin_setup",
+    up(database) {
+      database.exec(`
+        CREATE TABLE admin_setup (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          verifier TEXT NOT NULL CHECK (length(verifier) = 64)
+        ) STRICT;
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

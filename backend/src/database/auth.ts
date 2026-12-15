@@ -32,6 +32,17 @@ export class AuthRepository {
   countAdmins(): number {
     return this.database.query<{ count: number }>("SELECT COUNT(*) AS count FROM users WHERE role = 'admin';").get()!.count;
   }
+  saveSetupVerifier(verifier: string): void {
+    this.database.query(`INSERT INTO admin_setup (id, verifier)
+      SELECT 1, ? WHERE NOT EXISTS (SELECT 1 FROM users)
+      ON CONFLICT(id) DO UPDATE SET verifier = excluded.verifier;`).run(verifier);
+  }
+  setupVerifier(): string | undefined {
+    return this.database.query<{ verifier: string }>("SELECT verifier FROM admin_setup WHERE id = 1;").get()?.verifier;
+  }
+  clearSetupVerifier(): void {
+    this.database.query("DELETE FROM admin_setup;").run();
+  }
   getUser(id: number): AuthUser | null {
     const row = this.database.query<UserRow>("SELECT * FROM users WHERE id = ?;").get(id);
     return row ? publicUser(row) : null;

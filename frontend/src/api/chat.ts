@@ -64,6 +64,10 @@ export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncG
         started = true;
         hasText ||= Boolean(text.trim());
         return { type, text };
+      case "text_reset":
+        if (!started) break;
+        started = hasText = false;
+        return { type };
       case "done":
         if (!hasText || (status !== "conversation" && status !== "answer")) break;
         return Array.isArray(links) ? { type, status, links: links.filter(isLink) } : { type, status };

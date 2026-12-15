@@ -9,7 +9,6 @@ export interface ChatInput {
 export interface ChatLink { title: string; url: string }
 export interface ChatReply {
   status: "conversation" | "answer";
-  text: string;
   links: ChatLink[];
 }
 export type ChatEvent =
@@ -18,6 +17,7 @@ export type ChatEvent =
   | { type: "tool"; name: ToolName; status: "ok"; count: number }
   | { type: "tool"; name: ToolName; status: "error" }
   | { type: "text"; text: string }
+  | { type: "text_reset" }
   | { type: "done"; status: ChatReply["status"]; links?: ChatLink[] }
   | { type: "error"; code: string; message: string; retryable: boolean };
 

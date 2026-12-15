@@ -85,9 +85,7 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 
-if [ -z "$(env_value ADMIN_PASSWORD_MD5)" ]; then
-  printf '提示：ADMIN_PASSWORD_MD5 为空；首次创建管理员前请在 .env 填写初始化口令的 MD5，创建成功后清空。\n'
-fi
+setup_md5="$(env_value ADMIN_PASSWORD_MD5)"
 printf 'GitHub OAuth 配置无需写入 .env：部署后首次打开 /admin/login 按页面引导填写，将加密保存到 SQLite。\n'
 
 if [ -n "${HONOBLOG_IMAGE_TAG:-}" ]; then
@@ -124,6 +122,18 @@ if [ "$healthy" != "1" ]; then
   docker compose logs --tail=80 honoblog >&2 || true
   printf '部署未完成。回滚可指定已发布的不可变标签重试，例如：HONOBLOG_IMAGE_TAG=sha-<提交短哈希>\n' >&2
   exit 1
+fi
+
+# 旧镜像依赖环境变量。确认新镜像已接收口令后，再清理配置及容器环境。
+if [[ "$setup_md5" =~ ^[a-f0-9]{32}$ ]] &&
+   docker exec "$container_id" bun -e '
+     const r = await fetch("http://127.0.0.1:15565/api/health");
+     const ready = r.ok && (await r.json()).migrationVersion >= 11 && process.env.SESSION_SECRET?.length >= 32;
+     process.exit(ready ? 0 : 1);
+   ' &&
+   [ "$(env_value ADMIN_PASSWORD_MD5)" = "$setup_md5" ]; then
+  set_env ADMIN_PASSWORD_MD5 ""
+  docker compose up -d --force-recreate --wait honoblog
 fi
 
 port="$(env_value HONOBLOG_PORT)"

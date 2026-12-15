@@ -140,9 +140,7 @@ if [ -n "$missing" ]; then
   printf '填写完成后重新执行同一条部署命令。\n' >&2
   exit 1
 fi
-if [ -z "$(env_value ADMIN_PASSWORD_MD5)" ]; then
-  printf '提示：ADMIN_PASSWORD_MD5 为空；首次创建管理员前请在 %s 填写初始化口令的 MD5，创建成功后清空。\n' "$ENV_FILE"
-fi
+setup_md5="$(env_value ADMIN_PASSWORD_MD5)"
 printf 'GitHub OAuth 配置无需写入环境变量：部署后首次打开 /admin/login 按页面引导填写，将加密保存到 SQLite。\n'
 
 bundle_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/honoblog-server.tar.gz"
@@ -213,7 +211,7 @@ port="${port:-15565}"
 printf '等待 %s 服务通过健康检查' "$SERVICE_NAME"
 healthy=0
 for _ in $(seq 1 45); do
-  if curl -fsS -m 2 "http://127.0.0.1:${port}/api/health" >/dev/null 2>&1; then
+  if health="$(curl -fsS -m 2 "http://127.0.0.1:${port}/api/health" 2>/dev/null)"; then
     healthy=1
     break
   fi
@@ -235,6 +233,15 @@ if [ "$healthy" != "1" ]; then
     printf '已回退到上一个版本：%s\n' "$previous" >&2
   fi
   fail "健康检查失败。"
+fi
+
+# 从迁移 11 起，服务在启动监听前已接收一次性口令。旧发布包和部署期间修改过的配置保持原样。
+schema="$(printf '%s\n' "$health" | sed -nE 's/.*"migrationVersion":[[:space:]]*([0-9]+).*/\1/p')"
+session_secret="$(env_value SESSION_SECRET)"
+if [[ "$setup_md5" =~ ^[a-f0-9]{32}$ ]] && [ "${schema:-0}" -ge 11 ] &&
+   [ "${#session_secret}" -ge 32 ] && [ "$(env_value DATABASE_PATH)" != ":memory:" ] &&
+   [ "$(env_value ADMIN_PASSWORD_MD5)" = "$setup_md5" ]; then
+  set_env ADMIN_PASSWORD_MD5 ""
 fi
 
 mapfile -t releases < <(ls -1dt "$HOME_DIR/releases"/* 2>/dev/null || true)

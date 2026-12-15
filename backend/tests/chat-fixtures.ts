@@ -43,7 +43,8 @@ export async function fixture(stream?: StreamFn, config: InferenceConfig | null 
     const res = await request(body);
     const raw = await res.text();
     const events = raw.trim().split("\n").map(line => JSON.parse(line) as ChatEvent);
-    return { res, raw, events, text: events.find(e => e.type === "text")?.text,
+    const text = events.reduce((body, e) => e.type === "text_reset" ? "" : e.type === "text" ? body + e.text : body, "");
+    return { res, raw, events, text: text || undefined,
       links: events.find(e => e.type === "done")?.links, log: log(res.headers.get("x-request-id")!)! };
   };
   return { ...ctx, app, models, request, chat, log };

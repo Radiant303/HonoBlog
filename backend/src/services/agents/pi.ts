@@ -2,6 +2,7 @@ import { runAgentLoop, type StreamFn } from "@earendil-works/pi-agent-core";
 import { isContextOverflow, type AssistantMessage, type Message } from "@earendil-works/pi-ai";
 import { ChatError, type ChatEvent, type ChatInput, type ChatMetrics, type ChatReply } from "../../common/chat";
 import type { InferenceConfig } from "../../common/models";
+import { AnswerStream } from "./answer";
 import { checkConversationLength, PromptBudget, systemPrompt } from "./context";
 import type { PostTools } from "./posts";
 import { resolveModel, streamPi } from "./provider";
@@ -34,8 +35,6 @@ export function prepareAgent(options: RunOptions) {
   const { config, input, signal, metrics, posts, reference, emit } = options;
   const { model, level } = resolveModel(config);
   checkConversationLength(input, model.contextWindow);
-  const thinking = new ThinkingStream(config.protocol, signal, emit);
-  const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline, thinking);
   const check = () => {
     signal.throwIfAborted();
     if (Date.now() >= options.deadline) throw new ChatError("TIMEOUT");
@@ -54,6 +53,12 @@ export function prepareAgent(options: RunOptions) {
     for (let attempt = 0; ; attempt++) {
       check();
       const { budget, round, prompts } = attempt ? start(true) : initial;
+      const answer = new AnswerStream(config.apiKey, signal, emit, () => round.checkSources());
+      const thinking = new ThinkingStream(config.protocol, signal, event => {
+        answer.retract();
+        emit(event);
+      });
+      const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline, thinking, answer);
       try {
         const messages = await runAgentLoop(prompts, { messages: [], tools: round.tools }, {
           model, apiKey: config.apiKey, reasoning: level, maxTokens: model.maxTokens, maxRetries: 0,
@@ -74,18 +79,13 @@ export function prepareAgent(options: RunOptions) {
         check();
         const last = messages.at(-1);
         if (last?.role !== "assistant") throw new ChatError("MODEL_UNAVAILABLE");
-        // Only the final assistant message is an answer. Some compatible providers
-        // embed reasoning in the text channel instead of sending separate events.
-        const text = last.content.map(part => part.type === "text" ? part.text : "").join("")
-          .replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)/gi, "").trim();
-        if (!text || /<\/?think\b/i.test(text) || (config.apiKey && text.includes(config.apiKey))) {
-          throw new ChatError("MODEL_UNAVAILABLE");
-        }
-        return { text, links: round.finish(text), status: metrics.tools.length ? "answer" : "conversation" };
+        const text = answer.finish(last.content.map(part => part.type === "text" ? part.text : "").join(""));
+        return { links: round.links(text), status: metrics.tools.length ? "answer" : "conversation" };
       } catch (error) {
         check();
         if (!(error instanceof ChatError)) throw new ChatError("MODEL_UNAVAILABLE");
         if (error.code !== "STALE_VERSION" || attempt) throw error;
+        answer.reset();
         thinking.clear();
       }
     }

@@ -55,8 +55,6 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 3. 在登录页填写 GitHub 的 **Client ID**、**Client Secret**、回调地址和第二步设置的初始化口令。
 4. 点击“保存配置并前往 GitHub 注册”，授权成功后，第一个登录的 GitHub 账号就是唯一管理员。
 
-管理员创建成功后，把 `/etc/honoblog/honoblog.env` 里的 `ADMIN_PASSWORD_MD5=` 清空，再执行一次上面的部署命令即可。
-
 ![](https://raw.githubusercontent.com/Radiant303/HonoBlog/refs/heads/main/assets/screenshots/sign.png)
 
 ## 以后更新

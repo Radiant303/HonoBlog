@@ -112,12 +112,14 @@ export class RoundResults {
     }
   }
 
-  // Check availability without requiring the model to reproduce IDs or quotations.
-  finish(text: string): ChatLink[] {
+  checkSources() {
     for (const [slug, seen] of this.versions) {
       const current = this.reference(slug);
       if (!current || current.id !== seen.id || current.version !== seen.version) throw new ChatError("STALE_VERSION");
     }
+  }
+
+  links(text: string): ChatLink[] {
     const titles = new Map<string, string | null>();
     for (const { visible, sent } of this.entries.values()) {
       if (!sent) continue;

@@ -2,6 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ProviderResponse } from "@earendil-works/pi-ai";
 import { ChatError, type ChatMetrics } from "../../common/chat";
+import type { AnswerStream } from "./answer";
 import type { ThinkingStream } from "./thinking";
 
 const transientStatuses = new Set([408, 409, 429, 500, 502, 503, 504]);
@@ -38,10 +39,10 @@ function recordUsage(call: ChatMetrics["models"][number], message: AssistantMess
   }
 }
 
-// Retry one model call with the same context. Pi only consumes the final attempt,
-// so a broken stream cannot replay tool calls or leak partial text to the reader.
+// Read normalized deltas here, before result() resolves. Pi consumes the completed
+// message via result() only for the accepted attempt, so tools are never replayed.
 export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal: AbortSignal, deadline: number,
-  thinking: ThinkingStream): StreamFn {
+  thinking: ThinkingStream, answer: AnswerStream): StreamFn {
   return async (model, context, options) => {
     for (let retry = 0; ; retry++) {
       signal.throwIfAborted();
@@ -54,13 +55,26 @@ export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal:
       try {
         const attempt = await stream(model, context, { ...options, maxRetries: 0, onResponse: info => { response = info; },
           onProviderStreamEvent: thinking.forAttempt() });
+        let hasTool = false;
+        for await (const event of attempt) {
+          signal.throwIfAborted();
+          if (event.type === "toolcall_start") {
+            hasTool = true;
+            answer.reset();
+          } else if (event.type === "text_delta" && !hasTool) {
+            answer.append(event.delta);
+          }
+        }
         const message = await attempt.result();
         recordUsage(call, message);
         const failed = message.stopReason === "error" || message.stopReason === "aborted";
+        if (message.stopReason !== "stop" || message.content.some(part => part.type === "toolCall")) answer.reset();
         if (!failed || !transient(message.errorMessage, response)) return attempt;
       } catch (error) {
+        answer.reset();
         if (!transient(error, response)) throw error;
       } finally {
+        answer.stop();
         call.elapsedMs = Date.now() - start;
       }
       signal.throwIfAborted();

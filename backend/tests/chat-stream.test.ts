@@ -82,6 +82,93 @@ test("provider deltas arrive before the final answer exists and never enter the 
   } finally { await reader.cancel(); s.cleanup(); }
 }, 10000);
 
+test("正文分段抵达浏览器，不等待下一段或结束信号，跨片段隐藏标签不外发", async () => {
+  let upstream!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({ start(c) { upstream = c; } });
+  const s = await fixture(provider(() => new Response(body, { headers })));
+  const response = await s.request(ask("介绍一下"));
+  const reader = response.body!.getReader();
+  const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value));
+  const push = (content: string) => upstream.enqueue(new TextEncoder().encode(chunk({ content })));
+  try {
+    push("  先说**第一点<thi");
+    expect(await next()).toEqual({ type: "text", text: "先说**第一点" });
+    push("nk>hidden");
+    push("</think>**。\n\n");
+    expect(await next()).toEqual({ type: "text", text: "**。" });
+    push("再说第二点。");
+    expect(await next()).toEqual({ type: "text", text: "\n\n再说第二点。" });
+    upstream.enqueue(new TextEncoder().encode(complete("  ")));
+    upstream.close();
+    expect(await next()).toEqual({ type: "done", status: "conversation" });
+    expect((await reader.read()).done).toBe(true);
+    expect(JSON.stringify(s.log(response.headers.get("x-request-id")!))).not.toMatch(/第一点|第二点|hidden/);
+  } finally { await reader.cancel(); s.cleanup(); }
+}, 5000);
+
+test("工具调用前的过渡文字可撤回，查阅后的正文先流出，链接在完成时附上", async () => {
+  let calls = 0;
+  const tool = chunk({ tool_calls: [{ index: 0, id: "read1", type: "function", function: {
+    name: "read_post", arguments: JSON.stringify({ slug: "video-note" }),
+  } }] }) + chunk({}, "tool_calls") + "data: [DONE]\n\n";
+  let upstream!: ReadableStreamDefaultController<Uint8Array>;
+  const s = await fixture(provider(() => new Response(new ReadableStream<Uint8Array>({ start(c) {
+    upstream = c;
+    c.enqueue(new TextEncoder().encode(chunk({ content: calls++ ? "标题是" : "查一下" })));
+  } }), { headers })));
+  const response = await s.request(ask("标题是什么", "video-note"));
+  const reader = response.body!.getReader();
+  const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value));
+  try {
+    expect(await next()).toEqual({ type: "text", text: "查一下" });
+    upstream.enqueue(new TextEncoder().encode(tool));
+    upstream.close();
+    expect(await next()).toEqual({ type: "text_reset" });
+    expect(await next()).toMatchObject({ type: "tool", name: "read_post", status: "ok" });
+    expect(await next()).toEqual({ type: "text", text: "标题是" });
+    upstream.enqueue(new TextEncoder().encode(complete("《视频笔记》。")));
+    upstream.close();
+    expect(await next()).toEqual({ type: "text", text: "《视频笔记》。" });
+    expect(await next()).toEqual({ type: "done", status: "answer", links: [{ title: "视频笔记", url: "/posts/video-note" }] });
+  } finally { await reader.cancel(); s.cleanup(); }
+}, 5000);
+
+test("上游在输出半句后断线，静默重试只保留完整的新回答", async () => {
+  let calls = 0;
+  let upstream!: ReadableStreamDefaultController<Uint8Array>;
+  const s = await fixture(provider(() => calls++ ? new Response(complete("新回答。"), { headers }) :
+    new Response(new ReadableStream<Uint8Array>({ start(c) {
+      upstream = c;
+      c.enqueue(new TextEncoder().encode(chunk({ content: "半句" })));
+    } }), { headers })));
+  const reader = (await s.request(ask("你好"))).body!.getReader();
+  const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value));
+  try {
+    expect(await next()).toEqual({ type: "text", text: "半句" });
+    upstream.error(new Error("ConnectionError"));
+    expect(await next()).toEqual({ type: "text_reset" });
+    expect(await next()).toEqual({ type: "text", text: "新回答。" });
+    expect(await next()).toEqual({ type: "done", status: "conversation" });
+    expect(calls).toBe(2);
+  } finally { await reader.cancel(); s.cleanup(); }
+}, 5000);
+
+test("跨片段的模型密钥不会随增量正文泄露", async () => {
+  let upstream!: ReadableStreamDefaultController<Uint8Array>;
+  const s = await fixture(provider(() => new Response(new ReadableStream<Uint8Array>({ start(c) {
+    upstream = c;
+    c.enqueue(new TextEncoder().encode(chunk({ content: "普通文字 test-cred" })));
+  } }), { headers })));
+  const reader = (await s.request(ask("你好"))).body!.getReader();
+  try {
+    expect(JSON.parse(new TextDecoder().decode((await reader.read()).value))).toEqual({ type: "text", text: "普通文字" });
+    upstream.enqueue(new TextEncoder().encode(complete("ential-only")));
+    upstream.close();
+    expect(JSON.parse(new TextDecoder().decode((await reader.read()).value))).toMatchObject({ type: "error", code: "MODEL_UNAVAILABLE" });
+    expect((await reader.read()).done).toBe(true);
+  } finally { await reader.cancel(); s.cleanup(); }
+}, 5000);
+
 test("summary channels are distinct, redactions, signatures, ordinary answer text and tools are excluded", () => {
   const events: ChatEvent[] = [];
   const abort = new AbortController();

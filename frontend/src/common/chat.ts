@@ -21,6 +21,7 @@ export type ChatEvent =
   | { type: "thinking_reset" }
   | ({ type: "tool" } & ToolStep)
   | { type: "text"; text: string }
+  | { type: "text_reset" }
   | { type: "done"; status: ChatStatus; links?: ChatLink[] };
 
 export class ChatFailure extends ApiRequestError {

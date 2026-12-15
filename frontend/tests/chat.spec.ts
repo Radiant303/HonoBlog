@@ -48,7 +48,23 @@ describe("POST /api/chat", () => {
     wrapper.unmount();
   });
 
+  it("撤回临时正文后可继续调用工具，仅保留最终回答及其历史", async () => {
+    const { wrapper, send, fetcher, turns, body } = setup();
+    fetcher.mockResolvedValueOnce(reply(
+      { type: "thinking", kind: "summary", text: "查找资料" },
+      text("临时回答"), { type: "text_reset" },
+      { type: "tool", name: "read_post", status: "ok", count: 1 },
+      text("最终"), text("回答"), done,
+    )).mockResolvedValueOnce(reply(text("好的"), done));
+    await send("问题");
+    expect(turns.value[0]).toMatchObject({ text: "最终回答", thinking: { text: "查找资料" }, status: "answer" });
+    await send("继续");
+    expect(body(1).messages[1]).toEqual({ role: "assistant", content: "最终回答" });
+    wrapper.unmount();
+  });
+
   it.each([
+    ["撤回后没有正文", [text("临时回答"), { type: "text_reset" }, done], "INVALID_RESPONSE"],
     ["无终态", [text("半句")], "INTERRUPTED"],
     ["思考时中断", [{ type: "thinking", kind: "process", text: "片段" }], "INTERRUPTED"],
     ["思考乱序", [text("开头"), { type: "thinking", kind: "summary", text: "片段" }], "INVALID_RESPONSE"],

@@ -137,16 +137,56 @@ describe("GitHub OAuth、唯一管理员与会话", () => {
     const app = appFor(context, auth);
     expect((await app.request("/api/auth/github/callback?error=access_denied")).status).toBe(302);
     expect(auth.repository.countUsers()).toBe(0);
-    context.database.query("CREATE TRIGGER reject_first_user BEFORE INSERT ON users BEGIN SELECT RAISE(ABORT, 'forced rollback'); END;").run();
+    // 模拟管理员已插入、初始化校验值已清理，但会话写入失败的情况。
+    context.database.query("CREATE TRIGGER reject_session BEFORE INSERT ON sessions BEGIN SELECT RAISE(ABORT, 'forced rollback'); END;").run();
     await expect(authorize(auth, "admin", password)).rejects.toThrow();
-    context.database.query("DROP TRIGGER reject_first_user;").run();
+    context.database.query("DROP TRIGGER reject_session;").run();
     expect(auth.repository.countUsers()).toBe(0);
+    expect(auth.repository.setupVerifier()).toBeDefined();
     expect(context.database.query("SELECT COUNT(*) AS count FROM sessions;").get()!).toEqual({ count: 0 });
     const admin = await authorize(auth, "admin", password);
+    expect(auth.repository.setupVerifier()).toBeUndefined();
     const restarted = new AuthService(context.database, { env: { ...env, ADMIN_PASSWORD_MD5: undefined }, fetch: github({ admin: { id: "1", login: "admin" } }), cookieSecure: false });
     expect((await authorize(restarted, "admin")).user.role).toBe("admin");
     const expiring = new AuthService(context.database, { env, now: () => new Date(Date.now() + 8 * 86_400_000), cookieSecure: false });
+    expect(expiring.repository.setupVerifier()).toBeUndefined();
     expect(expiring.me(admin.cookie).user).toBeNull();
+  });
+
+  test("首次注册前清空部署配置并重启，授权失败可重试，成功后不再保留初始化校验值", async () => {
+    const { context, auth } = await setup({});
+    const saved = auth.repository.setupVerifier();
+    expect(saved).toHaveLength(64);
+    expect(saved).not.toContain(env.ADMIN_PASSWORD_MD5);
+    context.database.close();
+    const database = createDatabase({ path: context.database.databasePath });
+    try {
+      database.runMigrations();
+      const restarted = new AuthService(database, {
+        env: { ...env, ADMIN_PASSWORD_MD5: "" },
+        fetch: github({ cancelled: null, owner: { id: "1", login: "owner" } }),
+      });
+      expect(() => restarted.beginAuthorization({ setupPassword: "wrong" })).toThrow("初始化口令");
+      await expect(authorize(restarted, "cancelled", password)).rejects.toMatchObject({ code: "GITHUB_PROFILE_FAILED" });
+      expect(restarted.repository.setupVerifier()).toBe(saved);
+      expect((await authorize(restarted, "owner", password)).user.role).toBe("admin");
+      expect(restarted.repository.setupVerifier()).toBeUndefined();
+      expect((await authorize(restarted, "owner")).user.role).toBe("admin");
+    } finally { database.close(); }
+  });
+
+  test("空库缺少口令时拒绝初始化，重新部署可在注册前更换口令", async () => {
+    const context = await createTestContext(false); contexts.push(context);
+    const empty = new AuthService(context.database, { env: { ...env, ADMIN_PASSWORD_MD5: "" } });
+    expect(() => empty.beginAuthorization({ setupPassword: password })).toThrow("初始化口令");
+    const first = new AuthService(context.database, { env });
+    const rotated = new AuthService(context.database, {
+      env: { ...env, ADMIN_PASSWORD_MD5: createHash("md5").update("replacement").digest("hex") },
+      fetch: github({ owner: { id: "1", login: "owner" } }),
+    });
+    expect(() => first.beginAuthorization({ setupPassword: password })).toThrow("初始化口令");
+    expect((await authorize(rotated, "owner", "replacement")).user.role).toBe("admin");
+    expect(first.repository.setupVerifier()).toBeUndefined();
   });
 
   test("缺少唯一管理员时失败关闭而不是提升下一个登录者", async () => {

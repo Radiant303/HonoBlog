@@ -59,6 +59,11 @@ export class AuthService {
     this.sessionDays = options.sessionDays ?? 7;
     this.cookieSecure = options.cookieSecure ?? true;
     this.oauth = new OAuthConfigService(database, { env: options.env, encryptionKey: options.env.MODEL_CONFIG_ENCRYPTION_KEY, now: this.now });
+    // 部署完成后配置文件会清空口令。只保存绑定本站密钥的校验值，允许首次授权前重启。
+    const digest = options.env.ADMIN_PASSWORD_MD5;
+    if (digest && /^[a-f0-9]{32}$/.test(digest) && this.sessionConfigured()) {
+      this.repository.saveSetupVerifier(this.setupHash(digest));
+    }
   }
   private readonly fallback = randomToken();
   visitor(header?: string) {
@@ -122,10 +127,15 @@ export class AuthService {
     if (user.role !== "admin") throw new AppError("FORBIDDEN", "当前 GitHub 账号没有后台管理权限。", 403);
     return user;
   }
+  private setupHash(digest: string): string {
+    return this.hash("admin-setup:" + digest);
+  }
   private setupValid(password: unknown): boolean {
-    const expected = this.options.env.ADMIN_PASSWORD_MD5;
-    if (typeof password !== "string" || password.length === 0 || password.length > 512 || !expected || !/^[a-f0-9]{32}$/.test(expected)) return false;
-    const actual = createHash("md5").update(password, "utf8").digest("hex");
+    if (typeof password !== "string" || password.length === 0 || password.length > 512) return false;
+    const expected = this.repository.setupVerifier();
+    if (!expected) return false;
+    const digest = createHash("md5").update(password, "utf8").digest("hex");
+    const actual = this.setupHash(digest);
     return timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
   }
   beginAuthorization(input: { returnTo?: unknown; setupPassword?: unknown; oauth?: unknown }): { authorizationUrl: string; cookies: string[] } {
@@ -193,6 +203,7 @@ export class AuthService {
       if (!account) {
         if (count === 0 && !claim.setupAuthorized) throw new AppError("INITIALIZATION_REQUIRED", "请先验证初始化口令。", 403);
         const id = this.repository.createUser(profile, count === 0 ? "admin" : "user", now);
+        if (count === 0) this.repository.clearSetupVerifier();
         account = this.repository.getUser(id)!;
       } else {
         this.repository.syncUser(account.id, profile, now);

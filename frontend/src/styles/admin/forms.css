@@ -2,14 +2,14 @@
   position: relative;
   padding-right: 32px;
 }
-.popover-menu label input {
+.popover-menu label input[type="checkbox"] {
   position: absolute;
   right: 8px;
   appearance: none;
   width: 16px;
   height: 16px;
 }
-.popover-menu label input:checked:after {
+.popover-menu label input[type="checkbox"]:checked:after {
   content: '';
   display: block;
   width: 9px;

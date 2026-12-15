@@ -53,22 +53,31 @@ async function upload(e:Event) {
 </script>
 <template>
   <div class="signature-editor">
-    <div class="modes"><button v-for="(label,mode) in {auto:'自动生成',draw:'手写签名',upload:'上传 SVG'}" :key="mode" type="button" class="btn" :class="{'btn-primary':value.mode===mode}" :aria-pressed="value.mode===mode" :disabled="reading" @click="switchMode(mode)">{{ label }}</button></div>
+    <div class="signature-modes"><button v-for="(label,mode) in {auto:'自动生成',draw:'手写签名',upload:'上传 SVG'}" :key="mode" type="button" :aria-pressed="value.mode===mode" :disabled="reading" @click="switchMode(mode)">{{ label }}</button></div>
     <template v-if="value.mode==='draw'">
-      <svg viewBox="0 0 500 140" class="pad" role="img" aria-label="手写签名区" @pointerdown="down" @pointermove="move" @pointerup="finish" @lostpointercapture="finish" @pointercancel="finish">
+      <svg viewBox="0 0 500 140" id="signature-board" role="img" aria-label="手写签名区" @pointerdown="down" @pointermove="move" @pointerup="finish" @lostpointercapture="finish" @pointercancel="finish">
         <path v-for="(line,i) in value.paths" :key="i" :d="line.d" :stroke-width="line.width"/><path v-if="stroke" :d="stroke" stroke-width="3"/>
       </svg>
-      <div class="modes"><button type="button" class="btn" :disabled="!value.paths.length" @click="value.paths.pop()">撤销</button><button type="button" class="btn" @click="value.paths=[]">清空</button><span class="form-help">{{ value.paths.length }} / 256 笔</span></div>
+      <div class="signature-actions"><button type="button" class="btn" :disabled="!value.paths.length" @click="value.paths.pop()">撤销</button><button type="button" class="btn" @click="value.paths=[]">清空</button><span class="form-help">{{ value.paths.length }} / 256 笔</span></div>
     </template>
     <label v-else-if="value.mode==='upload'" class="form-group">纯路径 SVG（最多 128 KB）<input type="file" accept=".svg,image/svg+xml" :disabled="reading" @change="upload"></label>
-    <div v-if="value.mode==='auto' || value.paths.length" class="modes sample">
-      <AuthorSignature :key="previewKey" :signature="value" :name="author" preview :play="play>0"/>
-      <button type="button" class="btn" @click="play++">播放动画</button>
+    <div class="signature-preview-bar">
+      <span>签名预览</span>
+      <button v-if="value.mode==='auto' || value.paths.length" type="button" @click="play++">播放动画</button>
     </div>
-    <span v-else class="form-help">请先提供签名笔迹。</span>
+    <div id="signature-preview" data-placeholder="请先提供签名笔迹。">
+      <AuthorSignature v-if="value.mode==='auto' || value.paths.length" :key="previewKey" :signature="value" :name="author" preview :play="play>0"/>
+    </div>
     <span v-if="error" role="alert" class="settings-message error">{{error}}</span>
   </div>
 </template>
 <style scoped>
-.signature-editor{display:grid;gap:12px;min-width:0}.modes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.sample{justify-content:space-between;min-height:60px}.pad{width:100%;max-width:640px;background:rgb(var(--color-accent)/.04);stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;fill:none;border:1px dashed var(--color-border-default);border-radius:10px;touch-action:none;cursor:crosshair}input{max-width:100%}
+#signature-board { stroke: currentColor; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.signature-editor { margin-top: 8px; min-width: 0; }
+.signature-modes { flex-wrap: wrap; }
+.form-group { display: block; margin: 12px 0; }
+input { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .signature-preview-bar button { display: none; }
+}
 </style>

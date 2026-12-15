@@ -12,7 +12,7 @@ onMounted(() => window.addEventListener("site-search-open", show));
 onBeforeUnmount(() => window.removeEventListener("site-search-open", show));
 </script>
 <template>
-  <Teleport to="body"><div v-if="open" class="modal-backdrop search-backdrop" @click.self="close">
+  <Teleport v-if="open" to="body"><div class="modal-backdrop search-backdrop" @click.self="close">
     <div class="modal-content">
       <section ref="container" class="search-panel" role="dialog" aria-modal="true" aria-label="站内搜索" tabindex="-1">
         <input ref="input" v-model="search.query.value" class="search-input" type="text" placeholder="Search..." autocomplete="off" aria-label="搜索内容" :aria-describedby="search.results.value.length ? 'search-count' : undefined" aria-controls="search-results" />

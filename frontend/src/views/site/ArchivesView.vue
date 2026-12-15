@@ -13,12 +13,16 @@ const todayProgress = computed(() => {
   const start = new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate()).getTime();
   return (now.value.getTime() - start) / 86400000 * 100;
 });
-const displayed = ref({ day: progress.value.dayOfYear, year: Number.parseFloat(progress.value.yearProgress), dayPercent: todayProgress.value });
+const displayed = ref({ day: 0, year: 0, dayPercent: 0 });
 let timer: ReturnType<typeof setInterval> | undefined, frame = 0;
 function animate() {
   cancelAnimationFrame(frame);
   const from = { ...displayed.value }, start = performance.now();
   const target = { day: progress.value.dayOfYear, year: Number.parseFloat(progress.value.yearProgress), dayPercent: todayProgress.value };
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || state.settings.reduceMotion) {
+    displayed.value = target;
+    return;
+  }
   function update(time: number) {
     const ratio = Math.min(1, (time - start) / 1000);
     displayed.value = { day: Math.round(from.day + (target.day - from.day) * ratio), year: from.year + (target.year - from.year) * ratio, dayPercent: from.dayPercent + (target.dayPercent - from.dayPercent) * ratio };
@@ -27,7 +31,7 @@ function animate() {
   frame = requestAnimationFrame(update);
 }
 watch(now, animate);
-onMounted(() => { timer = setInterval(() => { now.value = new Date(); }, 1000); });
+onMounted(() => { animate(); timer = setInterval(() => { now.value = new Date(); }, 1000); });
 onBeforeUnmount(() => { if (timer) clearInterval(timer); cancelAnimationFrame(frame); });
 </script>
 

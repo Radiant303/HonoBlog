@@ -14,7 +14,7 @@ function close() { if (!props.busy) emit('close'); }
 </script>
 <template>
   <dialog ref="dialog" class="operation-dialog" :role="alert?'alertdialog':'dialog'" :aria-label="title" @cancel.prevent="close" @click.self="close">
-    <section><header class="admin-modal-head"><h2>{{title}}</h2><button class="icon-button" type="button" :disabled="busy" aria-label="关闭" @click="close">×</button></header>
+    <section><header class="admin-modal-head"><h2>{{title}}</h2><button class="icon-button" type="button" :disabled="busy" aria-label="关闭" @click="close"><i class="iconfont icon-close" aria-hidden="true"/></button></header>
       <div class="admin-modal-body"><slot /></div><footer v-if="$slots.footer" class="admin-modal-footer"><slot name="footer" /></footer>
     </section>
   </dialog>
@@ -26,7 +26,8 @@ function close() { if (!props.busy) emit('close'); }
 .operation-dialog .admin-modal-head h2{font-size:16px;font-weight:500;margin:0}
 .operation-dialog .admin-modal-body{padding:18px 20px;overflow-wrap:anywhere}
 .operation-dialog .admin-modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;background:rgb(var(--color-muted)/.6);border-top:1px solid var(--color-border-default)}
-.operation-dialog .admin-modal-footer .btn{height:36px}
+.operation-dialog .admin-modal-footer .btn{min-height:36px}
+.operation-dialog.content-form .admin-modal-body { padding-block: 20px; }
 @media(max-width:639px){.operation-dialog .admin-modal-body{padding:16px}.operation-dialog .admin-modal-footer{flex-direction:column}.operation-dialog .admin-modal-footer .btn{height:40px}}
 @media(prefers-reduced-motion:no-preference){.operation-dialog[open]{animation:enter-dialog .1s ease-out}@keyframes enter-dialog{from{opacity:0;transform:scale(.95)}}}
 </style>

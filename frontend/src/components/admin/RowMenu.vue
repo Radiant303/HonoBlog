@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import TableActionIcon from './TableActionIcon.vue';
 const props = defineProps<{label:string; copyLabel?:string}>();
 const emit = defineEmits<{copy:[];delete:[]}>();
 const trigger = ref<HTMLButtonElement>(), menu = ref<HTMLDivElement>(), open = ref(false), left = ref(0), top = ref(0);
 function close() { if (!open.value) return; open.value = false; trigger.value?.focus({preventScroll:true}); }
+function move(event: KeyboardEvent) {
+  if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const items = [...menu.value!.querySelectorAll('button')];
+  const current = items.indexOf(document.activeElement as HTMLButtonElement);
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+    : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+  items[index]?.focus({ preventScroll: true });
+}
 function outside(e:Event) { if (!menu.value?.contains(e.target as Node) && !trigger.value?.contains(e.target as Node)) open.value = false; }
 async function toggle() {
   if (open.value) return close();
@@ -17,13 +27,24 @@ onMounted(() => { document.addEventListener('pointerdown',outside); window.addEv
 onBeforeUnmount(() => { document.removeEventListener('pointerdown',outside); window.removeEventListener('resize',close); document.removeEventListener('scroll',close,true); });
 </script>
 <template>
-  <button ref="trigger" class="icon-button" :aria-label="`更多${props.label}操作`" :aria-expanded="open" @click="toggle"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle v-for="x in [5,12,19]" :key="x" :cx="x" cy="12" r="2"/></svg></button>
-  <Teleport to="body"><div v-if="open" ref="menu" class="operation-menu" role="menu" :style="{left:left+'px',top:top+'px'}" @keydown.esc.stop="close" @keydown.tab="close">
-    <button role="menuitem" @click="close();emit('copy')">复制{{ copyLabel || label }}</button>
-    <button role="menuitem" @click="close();emit('delete')">删除{{ label }}</button>
+  <button ref="trigger" class="icon-button" aria-haspopup="menu" :aria-label="`更多${props.label}操作`" :aria-expanded="open" @click="toggle"><TableActionIcon name="more" /></button>
+  <Teleport to="body"><div v-if="open" ref="menu" class="popover-menu operation-menu open" role="menu" @keydown="move" :style="{left:left+'px',top:top+'px'}" @keydown.esc.stop="close" @keydown.tab="close">
+    <button role="menuitem" @click="close();emit('copy')">
+      复制{{ copyLabel || label }}
+      <TableActionIcon name="copy" />
+    </button>
+    <div class="separator" role="separator"/>
+    <button role="menuitem" @click="close();emit('delete')">
+      删除{{ label }}
+      <TableActionIcon name="delete" />
+    </button>
   </div></Teleport>
 </template>
 <style scoped>
-.operation-menu{position:fixed;z-index:80;display:grid;width:192px;padding:4px;background:rgb(var(--color-bg-popover));border:1px solid var(--color-border-default);border-radius:16px;box-shadow:0 3px 10px #0002}
-.operation-menu button{height:32px;text-align:left;padding-inline:10px;border-radius:12px}.operation-menu button:hover{background:rgb(var(--color-muted))}.operation-menu button:last-child{color:rgb(var(--color-danger))}
+.operation-menu { position: fixed; width: 192px; padding: 4px; }
+.operation-menu button { justify-content: space-between; min-height: 28px; line-height: 20px; }
+.operation-menu button:is(:hover,:focus-visible) { background: rgb(var(--color-accent) / .12); outline: none; }
+.separator { height: 1px; margin: 4px -4px; background: var(--color-border-default); }
+.operation-menu button:last-child { color: rgb(var(--color-danger)); }
+.operation-menu button:last-child:is(:hover,:focus-visible) { background: rgb(var(--color-danger) / .1); }
 </style>

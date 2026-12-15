@@ -122,7 +122,7 @@ describe("route page snapshots", () => {
     expect(source.path).toBe("/projects");
   });
 
-  it("mounts the entered route and moves keyboard focus to main", async () => {
+  it("focuses the entered page and switches the reading header at the scroll thresholds", async () => {
     const source = reactive(state());
     const transition = createPageTransition();
     const complete = vi.spyOn(transition, "complete");
@@ -149,7 +149,32 @@ describe("route page snapshots", () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain("关于页正文"));
     await vi.waitFor(() => expect(document.activeElement?.id).toBe("main-content"));
     expect(complete).toHaveBeenCalledWith("/about");
-    expect(wrapper.find(".site-header").exists()).toBe(true);
+    const menu = wrapper.get(".site-header .main-nav");
+    const floating = wrapper.get(".accessible-nav");
+    expect(menu.classes()).toContain("pill");
+    expect(floating.attributes("inert")).toBeDefined();
+
+    const scrollTo = async (y: number) => {
+      window.scrollTo(0, y);
+      window.dispatchEvent(new Event("scroll"));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    };
+    try {
+      await scrollTo(60);
+      expect(menu.classes()).not.toContain("pill");
+      expect(menu.attributes("inert")).toBeDefined();
+      expect(wrapper.get(".header-meta").classes()).toContain("show");
+      await scrollTo(520);
+      expect(floating.classes()).not.toContain("show");
+      await scrollTo(410);
+      expect(floating.classes()).toContain("show");
+      expect(floating.attributes("inert")).toBeUndefined();
+      await scrollTo(59);
+      expect(menu.classes()).toContain("pill");
+      expect(menu.attributes("inert")).toBeUndefined();
+    } finally {
+      window.scrollTo(0, 0);
+    }
     wrapper.unmount();
   });
 });

@@ -8,7 +8,8 @@ import { useModelConfig } from '../../composables/useModelConfig';
 
 const route = useRoute(), router = useRouter(), model = useModelConfig();
 const { draft, oauth, oauthForm, saving, oauthSaving, loading, notice, error, oauthError, load, save, saveOAuth } = useGeneralSettings();
-const sections = {basic:'基础设置',hero:'首页 Hero',appearance:'外观设置',services:'服务与评论',ai:'AI 模型'};
+const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型'};
+const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
 const highlight = ref(-1);
 onMounted(model.restore);
@@ -50,7 +51,12 @@ function modelKeydown(event:KeyboardEvent) {
     </div>
     <div class="admin-content"><div class="settings-layout">
       <nav class="admin-card settings-nav" aria-label="设置分类">
-        <button v-for="(title,id) in sections" :key="id" type="button" :class="{active:section===id}" :aria-current="section===id?'page':undefined" @click="router.replace({hash:'#settings-'+id})">{{title}}</button>
+        <button v-for="(title,id) in sections" :key="id" type="button" :class="{active:section===id}" :aria-current="section===id?'page':undefined" @click="router.replace({hash:'#settings-'+id})">
+          <svg v-if="id==='ai'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
+          </svg>
+          <i v-else class="iconfont" :class="icons[id]" aria-hidden="true"/>{{title}}
+        </button>
       </nav>
       <section v-show="section!=='ai'" :id="'settings-'+(section==='ai'?'basic':section)" class="admin-card settings-panel active" aria-label="站点常规设置">
         <p v-if="loading" class="settings-message" role="status">正在读取设置…</p>

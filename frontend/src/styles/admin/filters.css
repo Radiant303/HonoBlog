@@ -536,13 +536,10 @@
     grid-column: 1/-1;
   }
   .filter-footer {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .filter-footer > .btn,
-  .filter-footer .view-options {
-    flex: 1;
-  }
-  .filter-footer [data-view-options] {
+  .table-page .filter-footer .btn {
     width: 100%;
   }
   .time-range-label-desktop {

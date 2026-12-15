@@ -23,8 +23,10 @@ const headerMeta = computed(() => {
   if (state.page.kind === "about") return { title: state.page.title, description: state.page.description, slug: "/about" };
   return null;
 });
-const metaVisible = computed(() => Boolean(headerMeta.value?.title && headerMeta.value.description && headerMeta.value.slug && scrollY.value >= 60));
-const accessibleVisible = computed(() => Boolean(headerMeta.value && scrollY.value >= 400 && direction.value === "up" && !mobile.value));
+const hasMeta = computed(() => Boolean(headerMeta.value?.title && headerMeta.value.description && headerMeta.value.slug));
+const atTop = computed(() => scrollY.value < 60);
+const metaVisible = computed(() => hasMeta.value && !atTop.value);
+const accessibleVisible = computed(() => metaVisible.value && scrollY.value >= 400 && direction.value === "up" && !mobile.value);
 const blurOpacity = computed(() => Math.max(0, Math.min(1, Math.floor((scrollY.value - 60) / 60 * 100) / 100)));
 const totalWords = computed(() => state.page.totalWords ?? 0);
 const year = new Date().getFullYear();
@@ -53,7 +55,11 @@ function updateScroll() {
   frame = 0;
 }
 function onScroll() { if (!frame) frame = requestAnimationFrame(updateScroll); }
-function onResize() { mobile.value = window.matchMedia("(max-width: 767px)").matches; updateScroll(); }
+function onResize() {
+  mobile.value = window.matchMedia("(max-width: 767px)").matches;
+  if (!mobile.value) closeDrawer();
+  updateScroll();
+}
 let cleanupTheme: (() => void) | undefined;
 onMounted(() => {
   cleanupTheme = theme.initialize();
@@ -78,15 +84,28 @@ onBeforeUnmount(() => {
         <div class="header-grid">
           <div class="header-cell"><button class="circle-button menu-trigger" type="button" aria-label="打开导航" :aria-expanded="drawer" @click="drawer = true"><i class="iconfont icon-menu" aria-hidden="true"></i></button><a class="logo" href="/" title="返回首页"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="`${state.settings.author}的头像`"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a></div>
           <div class="header-cell header-center">
-            <a class="logo mobile-logo" href="/" title="返回首页" :style="{ display: mobile && !metaVisible ? 'block' : 'none' }"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="`${state.settings.author}的头像`"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a>
-            <SiteNavigation :path="state.path" :pill="!headerMeta" :style="{ opacity: metaVisible ? 0 : 1, pointerEvents: metaVisible ? 'none' : 'auto' }" />
+            <a class="logo mobile-logo" href="/" title="返回首页" :inert="metaVisible" :style="{ opacity: metaVisible ? 0 : 1 }"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="`${state.settings.author}的头像`"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a>
+            <SiteNavigation :path="state.path" :pill="atTop" :inert="metaVisible" :style="{ opacity: metaVisible ? 0 : 1, pointerEvents: metaVisible ? 'none' : 'auto' }" />
             <div v-if="headerMeta" class="header-meta" :class="{ show: metaVisible }"><div class="meta-left"><div class="meta-description">{{ headerMeta.description }}</div><h2 class="meta-title">{{ headerMeta.title }}</h2></div><div class="meta-right"><div class="meta-slug">{{ headerMeta.slug }}</div><div class="meta-site">{{ state.settings.title }}</div></div></div>
           </div>
           <div class="header-cell"><button class="circle-button search-trigger" type="button" aria-label="搜索文章" title="搜索（Ctrl / ⌘ K）" @click="openSearch"><i class="iconfont icon-search" aria-hidden="true"></i></button></div>
         </div>
       </header>
-      <div class="accessible-nav" :class="{ show: accessibleVisible }"><SiteNavigation :path="state.path" /></div>
-      <div v-if="drawer" class="drawer-root open" aria-hidden="false"><div class="drawer-overlay" @click="closeDrawer"></div><nav ref="drawerElement" class="drawer-panel" role="dialog" aria-modal="true" aria-label="移动端导航" tabindex="-1"><a class="logo" href="/" @click="closeDrawer"><img v-if="state.settings.avatar" :src="state.settings.avatar" alt=""><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a><ul><li v-for="item in drawerItems" :key="item.url"><a :href="item.url" :aria-current="state.path === item.url ? 'page' : undefined" @click="closeDrawer"><i class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ item.name }}</span></a></li></ul></nav></div>
+      <div class="accessible-nav" :inert="!accessibleVisible" :class="{ show: accessibleVisible }"><SiteNavigation :path="state.path" /></div>
+      <Transition name="drawer" @before-leave="disableOutgoingPage">
+        <div v-if="drawer" class="drawer-root">
+          <div class="drawer-overlay" @click="closeDrawer"></div>
+          <nav ref="drawerElement" class="drawer-panel" role="dialog" aria-modal="true" aria-label="移动端导航" tabindex="-1">
+            <ul>
+              <li v-for="(item, index) in drawerItems" :key="item.url" :style="{ animationDelay: (index + 1) * 100 + 'ms' }">
+                <a :href="item.url" :aria-current="state.path === item.url ? 'page' : undefined" @click="closeDrawer">
+                  <i class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ item.name }}</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </Transition>
     </template>
     <main id="main-content" ref="mainElement" :class="{ 'error-main': isNotFound }" tabindex="-1">
       <RouterView v-slot="{ Component, route }">
@@ -99,7 +118,7 @@ onBeforeUnmount(() => {
     </main>
     <template v-if="!isNotFound">
       <footer class="site-footer"><div class="footer-lines"><div>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a> · Designed by <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></div><div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div><div v-if="state.settings.footer">{{ state.settings.footer }}</div><div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div></div><div class="theme-wrap"><ThemeSwitch /></div></footer>
-      <div class="back-top-wrap"><button class="circle-button back-top" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
+      <div class="back-top-wrap"><button class="circle-button back-top" :inert="scrollY <= 100" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>
   </div>
   <BlogChat :slug="articleSlug" :turns="turns" :busy="busy" @send="send" @stop="stop" @reset="reset" />

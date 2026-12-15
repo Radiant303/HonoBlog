@@ -11,7 +11,7 @@ const route = useRoute(), router = useRouter(), password = ref(""), loading = re
 const oauthConfigured = ref(true), showKey = ref(false);
 const oauthForm = reactive({ clientId: "", clientSecret: "", callbackUrl: "" });
 const user = computed(() => session.user), needsOAuthSetup = computed(() => session.needsSetup && !oauthConfigured.value);
-const themeOffset = computed(() => ({ light: 3, system: 33, dark: 63 }[theme.value]));
+const themeOffset = computed(() => ({ light: 4, system: 36, dark: 68 }[theme.value]));
 const messages: Record<string, string> = { expired:'登录已过期，请重新登录。', forbidden: "当前 GitHub 账号已登录，但没有后台管理权限。", oauth: "GitHub 授权已失效或资料读取失败，请重新登录。", cancelled: "已取消 GitHub 授权，未创建账号或会话。" };
 onMounted(async () => {
   await restoreSession(true);
@@ -33,7 +33,7 @@ async function logout() { try { await authApi.logout(); } catch { /* 清理本�
 </script>
 <template>
   <main class="reference-login-page"><div class="reference-login-box"><div class="reference-login-theme"><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="登录页主题"><div class="theme-thumb" :style="{ transform: `translateX(${themeOffset}px)` }" /><div class="theme-buttons"><button v-for="item in ['light','system','dark']" :key="item" type="button" :aria-label="item" :aria-checked="theme === item" role="radio" @click="applyTheme(item as 'light' | 'system' | 'dark')"><i class="iconfont" :class="`icon-${item === 'light' ? 'sun' : item === 'dark' ? 'moon' : 'computer'}`" /></button></div></div></div></div>
-    <div class="reference-login-left" aria-hidden="true"><img src="https://cdn.jsdelivr.net/gh/HalseySpicy/Geeker-Admin@master/src/assets/images/login_left.png" alt="内容管理插画"></div>
+    <div class="reference-login-left" aria-hidden="true"><img src="/images/geeker-admin/login_left.png" alt="内容管理插画"></div>
     <section class="reference-login-form" aria-labelledby="login-title"><div class="reference-login-logo"><img src="/images/hanbing.jpg" alt="站长头像"><h2 id="login-title">Blog Admin</h2></div>
       <template v-if="user?.role === 'user'"><p class="login-permission"><UserAvatar :src="user.avatarUrl"/> 已登录为 <strong>{{ user.displayName }}</strong>（@{{ user.login }}）。此账号可以使用前台身份，但没有后台管理权限。</p><div class="reference-login-buttons"><a class="btn" href="/">返回博客</a><button class="btn btn-primary" type="button" @click="logout">退出账号</button></div></template>
       <form v-else id="admin-login-form" :class="{ 'login-setup': needsOAuthSetup }" @submit.prevent="login">

@@ -3,6 +3,12 @@ import type { Heading } from "../common/types";
 export function formatDate(value: string): string {
   return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" }).format(new Date(value));
 }
+const adminDate = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+export function formatAdminDate(value: string): string {
+  return adminDate.format(new Date(value)).replaceAll("/", "-");
+}
 export function formatPostDate(value: string): string {
   const date = new Date(value);
   const parts = new Intl.DateTimeFormat("zh-CN", { year: "2-digit", month: "numeric", day: "numeric", weekday: "long", timeZone: "UTC" }).formatToParts(date);

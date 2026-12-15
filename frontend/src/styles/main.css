@@ -358,10 +358,8 @@ html[data-reduce-motion=true] *, html[data-reduce-motion=true] *::before, html[d
   opacity: 0;
   transform: translateY(8px);
 }
-.drawer-panel > .logo {
-  position: absolute;
-  top: 16px;
-  left: 16px;
+html[data-reduce-motion=true] .drawer-panel li {
+  animation-delay: 0s !important;
 }
 .drawer-panel a[aria-current="page"] {
   color: rgb(var(--color-accent));
@@ -427,6 +425,9 @@ html[data-reduce-motion=true] *, html[data-reduce-motion=true] *::before, html[d
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .drawer-panel li {
+    animation-delay: 0s !important;
+  }
   .page-enter-active,
   .page-leave-active {
     transition: none;

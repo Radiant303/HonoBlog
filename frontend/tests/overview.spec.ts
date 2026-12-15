@@ -26,6 +26,10 @@ test('概览区分错误与空态，快速切换时旧结果不能覆盖新区�
   await wrapper.get('.admin-error button').trigger('click');await flushPromises();expect(wrapper.text()).toContain('暂无访问记录');
   const buttons=wrapper.findAll('.period .segment button');await buttons[0]!.trigger('click');await buttons[4]!.trigger('click');await flushPromises();
   expect(fetch.mock.calls[2]![1].signal.aborted).toBe(true);finish(Response.json(stats));await flushPromises();
-  expect(wrapper.text()).toContain('访客 3 · 访问 4');expect(wrapper.find('polyline').exists()).toBe(true);
-  await wrapper.findAll('.traffic button')[1]!.trigger('click');expect(wrapper.find('polyline').exists()).toBe(false);wrapper.unmount();
+  expect(wrapper.text()).toContain('访客 3 · 访问 4');expect(wrapper.find('.area').exists()).toBe(true);
+  await wrapper.get('.traffic button[aria-pressed=false]').trigger('click');
+  expect(wrapper.find('.area').exists()).toBe(false);
+  expect(wrapper.findAll('.bar')).toHaveLength(1);
+  expect(wrapper.get('.traffic button[aria-pressed=true]').text()).toBe('柱状图');
+  wrapper.unmount();
 });

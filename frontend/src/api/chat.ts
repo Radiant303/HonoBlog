@@ -47,6 +47,12 @@ export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncG
     if (!event || typeof event !== "object") throw invalid();
     const { type, name, status, count, items, text, code, message, retryable } = event;
     switch (type) {
+      case "thinking":
+        if (sourcesReceived || (event.kind !== "process" && event.kind !== "summary") || typeof text !== "string" || !text) break;
+        return { type, kind: event.kind, text };
+      case "thinking_reset":
+        if (sourcesReceived) break;
+        return { type };
       case "tool":
         if (sourcesReceived || typeof name !== "string" || !Object.hasOwn(toolLabels, name)) break;
         if (status === "error") return { type, name: name as keyof typeof toolLabels, status };

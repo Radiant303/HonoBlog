@@ -250,6 +250,41 @@
   border-radius: 50%;
   animation: bc-rotate 0.8s linear infinite;
 }
+.bc-thinking {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--bc-sub);
+}
+.bc-thinking summary {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.bc-thinking summary::-webkit-details-marker {
+  display: none;
+}
+.bc-thinking summary svg {
+  width: 14px;
+  height: 14px;
+}
+.bc-thinking[open] summary svg {
+  transform: rotate(90deg);
+}
+.bc-thought-body {
+  margin-top: 6px;
+  padding: 0 8px 0 12px;
+  border-left: 2px solid var(--bc-line);
+  max-height: min(144px, 24dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .bc-tool {
   background: var(--bc-soft);
   padding: 3px 9px;

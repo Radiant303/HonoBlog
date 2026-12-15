@@ -74,7 +74,7 @@ function scrollToEnd() {
 watch(draft, resizeInput, { flush: "post" });
 watch(() => {
   const last = props.turns.at(-1);
-  return [last?.id, last?.tools.length, last?.text, last?.status, last?.failure];
+  return [last?.id, last?.tools.length, last?.thinking?.text, last?.text, last?.status, last?.failure];
 }, ([id], [previous]) => {
   const el = thread.value;
   if (el && (id !== previous || el.scrollHeight - el.scrollTop - el.clientHeight < 48)) void nextTick(scrollToEnd);

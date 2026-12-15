@@ -39,6 +39,9 @@ describe("POST /api/chat", () => {
 
   it.each([
     ["无终态", [sources, text("半句")], "INTERRUPTED"],
+    ["思考时中断", [{ type: "thinking", kind: "process", text: "片段" }], "INTERRUPTED"],
+    ["思考乱序", [sources, { type: "thinking", kind: "summary", text: "片段" }], "INVALID_RESPONSE"],
+    ["无效思考类型", [{ type: "thinking", kind: "private", text: "片段" }], "INVALID_RESPONSE"],
     ["缺少来源", [text("不能显示"), done], "INVALID_RESPONSE"],
     ["重复来源", [sources, sources], "INVALID_RESPONSE"],
     ["空正文", [sources, text(" "), done], "INVALID_RESPONSE"],
@@ -52,6 +55,7 @@ describe("POST /api/chat", () => {
     await send("失败问题");
     expect(turns.value[0]).toMatchObject({ question: "失败问题", text: "", failure: { code, requestId: "test-id" } });
     expect(turns.value[0]?.sources).toBeUndefined();
+    expect(turns.value[0]?.thinking).toBeUndefined();
     await send("新问题");
     expect(body(1)).toEqual({ messages: [{ role: "user", content: "新问题" }] });
     wrapper.unmount();

@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { toolLabels, type ChatTurn, type ToolStep } from "../../common/chat";
 
 const props = defineProps<{ turn: ChatTurn; busy: boolean; speaking: boolean }>();
 const emit = defineEmits<{ copy: []; speak: []; retry: []; edit: []; navigate: []; newChat: [] }>();
 const atLimit = computed(() => props.turn.failure?.code === "CONTEXT_EXCEEDED");
+const thoughtBody = ref<HTMLElement>();
+watch(() => props.turn.thinking?.text, () => {
+  const el = thoughtBody.value;
+  if (el && el.scrollHeight - el.clientHeight - el.scrollTop < 28) {
+    void nextTick(() => { el.scrollTop = el.scrollHeight; });
+  }
+});
 const voiceLabel = computed(() => props.speaking ? "停止朗读" : "朗读回复");
 const progress = computed(() => {
   if (props.turn.sources) return "正在整理回答…";
@@ -24,6 +31,13 @@ const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text,
 
 <template>
   <div class="bc-answer" :data-status="turn.status ?? turn.failure?.code ?? 'pending'">
+    <details v-if="turn.thinking?.text.trim()" class="bc-thinking" :open="!turn.status" aria-live="off">
+      <summary>
+        <span :class="{ 'bc-progress': !turn.status }">{{ turn.thinking.kind === 'summary' ? '思考摘要' : '思考过程' }}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </summary>
+      <div ref="thoughtBody" class="bc-thought-body" tabindex="0">{{ turn.thinking.text }}</div>
+    </details>
     <details v-if="turn.tools.length && !atLimit" class="bc-tool">
       <summary>{{ turn.tools.map(step => toolLabels[step.name] + (step.status === 'error' ? '（失败）' : '')).join(' → ') }}</summary>
       <p v-for="(step, i) in turn.tools" :key="i">{{ toolLabels[step.name] }} · {{ describe(step) }}</p>
@@ -37,7 +51,7 @@ const parts = computed(() => props.turn.text.split(/(\[[1-9]\d*\])/g).map((text,
       <button v-if="turn.failure.retryable" type="button" class="bc-retry" :disabled="busy" @click="emit('retry')">重试</button>
       <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">修改问题</button>
     </div>
-    <span v-else-if="!turn.status && !turn.text" class="bc-progress" role="status">{{ progress }}</span>
+    <span v-else-if="!turn.status && !turn.text && !turn.thinking?.text.trim()" class="bc-progress" role="status">{{ progress }}</span>
     <span v-else-if="turn.status === 'insufficient' || turn.status === 'clarify'" class="bc-hint">
       {{ turn.status === 'clarify' ? '需要补充信息' : '依据不足' }}
     </span>

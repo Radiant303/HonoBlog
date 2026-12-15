@@ -29,6 +29,7 @@ export function useChat(pageSlug: () => string | undefined) {
     earlierBytes += encoder.encode(oldest.question).length + encoder.encode(oldest.text).length;
   }
   function fail(turn: ChatTurn, failure: ChatFailure) {
+    turn.thinking = undefined;
     turn.text = "";
     turn.sources = undefined;
     turn.failure = failure;
@@ -65,6 +66,11 @@ export function useChat(pageSlug: () => string | undefined) {
       for await (const event of streamChat(input, controller.signal)) {
         if (active.value?.controller !== controller) return;
         switch (event.type) {
+          case "thinking":
+            if (turn.thinking?.kind !== event.kind) turn.thinking = { kind: event.kind, text: "" };
+            turn.thinking.text += event.text;
+            break;
+          case "thinking_reset": turn.thinking = undefined; break;
           case "tool": turn.tools.push(event); break;
           case "sources": turn.sources = event.items; break;
           case "text": turn.text += event.text; break;

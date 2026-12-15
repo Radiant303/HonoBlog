@@ -64,6 +64,7 @@ export const streamPi: StreamFn = async (model, context, options) => {
   const request: SimpleStreamOptions = {
     apiKey: options?.apiKey, signal: options?.signal, maxRetries: 0, cacheRetention: "none",
     fetch: safeFetch, maxTokens: model.maxTokens, reasoning: options?.reasoning,
+    onProviderStreamEvent: options?.onProviderStreamEvent,
     onPayload: options?.reasoning ? undefined : keepProviderDefault,
   };
   if (hasApi(model, "openai-completions")) {

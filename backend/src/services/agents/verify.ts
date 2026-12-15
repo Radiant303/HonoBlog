@@ -87,9 +87,35 @@ function answer(intent: Record<string, unknown>, round: RoundResults, question: 
   return { status: "answer", items: [...sources.values()], text };
 }
 
-export function verifyReply(raw: string, round: RoundResults, question: string): VerifiedReply {
+// Only a stand-alone salutation may accept an unstructured reply. Never treat
+// a question that starts with a greeting as permission to skip article checks.
+function plainGreeting(question: string) {
+  const greeting = question.normalize("NFKC").trim().replace(/[\s!?,。~…👋\uFE0F]+$/u, "");
+  return /^(?:你们?好|您好|嗨|哈[喽啰]|早安|早上好|中午好|下午好|晚上好|hello|hi|hey)[啊呀哇嘛吗]?$/i.test(greeting);
+}
+
+function decodeReply(raw: string, question: string): unknown {
+  // A few compatible servers put a completed reasoning block in the text channel.
+  // Discard it. Only the entire remaining payload can qualify as an answer.
+  const body = raw.trim().replace(/^<think>[\s\S]*?<\/think>\s*/i, "");
+  const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(body);
+  const payload = (fenced?.[1] ?? body).trim();
   let value: unknown;
-  try { value = JSON.parse(raw); } catch { throw new ChatError("UNVERIFIED_ANSWER"); }
+  try { value = JSON.parse(payload); }
+  catch {
+    if (fenced || !plainGreeting(question) || /[{}<>`]/.test(payload)) throw new ChatError("INVALID_REPLY_FORMAT");
+    value = payload;
+  }
+  if (typeof value === "string" && plainGreeting(question)) return { type: "conversation", text: value };
+  if (value && typeof value === "object" && "type" in value && value.type === "conversation" && "content" in value) {
+    const { content } = fields(value, ["type", "content"]);
+    return { type: "conversation", text: content };
+  }
+  return value;
+}
+
+export function verifyReply(raw: string, round: RoundResults, question: string): VerifiedReply {
+  const value = decodeReply(raw, question);
   const intent = fields(value, ["type", "text", "resultId", "slugs", "blocks", "missing"]);
   round.startVerification(intent.type);
   switch (intent.type) {

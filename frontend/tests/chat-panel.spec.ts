@@ -48,6 +48,40 @@ async function setup(touch = false) {
 }
 
 describe("公开站点对话", () => {
+  it("思考文字分段显示，完成时折叠，不进入后续历史", async () => {
+    const { wrapper, fetcher, ask } = await setup();
+    let upstream!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({ start(c) { upstream = c; } });
+    fetcher.mockResolvedValueOnce(new Response(body, { headers }));
+    const send = async (event: unknown) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(event) + "\n");
+      for (const byte of bytes) upstream.enqueue(Uint8Array.of(byte));
+      await flushPromises();
+    };
+    await ask("你好啊");
+    expect(wrapper.find(".bc-thinking").exists()).toBe(false);
+    await send({ type: "thinking", kind: "process", text: "第一段" });
+    expect(wrapper.get(".bc-thinking summary").text()).toBe("思考过程");
+    expect(wrapper.get(".bc-thinking").attributes("open")).toBeDefined();
+    expect(wrapper.find(".bc-text").exists()).toBe(false);
+    await send({ type: "thinking", kind: "process", text: "第二段" });
+    expect(wrapper.get(".bc-thought-body").text()).toBe("第一段第二段");
+    await send({ type: "thinking_reset" });
+    expect(wrapper.find(".bc-thinking").exists()).toBe(false);
+    await send({ type: "thinking", kind: "summary", text: "一段摘要" });
+    expect(wrapper.get(".bc-thinking summary").text()).toBe("思考摘要");
+    await send({ type: "sources", items: [] });
+    await send({ type: "text", text: "你好呀。" });
+    await send({ type: "done", status: "conversation" });
+    expect(wrapper.get(".bc-thinking").attributes("open")).toBeUndefined();
+    expect(wrapper.get(".bc-text").text()).toBe("你好呀。");
+    fetcher.mockResolvedValueOnce(answer());
+    await ask("然后呢？");
+    const payload = String(fetcher.mock.calls[1]?.[1]?.body);
+    expect(payload).toContain("你好呀。");
+    expect(payload).not.toMatch(/摘要|第一段|thinking/);
+  });
+
   it("只发送最近四轮和更早消息的字节数，超限后从原问题新开会话", async () => {
     const { wrapper, fetcher, ask, input } = await setup();
     fetcher.mockImplementation(async () => stream({ type: "sources", items: [] }, { type: "text", text: "好呀。" },

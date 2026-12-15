@@ -13,6 +13,8 @@ export interface VerifiedReply {
   text: string;
 }
 export type ChatEvent =
+  | { type: "thinking"; kind: "process" | "summary"; text: string }
+  | { type: "thinking_reset" }
   | { type: "tool"; name: ToolName; status: "ok"; count: number }
   | { type: "tool"; name: ToolName; status: "error" }
   | { type: "sources"; items: Source[] }
@@ -39,6 +41,7 @@ const messages = {
   TEMPORARY_FAILURE: "文章查询暂时失败，请稍后重试。",
   STALE_VERSION: "文章已变更或不再公开，请重新提问。",
   UNVERIFIED_ANSWER: "无法核实回答及出处，请换个问法。",
+  INVALID_REPLY_FORMAT: "助手的回复格式有误，请再试一次。",
   INVALID_ARGUMENT: "文章工具参数有误，请换个问法。",
   CONTEXT_EXCEEDED: "这段对话已达到消息上限，请新开会话继续聊。",
   BUDGET_EXCEEDED: "本轮已达到处理上限，请缩小问题范围。",
@@ -48,6 +51,6 @@ const messages = {
 export class ChatError extends AppError {
   constructor(code: keyof typeof messages) {
     super(code, messages[code], code === "CONTEXT_EXCEEDED" ? 400 : 503,
-      ["MODEL_UNAVAILABLE", "TEMPORARY_FAILURE", "STALE_VERSION", "TIMEOUT"].includes(code));
+      ["MODEL_UNAVAILABLE", "TEMPORARY_FAILURE", "STALE_VERSION", "TIMEOUT", "INVALID_REPLY_FORMAT"].includes(code));
   }
 }

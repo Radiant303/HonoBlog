@@ -7,6 +7,7 @@ import type { PostTools } from "./posts";
 import { resolveModel, streamPi } from "./provider";
 import { RoundResults, type Reference } from "./results";
 import { withModelRetries } from "./retry";
+import { ThinkingStream } from "./thinking";
 import { verifyReply } from "./verify";
 
 interface RunOptions {
@@ -34,7 +35,8 @@ export function prepareAgent(options: RunOptions) {
   const { config, input, signal, metrics, posts, reference, emit } = options;
   const { model, level } = resolveModel(config);
   checkConversationLength(input, model.contextWindow);
-  const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline);
+  const thinking = new ThinkingStream(config.protocol, signal, emit);
+  const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline, thinking);
   const check = () => {
     signal.throwIfAborted();
     if (Date.now() >= options.deadline) throw new ChatError("TIMEOUT");
@@ -82,12 +84,14 @@ export function prepareAgent(options: RunOptions) {
         check();
         if (!(error instanceof ChatError)) throw new ChatError("MODEL_UNAVAILABLE");
         if (error.code === "STALE_VERSION" && !refreshed) {
+          thinking.clear();
           refreshed = true;
           previous = [];
           state = start(true);
-        } else if (error.code === "UNVERIFIED_ANSWER" && !corrected) {
+        } else if ((error.code === "UNVERIFIED_ANSWER" || error.code === "INVALID_REPLY_FORMAT") && !corrected) {
+          thinking.clear();
           corrected = true;
-          state.prompts = [userMessage("请按约定 JSON 修正。仅闲聊可用 conversation 和纯文本 text。用过工具或涉及文章须核对本轮 resultId 和逐字引文，必要时补读，缺证用 insufficient。")];
+          state.prompts = [userMessage('只输出 JSON。闲聊用 {"type":"conversation","text":"简短回复"}。用过工具或涉及文章须核对本轮 resultId 和逐字引文，必要时补读，缺证用 insufficient。')];
         } else throw error;
       }
     }

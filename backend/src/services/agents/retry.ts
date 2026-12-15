@@ -2,6 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ProviderResponse } from "@earendil-works/pi-ai";
 import { ChatError, type ChatMetrics } from "../../common/chat";
+import type { ThinkingStream } from "./thinking";
 
 const transientStatuses = new Set([408, 409, 429, 500, 502, 503, 504]);
 const maxRetries = 3;
@@ -39,7 +40,8 @@ function recordUsage(call: ChatMetrics["models"][number], message: AssistantMess
 
 // Retry one model call with the same context. Pi only consumes the final attempt,
 // so a broken stream cannot replay tool calls or leak partial text to the reader.
-export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal: AbortSignal, deadline: number): StreamFn {
+export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal: AbortSignal, deadline: number,
+  thinking: ThinkingStream): StreamFn {
   return async (model, context, options) => {
     for (let retry = 0; ; retry++) {
       signal.throwIfAborted();
@@ -50,7 +52,8 @@ export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal:
       metrics.models.push(call);
       let response: ProviderResponse | undefined;
       try {
-        const attempt = await stream(model, context, { ...options, maxRetries: 0, onResponse: info => { response = info; } });
+        const attempt = await stream(model, context, { ...options, maxRetries: 0, onResponse: info => { response = info; },
+          onProviderStreamEvent: thinking.forAttempt() });
         const message = await attempt.result();
         recordUsage(call, message);
         const failed = message.stopReason === "error" || message.stopReason === "aborted";
@@ -65,6 +68,7 @@ export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal:
       if (retry >= maxRetries || metrics.models.length >= maxModelCalls || Date.now() + delay >= deadline) {
         throw new ChatError("MODEL_UNAVAILABLE");
       }
+      thinking.clear();
       await wait(delay, undefined, { signal });
     }
   };

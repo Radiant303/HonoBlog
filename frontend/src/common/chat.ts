@@ -17,6 +17,8 @@ export interface ChatSource { index: number; title: string; url: string; quote?:
 export type ChatStatus = "conversation" | "catalog" | "answer" | "insufficient" | "clarify";
 export type ToolStep = { name: keyof typeof toolLabels } & ({ status: "ok"; count: number } | { status: "error" });
 export type ChatEvent =
+  | { type: "thinking"; kind: "process" | "summary"; text: string }
+  | { type: "thinking_reset" }
   | ({ type: "tool" } & ToolStep)
   | { type: "sources"; items: ChatSource[] }
   | { type: "text"; text: string }
@@ -32,6 +34,7 @@ export interface ChatTurn {
   id: number;
   question: string;
   tools: ToolStep[];
+  thinking?: { kind: "process" | "summary"; text: string };
   sources?: ChatSource[];
   text: string;
   status?: ChatStatus;

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, inject, reactive } from "vue";
 import type { RouterScrollBehavior } from "vue-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import PageOutlet from "../src/components/site/PageOutlet.vue";
 import { PAGE_TRANSITION_KEY, SITE_STATE_KEY, type PageData, type SiteState } from "../src/common/types";
@@ -13,6 +13,7 @@ type To = Parameters<RouterScrollBehavior>[0];
 type From = Parameters<RouterScrollBehavior>[1];
 const to = (fullPath: string, hash = "") => ({ fullPath, hash }) as To;
 const previous = { matched: [{}] } as From;
+const classes = () => [...document.documentElement.classList];
 
 const settings: SiteState["settings"] = {
   title: "HonoBlog", description: "", url: null, author: "Hanbing", avatar: "/images/hanbing.jpg",
@@ -33,44 +34,102 @@ function state(): SiteState {
   return { path: "/", origin: "http://localhost", page: home, settings };
 }
 
-describe("page transition scroll coordination", () => {
-  it("does not delay or animate the initial SSR route", () => {
-    const transition = createPageTransition();
-    const result = transition.scrollBehavior(to("/"), { matched: [] } as unknown as From, null);
-    expect(result).toEqual({ top: 0 });
-    expect(transition.complete("/")).toBe(false);
+describe("page transition timing and scroll positions", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    document.documentElement.classList.remove("is-changing", "is-animating", "is-leaving", "is-rendering");
   });
 
-  it("waits for the new page before scrolling to its top", async () => {
+  it("scrolls to top, hash offsets or saved browser history positions", () => {
     const transition = createPageTransition();
-    const result = transition.scrollBehavior(to("/about"), previous, null);
-    expect(result).toBeInstanceOf(Promise);
-    const scrolled = vi.fn();
-    void (result as Promise<unknown>).then(scrolled);
-    await Promise.resolve();
-    expect(scrolled).not.toHaveBeenCalled();
-    expect(transition.complete("/posts/other")).toBe(false);
-    expect(transition.complete("/about")).toBe(true);
-    await expect(result).resolves.toEqual({ top: 0 });
-  });
-
-  it("preserves hash offsets and browser history positions", async () => {
-    const transition = createPageTransition();
-    const hash = transition.scrollBehavior(to("/posts/vue#section", "#section"), previous, null);
-    transition.complete("/posts/vue#section");
-    await expect(hash).resolves.toEqual({ el: "#section", top: 64 });
+    expect(transition.scrollBehavior(to("/"), previous, null)).toEqual({ top: 0 });
+    expect(transition.scrollBehavior(to("/posts/vue#section", "#section"), previous, null))
+      .toEqual({ el: "#section", top: 64 });
     const saved = { left: 0, top: 320 };
-    const back = transition.scrollBehavior(to("/"), previous, saved);
-    transition.complete("/");
-    await expect(back).resolves.toEqual(saved);
+    expect(transition.scrollBehavior(to("/"), previous, saved)).toEqual(saved);
   });
 
-  it("releases canceled navigation without restoring its stale scroll", async () => {
+  it("fades out for 0.4s, removes is-animating on the next frame and fades in", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
     const transition = createPageTransition();
-    const result = transition.scrollBehavior(to("/about"), previous, null);
-    transition.cancel("/about");
-    await expect(result).resolves.toBe(false);
-    expect(transition.complete("/about")).toBe(false);
+    transition.begin();
+    expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-leaving"]));
+    let left: boolean | undefined;
+    const leaving = transition.waitLeave().then(value => (left = value));
+    await flushPromises();
+    expect(left).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(399);
+    await flushPromises();
+    expect(left).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await leaving;
+    expect(left).toBe(true);
+    const entering = transition.entered();
+    expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-rendering"]));
+    expect(classes()).not.toContain("is-leaving");
+    await flushPromises();
+    expect(frames).toHaveLength(1);
+    expect(classes()).toContain("is-animating");
+    frames.shift()!(0);
+    await flushPromises();
+    expect(classes()).not.toContain("is-animating");
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(entering).resolves.toBe(true);
+    expect(classes()).toEqual([]);
+  });
+
+  it("waits for the fade-out even when data returns early", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const source = reactive(state());
+    const transition = createPageTransition();
+    const router = createSiteRouter(source, async () => about, transition);
+    await router.push("/");
+    await router.isReady();
+    transition.begin();
+    const navigation = router.push("/about");
+    await flushPromises();
+    expect(source.path).toBe("/");
+    expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-leaving"]));
+    await vi.advanceTimersByTimeAsync(400);
+    await navigation;
+    expect(source.path).toBe("/about");
+    expect(classes()).toContain("is-animating");
+    transition.cancelActive();
+  });
+
+  it("stays faded out while waiting for slow data after the fade-out finishes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const source = reactive(state());
+    const transition = createPageTransition();
+    let resolvePage!: (page: PageData) => void;
+    const navigate = vi.fn(() => new Promise<PageData>((resolve) => { resolvePage = resolve; }));
+    const router = createSiteRouter(source, navigate, transition);
+    await router.push("/");
+    await router.isReady();
+    transition.begin();
+    const navigation = router.push("/about");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(source.path).toBe("/");
+    expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-leaving"]));
+    resolvePage(about);
+    await flushPromises();
+    await navigation;
+    expect(source.path).toBe("/about");
+    transition.cancelActive();
+  });
+
+  it("clears classes and releases waiting navigation when canceled", async () => {
+    const transition = createPageTransition();
+    transition.begin();
+    const waiting = transition.waitLeave();
+    transition.cancelActive();
+    await expect(waiting).resolves.toBe(false);
+    expect(classes()).toEqual([]);
   });
 });
 
@@ -114,7 +173,6 @@ describe("route page snapshots", () => {
     resolveLatest(projects);
     await flushPromises();
     expect(source.page.kind).toBe("projects");
-    transition.complete("/projects");
     await latestNavigation;
     resolveOld({ kind: "archives", title: "归档", description: "", posts: [], totalWords: 0 });
     await oldNavigation;
@@ -125,7 +183,6 @@ describe("route page snapshots", () => {
   it("focuses the entered page and switches the reading header at the scroll thresholds", async () => {
     const source = reactive(state());
     const transition = createPageTransition();
-    const complete = vi.spyOn(transition, "complete");
     const router = createSiteRouter(source, async () => about, transition);
     await router.push("/");
     await router.isReady();
@@ -148,7 +205,6 @@ describe("route page snapshots", () => {
     await flushPromises();
     await vi.waitFor(() => expect(wrapper.text()).toContain("关于页正文"));
     await vi.waitFor(() => expect(document.activeElement?.id).toBe("main-content"));
-    expect(complete).toHaveBeenCalledWith("/about");
     const menu = wrapper.get(".site-header .main-nav");
     const floating = wrapper.get(".accessible-nav");
     expect(menu.classes()).toContain("pill");
@@ -176,5 +232,48 @@ describe("route page snapshots", () => {
       window.scrollTo(0, 0);
     }
     wrapper.unmount();
+  });
+
+  it("clears the swup-style classes after the new page fades in", async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    try {
+      const source = reactive(state());
+      const transition = createPageTransition(0);
+      const router = createSiteRouter(source, async () => about, transition);
+      await router.push("/");
+      await router.isReady();
+      const wrapper = mount(App, {
+        attachTo: document.body,
+        global: {
+          plugins: [router],
+          provide: {
+            [SITE_STATE_KEY as symbol]: source,
+            [PAGE_TRANSITION_KEY as symbol]: transition,
+            [THEME_KEY as symbol]: createThemeStore(),
+          },
+          stubs: {
+            HomeHero: true, ReadingAside: true, AiPlaceholder: true,
+            SearchDialog: true, ToastHost: true, Transition: false,
+          },
+        },
+      });
+      transition.begin();
+      expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-leaving"]));
+      const navigation = router.push("/about");
+      await flushPromises();
+      await vi.waitFor(() => expect(wrapper.text()).toContain("关于页正文"));
+      expect(classes()).toEqual(expect.arrayContaining(["is-changing", "is-animating", "is-rendering"]));
+      expect(classes()).not.toContain("is-leaving");
+      frames.shift()!(0);
+      await flushPromises();
+      await navigation;
+      expect(classes()).toEqual([]);
+      await vi.waitFor(() => expect(document.activeElement?.id).toBe("main-content"));
+      wrapper.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.classList.remove("is-changing", "is-animating", "is-leaving", "is-rendering");
+    }
   });
 });

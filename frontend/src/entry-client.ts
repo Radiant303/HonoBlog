@@ -7,7 +7,7 @@ import "./styles/main.css";
 const serialized = document.getElementById("__HONOBLOG_STATE__")?.textContent;
 if (!serialized) throw new Error("缺少公开站点首屏数据。");
 const state = reactive(JSON.parse(serialized) as SiteState);
-const { app, router } = createSiteApp(state);
+const { app, router, pageTransition } = createSiteApp(state);
 await router.isReady();
 app.mount("#app");
 if (state.page.kind !== 'notfound') void reportView(state.path);
@@ -23,5 +23,7 @@ document.addEventListener("click", (event) => {
   if (target.origin !== location.origin || /^\/admin(?:\/|\.html$|$)/.test(target.pathname)) return;
   if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
   event.preventDefault();
+  pageTransition.begin();
   void router.push(target.pathname + target.search + target.hash);
 });
+window.addEventListener("popstate", () => pageTransition.cancelActive());

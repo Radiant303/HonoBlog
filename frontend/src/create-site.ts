@@ -18,5 +18,5 @@ export function createSiteApp(state: SiteState) {
     return loadSitePage(path, queries.posts, queries.site, settings ?? state.settings);
   }, pageTransition, async () => queries.site.getSettings());
   app.use(router);
-  return { app, router };
+  return { app, router, pageTransition };
 }

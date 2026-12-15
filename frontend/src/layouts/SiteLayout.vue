@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { PAGE_TRANSITION_KEY, SITE_STATE_KEY } from "../common/types";
 import { THEME_KEY } from "../stores/theme";
 import ThemeSwitch from "../components/site/ThemeSwitch.vue";
@@ -9,6 +10,7 @@ import BlogChat from "../components/site/BlogChat.vue";
 import { useChat } from "../composables/useChat";
 import { useFocusTrap } from "../composables/useFocusTrap";
 
+const route = useRoute();
 const state = inject(SITE_STATE_KEY)!, theme = inject(THEME_KEY)!;
 const pageTransition = inject(PAGE_TRANSITION_KEY)!;
 const mainElement = ref<HTMLElement | null>(null);
@@ -39,11 +41,12 @@ const runningDays = computed(() => {
 const drawerItems = [{ name: "首页", url: "/", icon: "icon-pantone" }, { name: "归档", url: "/archives", icon: "icon-archive" }, { name: "项目", url: "/projects", icon: "icon-flask" }, { name: "关于", url: "/about", icon: "icon-ghost" }, { name: "友链", url: "/friends", icon: "icon-hearts" }];
 function closeDrawer() { drawer.value = false; }
 function disableOutgoingPage(element: Element) { (element as HTMLElement).inert = true; }
-async function completePageTransition(path: string) {
-  if (state.path !== path.split(/[?#]/)[0] || !pageTransition.complete(path)) return;
+watch(() => route.fullPath, async () => {
+  const focus = await pageTransition.entered();
+  if (!focus || state.path !== route.path) return;
   await nextTick();
   mainElement.value?.focus({ preventScroll: true });
-}
+}, { flush: "post" });
 function openSearch() { drawer.value = false; window.dispatchEvent(new Event("site-search-open")); }
 function scrollTop() { window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 useFocusTrap(drawer, drawerElement, closeDrawer);
@@ -109,11 +112,9 @@ onBeforeUnmount(() => {
     </template>
     <main id="main-content" ref="mainElement" :class="{ 'error-main': isNotFound }" tabindex="-1">
       <RouterView v-slot="{ Component, route }">
-        <Transition name="page" mode="out-in" @before-leave="disableOutgoingPage" @after-enter="completePageTransition(route.fullPath)">
-          <div class="page-enter" :key="route.fullPath">
-            <PageOutlet :path="route.path" :page="route.meta.page ?? state.page"><component :is="Component" /></PageOutlet>
-          </div>
-        </Transition>
+        <div class="swup-transition-fade" :key="route.fullPath">
+          <PageOutlet :path="route.path" :page="route.meta.page ?? state.page"><component :is="Component" /></PageOutlet>
+        </div>
       </RouterView>
     </main>
     <template v-if="!isNotFound">

@@ -1,4 +1,4 @@
-import { createMemoryHistory, createRouter, createWebHistory } from "vue-router";
+import { NavigationFailureType, createMemoryHistory, createRouter, createWebHistory, isNavigationFailure } from "vue-router";
 import SiteLayout from "../layouts/SiteLayout.vue";
 import HomeView from "../views/site/HomeView.vue";
 import ArchivesView from "../views/site/ArchivesView.vue";
@@ -39,6 +39,8 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
         if (navigation !== latestNavigation) return false;
         const page = settings ? await navigate(to.fullPath,settings) : await navigate(to.fullPath);
         if (navigation !== latestNavigation) return false;
+        if (!(await pageTransition.waitLeave())) return false;
+        if (navigation !== latestNavigation) return false;
         if (settings) {
           state.settings = settings;
           const root = document.documentElement;
@@ -52,7 +54,10 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
         state.page = page;
         state.path = to.path;
       } catch (error) {
-        if (navigation === latestNavigation) throw error;
+        if (navigation === latestNavigation) {
+          pageTransition.cancelActive();
+          throw error;
+        }
         return false;
       }
     } else {
@@ -64,7 +69,10 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
     return true;
   });
   router.afterEach((to, _from, failure) => {
-    if (failure) { pageTransition.cancel(to.fullPath); return; }
+    if (failure) {
+      if (isNavigationFailure(failure, NavigationFailureType.duplicated)) pageTransition.cancelActive();
+      return;
+    }
     if (typeof document !== "undefined") applyHead(headFor(state));
   });
   return router;

@@ -6,12 +6,11 @@
 @import "katex/dist/katex.min.css";
 
 /* Vue 功能补充：原型布局保持不变，只补齐可访问性、异步状态和真实数据空态。 */
-.page-enter-active,
-.page-leave-active {
-  transition: opacity 0.4s;
+html.is-changing .swup-transition-fade {
+  transition: 0.4s;
+  opacity: 1;
 }
-.page-enter-from,
-.page-leave-to {
+html.is-animating .swup-transition-fade {
   opacity: 0;
 }
 @media (min-width: 768px) {
@@ -314,7 +313,7 @@ html[data-reduce-motion=true] .drawer-panel li {
   min-height: 100vh;
   display: flex;
 }
-.error-main > .page-enter {
+.error-main > .swup-transition-fade {
   width: 100%;
   display: flex;
 }
@@ -368,10 +367,6 @@ html[data-reduce-motion=true] .drawer-panel li {
   .drawer-panel li {
     animation-delay: 0s !important;
   }
-  .page-enter-active,
-  .page-leave-active {
-    transition: none;
-  }
   *,
   *::before,
   *::after {
@@ -379,6 +374,10 @@ html[data-reduce-motion=true] .drawer-panel li {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  /* 与 Swup 页面切换一致：页面过渡不受减少动效影响。 */
+  html.is-changing .swup-transition-fade {
+    transition-duration: 0.4s !important;
   }
   .social-list li {
     opacity: 1;

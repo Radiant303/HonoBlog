@@ -521,9 +521,6 @@ main {
   background: rgb(var(--color-bg-primary));
   overflow: clip;
 }
-.page-enter {
-  opacity: 1;
-}
 .site-footer {
   position: relative;
   z-index: 1;
@@ -2171,7 +2168,6 @@ mark {
   html {
     scroll-behavior: auto;
   }
-  .page-enter,
   .social-list li,
   .hero-down {
     animation-duration: 0.01ms !important;

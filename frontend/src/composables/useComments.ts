@@ -1,16 +1,24 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { UI, toastError } from '../common/ui';
 import { commentsApi } from '../api/comments';
 import type { Comment, Comments, Order } from '../common/comments';
 import { ApiRequestError } from '../common/api';
 
+type ListAction = 'refresh' | 'more' | 'sort' | 'silent';
+interface CommentListRequest {
+  action: ListAction;
+  sort: Order;
+  controller: AbortController;
+  likes: Map<number, Pick<Comment, 'liked' | 'likes'>>;
+}
+
 export function useComments(path: string) {
   const root = ref<HTMLElement>(), input = ref<HTMLTextAreaElement>(), data = ref<Comments>();
   const order = ref<Order>('desc'), draft = ref(''), preview = ref(false), reply = ref<Pick<Comment,'id'|'author'>>();
-  const submitting = ref(false), authBusy = ref(false), loading = ref(false), unavailable = ref(false);
-  const controlsDisabled = computed(() => submitting.value || authBusy.value || loading.value);
+  const submitting = ref(false), authBusy = ref(false), unavailable = ref(false);
+  const listRequest = shallowRef<CommentListRequest>();
+  const listAction = computed(() => listRequest.value?.action === 'sort' ? listRequest.value.sort : listRequest.value?.action);
   const likingIds = ref(new Set<number>());
-  const likesDuringLoad = new Map<number, Pick<Comment, 'liked' | 'likes'>>();
   const key = `blog-comment-draft:${path}`, controller = new AbortController();
   const byId = computed(() => new Map(data.value?.items.map(item => [item.id, item])));
   const threads = computed(() => {
@@ -28,28 +36,37 @@ export function useComments(path: string) {
     }
     return result;
   });
-  async function load(page = 1, sort = order.value) {
-    if (controlsDisabled.value || controller.signal.aborted) return;
-    loading.value = true;
+  async function load(action: ListAction = 'silent', sort = listRequest.value?.sort ?? order.value) {
+    const previous = listRequest.value;
+    if (controller.signal.aborted || (action !== 'silent' && previous?.action === action && previous.sort === sort)) return;
+    const page = action === 'more' && data.value ? data.value.page + 1 : 1;
+    // 发布、退出后静默更新列表，沿用用户最新选择的排序，旧响应不能覆盖新列表。
+    previous?.controller.abort();
+    const request: CommentListRequest = { action, sort, controller: new AbortController(), likes: new Map() };
+    const { signal } = request.controller;
+    listRequest.value = request;
     try {
-      const next = await commentsApi.list(path, sort, page, controller.signal);
-      if (controller.signal.aborted) return;
+      const next = await commentsApi.list(path, sort, page, signal);
+      if (signal.aborted) return;
       // 列表响应可能早于点赞写入生成，保留请求期间已确认的结果。
       if (next.viewer?.login === data.value?.viewer?.login) {
         for (const item of next.items) {
-          const change = likesDuringLoad.get(item.id);
+          const change = request.likes.get(item.id);
           if (change) Object.assign(item, change);
         }
       }
       if (page > 1 && data.value) next.items = [...new Map([...data.value.items,...next.items].map(row => [row.id,row])).values()];
       data.value = next; unavailable.value = false; order.value = sort;
     } catch (error) {
+      if (signal.aborted) return;
       if (error instanceof ApiRequestError && error.status === 404) { data.value = undefined; unavailable.value = true; }
-      if (!controller.signal.aborted && !unavailable.value) toastError('评论加载失败',error);
-    } finally { likesDuringLoad.clear(); loading.value = false; }
+      if (!unavailable.value) toastError('评论加载失败',error);
+    } finally {
+      if (listRequest.value === request) listRequest.value = undefined;
+    }
   }
   async function login() {
-    if (controlsDisabled.value) return;
+    if (authBusy.value || submitting.value || !data.value) return;
     if (data.value?.needsSetup) { UI.toast('站点尚未初始化',{type:'warning',description:'请联系管理员'}); return; }
     authBusy.value = true;
     try {
@@ -63,25 +80,37 @@ export function useComments(path: string) {
     } catch (error) { toastError('评论登录失败',error); } finally { authBusy.value = false; }
   }
   async function logout() {
-    if (controlsDisabled.value) return;
+    if (authBusy.value || submitting.value) return;
     authBusy.value = true;
-    try { await commentsApi.logout(); data.value = undefined; }
+    try {
+      await commentsApi.logout();
+      if (controller.signal.aborted) return;
+      if (data.value) {
+        data.value.viewer = null;
+        for (const item of data.value.items) item.liked = false;
+      }
+    }
     catch (error) { toastError('退出登录失败',error); return; }
     finally { authBusy.value = false; }
     await load();
   }
   async function submit() {
-    if (controlsDisabled.value || !data.value) return;
+    if (submitting.value || authBusy.value || !data.value) return;
     if (!data.value.viewer && data.value.requireLogin) return login();
     if (!draft.value.trim()) { UI.toast('评论内容不能为空',{type:'warning'}); input.value?.focus(); return; }
     submitting.value = true;
     try {
       const { status } = await commentsApi.submit(path,draft.value.trim(),reply.value?.id ?? null);
+      if (controller.signal.aborted) return;
       draft.value = ''; preview.value = false; reply.value = undefined;
       if (status === 'pending') { UI.toast('评论已提交',{type:'warning',description:'等待审核'}); return; }
       UI.toast('评论已发布');
     } catch (error) {
-      if (error instanceof ApiRequestError && error.status === 401) { data.value.viewer = null; data.value.requireLogin = true; }
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiRequestError && error.status === 401 && data.value) {
+        listRequest.value?.controller.abort();
+        data.value.viewer = null; data.value.requireLogin = true;
+      }
       toastError('评论提交失败',error);
       return;
     } finally { submitting.value = false; }
@@ -97,7 +126,7 @@ export function useComments(path: string) {
       if (controller.signal.aborted || viewer !== data.value?.viewer?.login) return;
       const current = byId.value.get(id);
       if (current) Object.assign(current, result);
-      if (loading.value) likesDuringLoad.set(id, result);
+      listRequest.value?.likes.set(id, result);
     } catch (error) {
       if (!controller.signal.aborted) toastError(liked ? '评论点赞失败' : '取消点赞失败', error);
     } finally { likingIds.value.delete(id); }
@@ -120,7 +149,7 @@ export function useComments(path: string) {
     }, {rootMargin:'100px'});
     if (root.value) observer.observe(root.value);
   });
-  onBeforeUnmount(() => { observer?.disconnect(); controller.abort(); });
-  return { root, input, data, order, draft, preview, reply, submitting, authBusy, loading, controlsDisabled, likingIds,
+  onBeforeUnmount(() => { observer?.disconnect(); listRequest.value?.controller.abort(); controller.abort(); });
+  return { root, input, data, order, draft, preview, reply, submitting, authBusy, listAction, likingIds,
     threads, unavailable, load, login, logout, submit, like, respond };
 }

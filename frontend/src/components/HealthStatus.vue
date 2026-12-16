@@ -198,7 +198,6 @@ h2 {
 }
 
 .retry-button:disabled {
-  cursor: wait;
   opacity: 0.65;
 }
 

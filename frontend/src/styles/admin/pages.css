@@ -50,7 +50,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .table-page, .settings-page, .editor-page { display: contents; }
 .table-page .admin-content { min-height: 0; }
 .table-page .admin-content > section.admin-card { position: relative; }
-.table-page .table-actions-head { text-align: right; }
 .table-page .table-actions { align-items: center; }
 .table-page .table-actions .icon-button { width: 28px; height: 28px; border: none; background: transparent; }
 .table-page .table-actions .icon-button:hover,
@@ -58,6 +57,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .table-page .table-actions .icon-button[aria-expanded] { width: 32px; height: 32px; }
 .table-page .sticky-mark { color: rgb(var(--color-danger)); margin-left: 6px; }
 @media (min-width: 640px) {
+  .table-page .actions-column { width: 116px; }
+  /* 28px 按钮内的 16px 图标与表头文字左对齐。 */
+  .table-page .table-actions { justify-content: flex-start; gap: 4px; margin-inline: -6px; }
   .article-page .admin-table td.article-words { padding-inline-end: 4px; }
 }
 .admin-body .form-select {

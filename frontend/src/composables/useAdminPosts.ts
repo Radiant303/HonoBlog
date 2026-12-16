@@ -15,6 +15,7 @@ export function useAdminPosts(trash = false) {
   const blank = () => ({ title: '', content: '', tags: '', category: '', status: '', from: '', to: '' });
   const table = useAdminTable({
     blank,
+    maxPage: 1000,
     list: async (query, signal) => {
       try { return await postsApi.list(trash ? { ...query, trash: '1' } : query, signal); }
       catch (cause) {

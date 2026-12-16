@@ -15,13 +15,13 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import AdminModal from '../../components/admin/AdminModal.vue';
 
 const props = defineProps<{ trash?: boolean }>();
-const { filters, result, loading, initialLoading, refreshing, firstResult, error, search, load, retry,
+const { filters, result, loading, initialLoading, refreshing, firstResult, error, search, paging, paginate, retry,
   action, actionError, openAction, confirmAction,
   categories, selected, selectedPosts, allSelected, toggleAll, toggle, deleting, busy, copy, confirmDelete } = useAdminPosts(props.trash);
 const columns = ref({ category: true, tags: true, status: true, words: true, ip: true, updated: true });
 </script>
 <template>
-  <div class="table-page article-page">
+  <div class="table-page article-page" :class="{ paging }">
     <div class="admin-page-head">
       <h1>{{trash?'文章回收站':'文章管理'}}</h1>
       <div v-if="!trash" class="admin-page-actions">
@@ -59,11 +59,11 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
             <col v-if="columns.words" style="width:80px">
             <col v-if="columns.ip" class="ip-column">
             <col v-if="columns.updated" style="width:170px">
-            <col :style="{width:trash?'96px':'130px'}">
+            <col v-if="trash" style="width:96px"><col v-else class="actions-column">
           </colgroup>
           <thead><tr>
             <th v-if="!trash" class="check-cell"><input type="checkbox" aria-label="选择当前页全部文章" :disabled="loading" :checked="allSelected" :indeterminate="selectedPosts.length>0 && !allSelected" @change="toggleAll"></th>
-            <th>文章</th><th v-if="columns.category">分类</th><th v-if="columns.tags">标签</th><th v-if="columns.status">{{trash?'删除前':'状态'}}</th><th v-if="columns.words">字数</th><th v-if="columns.ip" title="最近一次保存、发布或撤回时的 IP 地址">IP 地址</th><th v-if="columns.updated">{{trash?'删除时间':'最后修改'}}</th><th :class="{ 'table-actions-head': !trash }">操作</th>
+            <th>文章</th><th v-if="columns.category">分类</th><th v-if="columns.tags">标签</th><th v-if="columns.status">{{trash?'删除前':'状态'}}</th><th v-if="columns.words">字数</th><th v-if="columns.ip" title="最近一次保存、发布或撤回时的 IP 地址">IP 地址</th><th v-if="columns.updated">{{trash?'删除时间':'最后修改'}}</th><th>操作</th>
           </tr></thead>
         </template>
           <tr v-for="(post,index) in result.items" :style="{ '--item': index }" :key="post.id" :class="{ selected: selected.has(post.id) }">
@@ -87,8 +87,8 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
           </tr>
       </TableContent>
     </section></div>
-    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      @change="load" />
+    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing && !paging"
+      @change="paginate" />
     <ConfirmDialog v-if="deleting.length" title="移入回收站" :text="`将把 ${deleting.length} 篇文章移入回收站。原网址可立即复用，评论和点赞随文章保留，恢复后需重新发布。`" :busy="busy" @cancel="deleting = []" @confirm="confirmDelete" />
     <AdminModal v-if="action" :title="action.kind==='restore'?'恢复为草稿':'彻底删除文章'" :alert="action.kind==='purge'" :busy="busy" @close="action=undefined">
       <template v-if="action.kind==='restore'">
@@ -112,7 +112,7 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
 .article-page .admin-table td.trash-cell { overflow: visible; }
 .article-page .article-actions .trash-actions { justify-content: flex-start; gap: 8px; }
 .trash-actions .icon-button { position: relative; }
-.trash-actions .icon-button:first-child { margin-left: -6px; color: rgb(var(--color-accent)); }
+.trash-actions .icon-button:first-child { color: rgb(var(--color-accent)); }
 .trash-actions .icon-button:is(:hover,:focus-visible)::after {
   content: attr(aria-label); position: absolute; z-index: 3; right: 0; bottom: calc(100% + 3px);
   white-space: nowrap; border-radius: var(--admin-radius-md); padding: 4px 8px; font-size: 12px;

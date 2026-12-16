@@ -9,6 +9,7 @@ export interface Post {
 export interface PostDetail extends Post { contentHtml: string; headings: Heading[]; }
 export interface SearchResult extends Post { snippet: string; matchedFields: string[]; matchOffset: number | null; }
 export interface Paged<T> { items: T[]; page: number; pageSize: number; total: number; hasMore: boolean; }
+export const ADMIN_PAGE_SIZES = [10, 20, 30, 40, 50, 100];
 export type PostSort = "home" | "latest";
 export interface ListQuery { page: number; pageSize: number; sort: PostSort; tag?: string; category?: string; }
 export interface TaxonomyQuery { page: number; pageSize: number; keyword?: string; }

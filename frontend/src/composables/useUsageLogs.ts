@@ -9,7 +9,7 @@ function defaults() {
   start.setHours(0,0,0,0);
   now.setHours(23,59,59,0);
   const local = (date: Date) => new Date(+date - date.getTimezoneOffset()*60000).toISOString().slice(0,19);
-  return { from: local(start), to: local(now), model: '', reader: '', status: '', kind: '', ip: '', requestId: '', mode: 'requests' };
+  return { from: local(start), to: local(now), model: '', reader: '', status: '', kind: '', ip: '', requestId: '' };
 }
 
 export const statuses: Record<string,string> = {
@@ -22,15 +22,12 @@ export function useUsageLogs() {
   const summary = ref<ChatSummary>();
   const table = useAdminTable({
     blank: defaults,
+    modes: ['requests', 'readers'],
     list: (query, signal) => getUsageLogs(query, signal),
     onLoaded: data => { summary.value = data.summary; },
     errorTitle: '使用日志加载失败',
   });
-  const grouped = computed(() => table.applied.value.mode === 'readers');
-  function changeMode(mode: string) {
-    table.filters.mode = mode;
-    return table.search();
-  }
+  const grouped = computed(() => table.result.mode === 'readers');
   function exportPage() {
     const titles = ['时间','提问者','提问次数','输入 Token','输出 Token','缓存读取','缓存写入','模型调用','工具调用','耗时 (ms)','用量不全'];
     if (!grouped.value) titles.push('IP 地址','模型','协议','状态','错误码','请求编号');
@@ -50,9 +47,5 @@ export function useUsageLogs() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function search(reset = false) {
-    if (reset) Object.assign(table.filters, defaults(), { mode: table.applied.value.mode });
-    return table.search();
-  }
-  return { ...table, summary, grouped, changeMode, search, exportPage };
+  return { ...table, summary, grouped, exportPage };
 }

@@ -12,7 +12,7 @@ import TimeRange from '../../components/admin/TimeRange.vue';
 import { readerName, showTime, statuses, useUsageLogs } from '../../composables/useUsageLogs';
 import type { UsageRow } from '../../common/overview';
 
-const { filters, result, summary, grouped, loading, initialLoading, refreshing, firstResult, error, retry, search, load, changeMode, exportPage } = useUsageLogs();
+const { filters, result, summary, grouped, loading, initialLoading, refreshing, firstResult, error, retry, search, paging, paginate, changeMode, exportPage } = useUsageLogs();
 const detail = ref<UsageRow>();
 const statusBadges: Record<string, string> = {
   answer: 'badge-success', conversation: 'badge-success', error: 'badge-danger',
@@ -36,7 +36,7 @@ const tokens = computed(() => {
 });
 </script>
 <template>
-  <div class="table-page logs">
+  <div class="table-page logs" :class="{ paging }">
     <div class="admin-page-head">
       <h1>使用日志</h1>
       <SegmentedControl class="modes" label="日志视图">
@@ -76,6 +76,16 @@ const tokens = computed(() => {
         :page-size="result.pageSize" :loading="loading" :initial-loading="initialLoading" :first-result="firstResult"
         :empty="!result.items.length" :error="error" @retry="retry">
         <template #head>
+          <colgroup>
+            <col style="width:164px">
+            <col v-if="visible.ip" style="width:136px">
+            <col v-if="visible.actor" style="width:144px">
+            <col v-if="visible.model" :style="{ width: grouped ? '108px' : '184px' }">
+            <col v-if="visible.tokens" style="width:210px">
+            <col v-if="visible.calls" style="width:120px">
+            <col v-if="visible.duration" style="width:98px">
+            <col style="width:78px">
+          </colgroup>
           <thead><tr>
             <th>{{ grouped ? '最后提问' : '时间' }}</th>
             <th v-if="visible.ip">IP 地址</th>
@@ -109,8 +119,8 @@ const tokens = computed(() => {
         </tr>
       </TableContent>
     </section></div>
-    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      @change="load" />
+    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing && !paging"
+      @change="paginate" />
     <AdminModal v-if="detail" :title="detail.requestId ? '请求详情' : '用户用量汇总'" @close="detail=undefined">
       <dl>
         <dt>提问者</dt><dd>{{readerName(detail)}}</dd>
@@ -170,6 +180,10 @@ dd { margin:0; overflow-wrap:anywhere; }
 dl + .note { margin:20px 0 0; }
 @media (min-width: 640px) {
   .stamp time { display: block; }
+  .logs :deep(.admin-table) { table-layout: fixed; }
+  .logs :deep(.table-wrap) { scrollbar-gutter: stable; }
+  .actor span { max-width: min(145px, 100%); }
+  .logs :deep(.admin-table td:is(.tokens, .calls, .duration)) { white-space: normal; overflow-wrap: anywhere; }
   .logs :deep(.admin-table :is(th,td)) { padding-inline: clamp(8px, 0.72vw, 14px); }
   .logs :deep(.admin-table td.tokens) { padding-block: 4px; }
 }

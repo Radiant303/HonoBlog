@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AdminSelect from './AdminSelect.vue';
 import { computed } from 'vue';
+import { ADMIN_PAGE_SIZES } from '../../common/types';
 
 const props = defineProps<{ page: number; total: number; pageSize: number; loading: boolean }>();
 const emit = defineEmits<{ change: [page: number, pageSize?: number] }>();
-const sizeOptions = Object.fromEntries([10, 20, 30, 40, 50, 100].map(n => [n, String(n)]));
+const sizeOptions = Object.fromEntries(ADMIN_PAGE_SIZES.map(n => [n, String(n)]));
 const count = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)));
 const pages = computed<(number | '…')[]>(() => {
   const last = count.value;
@@ -91,7 +92,11 @@ const pages = computed<(number | '…')[]>(() => {
 }
 .page-number { padding: 0 8px; }
 .page-button:enabled:hover { background: rgb(var(--color-muted)); color: rgb(var(--color-text-primary)); }
-.page-button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.page-button:focus {
+  outline: none;
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 50%, transparent);
+}
 .page-button.active, .page-button.active:hover {
   border-color: transparent;
   background: rgb(var(--color-accent)) padding-box;

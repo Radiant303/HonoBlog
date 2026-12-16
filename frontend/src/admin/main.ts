@@ -46,5 +46,7 @@ router.beforeEach(async (to) => {
 const titles: Record<string,string> = { overview:'管理概览', login:'登录', posts:'文章管理', 'post-new':'新建文章', 'post-edit':'编辑文章', settings:'站点设置', comments:'评论管理', projects:'项目管理', friends:'友链管理', about:'关于内容' };
 titles['usage-logs'] = '使用日志';
 titles.trash = '文章回收站';
-router.afterEach((to) => { document.title = `${titles[String(to.name)]} - HonoBlog 管理后台`; });
+router.afterEach((to, from, failure) => {
+  if (!failure && to.name !== from.name) document.title = `${titles[String(to.name)]} - HonoBlog 管理后台`;
+});
 app.use(router).mount("#admin");

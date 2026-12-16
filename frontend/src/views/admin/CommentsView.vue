@@ -17,7 +17,7 @@ import RowMenu from '../../components/admin/RowMenu.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 const { filters, result, selected, detail, deleting, busy, loading, initialLoading, refreshing, firstResult,
-  error, copy, review, search, load, retry } = useReview();
+  error, copy, review, search, paging, paginate, retry } = useReview();
 const labels = { author:'评论者',content:'评论内容',ip:'IP 地址',article:'所属文章',status:'状态',time:'提交时间' };
 const show = ref({author:true,content:true,ip:true,article:true,status:true,time:true});
 const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
@@ -33,7 +33,7 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
 }
 </script>
 <template>
-  <div class="table-page comment-page">
+  <div class="table-page comment-page" :class="{ paging }">
     <div class="admin-page-head"><h1>评论管理</h1></div>
     <div class="admin-content"><section class="admin-card">
       <TableFilters v-model:columns="show" label="评论筛选" :labels="labels" :loading="loading" @search="search">
@@ -60,11 +60,11 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
             <col v-if="show.article" style="width:160px">
             <col v-if="show.status" style="width:86px">
             <col v-if="show.time" style="width:154px">
-            <col style="width:144px">
+            <col class="actions-column">
           </colgroup>
           <thead><tr>
           <th class="check-cell"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
-          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="table-actions-head">操作</th>
+          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th>操作</th>
         </tr></thead>
         <AdminSkeleton v-if="initialLoading" kind="table" label="正在加载评论…" :columns="show" :page-size="result.pageSize" />
         <tbody v-else :class="{ 'enter-rows': firstResult }">
@@ -91,8 +91,8 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
         <p class="table-empty" v-if="!initialLoading && !result.items.length && !error">没有找到符合筛选条件的评论。</p>
       </div>
     </section></div>
-    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      @change="load" />
+    <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing && !paging"
+      @change="paginate" />
     <CommentDetail v-if="detail" :comment="detail" :status-label="statuses[detail.status]"
       :busy="busy" @copy="copy" @close="detail=undefined" />
     <ConfirmDialog v-if="deleting.length" :title="`删除 ${deleting.length} 条评论？`" text="评论及其回复将在公开页面隐藏。" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />

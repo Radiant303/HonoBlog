@@ -51,12 +51,14 @@
 .table-page .table-wrap {
   transition: opacity var(--loading-fade) ease-in;
 }
-.table-page .table-wrap.refreshing {
+.table-page:not(.paging) .table-wrap.refreshing {
   opacity: .6;
   transition-delay: var(--loading-delay);
 }
 .table-page .table-wrap.refreshing .admin-table :is(input, button):disabled,
-.table-page .bulk-bar[inert] :disabled {
+.table-page .bulk-bar[inert] :disabled,
+.table-page.paging .modes button:disabled,
+.table-page.paging .filter-toolbar .filter-outline:disabled {
   opacity: 1;
 }
 .admin-progress {

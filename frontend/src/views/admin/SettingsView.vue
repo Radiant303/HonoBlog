@@ -11,6 +11,7 @@ import { useModelConfig } from '../../composables/useModelConfig';
 const route = useRoute(), router = useRouter(), model = useModelConfig();
 const { draft, oauth, oauthForm, saving, oauthSaving, error, load, save, saveOAuth } = useGeneralSettings();
 const panelFailed = ref(false);
+const retention = ref<InstanceType<typeof RetentionSettings>>();
 const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型',logs:'日志管理'};
 const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link',logs:'icon-timer'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
@@ -42,9 +43,10 @@ watch(section,async()=>{
   <div class="settings-page">
     <div class="admin-page-head">
       <h1>站点设置</h1>
-      <div v-if="section!=='logs'" class="admin-page-actions">
-        <button v-if="section==='ai'" class="btn btn-primary" type="button" :disabled="panelFailed || !model.canSave.value" @click="model.save"><i class="iconfont icon-check"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
-        <button v-else class="btn btn-primary" type="button" :disabled="panelFailed || !draft || saving" @click="save"><i class="iconfont icon-check"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
+      <div class="admin-page-actions">
+        <button v-if="section==='logs'" class="btn btn-primary" type="submit" form="log-retention-form" :disabled="panelFailed || !retention?.canSave"><i class="iconfont icon-check" aria-hidden="true"/>{{ retention?.saving ? '正在保存…' : '保存保留期限' }}</button>
+        <button v-else-if="section==='ai'" class="btn btn-primary" type="button" :disabled="panelFailed || !model.canSave.value" @click="model.save"><i class="iconfont icon-check" aria-hidden="true"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
+        <button v-else class="btn btn-primary" type="button" :disabled="panelFailed || !draft || saving" @click="save"><i class="iconfont icon-check" aria-hidden="true"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
       </div>
     </div>
     <div class="admin-content"><div class="settings-layout">
@@ -63,7 +65,7 @@ watch(section,async()=>{
         :aria-label="section==='ai' ? 'AI 模型' : section==='logs' ? '日志管理' : '站点常规设置'">
         <span v-if="pending" class="admin-skeleton sr-only" role="status">{{section==='ai' ? '正在读取模型…' : '正在读取设置…'}}</span>
         <KeepAlive>
-          <RetentionSettings v-if="section==='logs'" />
+          <RetentionSettings v-if="section==='logs'" ref="retention" />
           <GeneralSettings v-else-if="general && !error" :key="section" v-model="draft" :section="section" :busy="saving"/>
         </KeepAlive>
         <template v-if="general">

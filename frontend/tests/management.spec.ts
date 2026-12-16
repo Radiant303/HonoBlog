@@ -34,13 +34,21 @@ test('日志管理复用设置面板，加载时预留表单，切回后保留�
     await router.replace('#settings-logs');
     expect(view.get('#settings-logs').element).toBe(panel);
     expect(view.findAll('#settings-logs .skeleton-block.control')).toHaveLength(3);
-    expect(view.get('#settings-logs button[type=submit]').attributes('disabled')).toBeDefined();
+    const save = view.get('.admin-page-actions button[type=submit]');
+    expect(save.text()).toBe('保存保留期限');
+    expect(save.find('.icon-check').exists()).toBe(true);
+    expect(save.attributes('form')).toBe(view.get('#settings-logs form').attributes('id'));
+    expect(save.attributes('disabled')).toBeDefined();
+    expect(view.find('#settings-logs button[type=submit]').exists()).toBe(false);
     complete(Response.json({ viewsDays: 400, auditDays: 365, chatDays: 90 }));
     await flushPromises();
     expect(view.findAll('#settings-logs input')).toHaveLength(3);
+    expect(save.attributes('disabled')).toBeUndefined();
     await view.get('#settings-logs input').setValue('120');
     await router.replace('#settings-basic');
+    expect(view.get('.admin-page-actions button').text()).toBe('保存全部设置');
     await router.replace('#settings-logs');
+    expect(view.get('.admin-page-actions button').attributes('disabled')).toBeUndefined();
     expect(view.get<HTMLInputElement>('#settings-logs input').element.value).toBe('120');
     expect(fetch.mock.calls.filter(([path]) => path.endsWith('log-retention'))).toHaveLength(1);
   } finally { view.unmount(); }

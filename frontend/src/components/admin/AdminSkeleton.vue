@@ -83,7 +83,7 @@ const length = (index: number) => `${lengths[index % lengths.length]}%`;
 .col-words .skeleton-block { width: 36px; }
 .col-ip .skeleton-block { width: 92px; }
 .col-time .skeleton-block, .col-updated .skeleton-block { width: 116px; }
-.col-actions .table-actions { gap: 18px; padding-right: 8px; }
+.col-actions .table-actions { gap: 16px; margin-inline: 0; }
 .table-actions .skeleton-block { width: 16px; height: 16px; }
 .lines { display: grid; gap: 20px; padding: 20px; border: 1px solid var(--color-border-default); border-radius: var(--admin-radius); }
 .short { width: 32%; }
@@ -99,6 +99,6 @@ const length = (index: number) => `${lengths[index % lengths.length]}%`;
   .col-author .identity { min-height: 40px; }
   .chips { justify-content: flex-end; padding-left: 2em; }
   .col-time .skeleton-block { width: 122px; }
-  .col-actions .table-actions { border-top: 1px solid var(--color-border-default); padding-block: 16px 8px; }
+  .col-actions .table-actions { gap: 18px; padding-right: 8px; border-top: 1px solid var(--color-border-default); padding-block: 16px 8px; }
 }
 </style>

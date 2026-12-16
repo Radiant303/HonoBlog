@@ -5,9 +5,11 @@ import { afterEach, expect, test, vi } from "vitest";
 import AdminApp from "../src/admin/AdminApp.vue";
 import { postsApi } from "../src/admin/api";
 import { installNavigationProgress } from "../src/admin/navigation-progress";
+import * as overview from "../src/api/overview";
 import { reviewApi } from "../src/api/review";
 import AdminLayout from "../src/layouts/AdminLayout.vue";
 import PostsView from "../src/views/admin/PostsView.vue";
+import UsageLogsView from "../src/views/admin/UsageLogsView.vue";
 
 vi.mock("/images/hanbing.jpg", () => ({ default: "/images/hanbing.jpg" }));
 
@@ -92,6 +94,118 @@ test("快速切页重新开始，旧导航的迟到结果不能结束当前进�
     await comments;
     expect(percent()).toBe(100);
     expect(view.find(".admin-skeleton").exists()).toBe(false);
+  } finally { view.unmount(); }
+});
+
+test("翻页等待列表请求，保持表格与筛选栏，失败保留原页，重试和后退各请求一次", async () => {
+  const slow = deferred();
+  const response = (page: number) => ({ items: [], page, pageSize: 10, total: 32, hasMore: true });
+  const categories = vi.spyOn(postsApi, "taxonomies").mockResolvedValue({ categories: [], tags: [] });
+  const list = vi.spyOn(postsApi, "list").mockImplementation(async query => response(query.page));
+  const { router, view, percent } = setup();
+  router.addRoute({ path: "/posts", component: PostsView });
+  try {
+    await router.isReady();
+    await router.push("/posts");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1300);
+    const next = view.get('[aria-label="下一页"]');
+    const table = view.get("table").element;
+    const toolbar = view.get(".filter-toolbar").element;
+    const title = view.get<HTMLInputElement>('[placeholder="搜索文章标题…"]');
+    await title.setValue("未提交的筛选");
+    list.mockImplementationOnce(async () => { await slow.wait; return response(2); });
+    await next.trigger("click");
+    await flushPromises();
+    expect(percent()).toBeGreaterThan(0);
+    expect(percent()).toBeLessThan(100);
+    expect(view.get(".table-page").classes()).toContain("paging");
+    expect(view.find(".table-footer[inert], .admin-skeleton").exists()).toBe(false);
+    expect(view.get('[aria-current="page"]').text()).toBe("1");
+    await next.trigger("click");
+    await flushPromises();
+    expect(list).toHaveBeenCalledTimes(2);
+    slow.resolve();
+    await flushPromises();
+    expect(percent()).toBe(100);
+    expect(router.currentRoute.value.fullPath).toBe("/posts?page=2");
+    expect(view.get("table").element).toBe(table);
+    expect(view.get(".filter-toolbar").element).toBe(toolbar);
+    expect(title.element.value).toBe("未提交的筛选");
+    expect(list.mock.calls[1]![0].title).toBe("");
+
+    list.mockRejectedValueOnce(new Error("读取失败"));
+    await next.trigger("click");
+    await flushPromises();
+    expect(percent()).toBe(100);
+    expect(router.currentRoute.value.query.page).toBe("2");
+    expect(view.get('[aria-current="page"]').text()).toBe("2");
+    await view.get(".admin-error button").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.page).toBe("3");
+    router.back();
+    await flushPromises();
+    expect(view.get('[aria-current="page"]').text()).toBe("2");
+    await view.get("form.filter-toolbar").trigger("submit");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/posts");
+    expect(list.mock.calls.map(([query]) => query.page)).toEqual([1, 2, 3, 3, 2, 1]);
+    expect(categories).toHaveBeenCalledTimes(1);
+  } finally { view.unmount(); }
+});
+
+test("日志分组等到数据返回后切换，保留已应用的筛选，支持重试和后退", async () => {
+  const slow = deferred();
+  const data = {
+    items: [], page: 1, pageSize: 20, total: 0, hasMore: false,
+    summary: { requests: 0, accounts: 0, guests: 0, incomplete: 0, unattributed: 0, inputTokens: 0, outputTokens: 0 },
+  };
+  const list = vi.spyOn(overview, "getUsageLogs").mockResolvedValue(data);
+  const { router, view, percent } = setup();
+  router.addRoute({ path: "/logs", component: UsageLogsView });
+  try {
+    await router.isReady();
+    await router.push("/logs?pageSize=20");
+    await flushPromises();
+    await view.get('[placeholder="提问者"]').setValue("alice");
+    await view.get(".filter-toolbar").trigger("submit");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1300);
+    const table = view.get("table").element;
+    const requests = view.get(".modes button:first-child");
+    const readers = view.get(".modes button:last-child");
+    await requests.trigger("click");
+    expect(list).toHaveBeenCalledTimes(2);
+    list.mockImplementationOnce(async () => { await slow.wait; return data; });
+    await readers.trigger("click");
+    await flushPromises();
+    expect(percent()).toBeGreaterThan(0);
+    expect(percent()).toBeLessThan(100);
+    expect(view.get(".table-page").classes()).toContain("paging");
+    expect(view.find(".table-skeleton").exists()).toBe(false);
+    expect(requests.attributes("aria-pressed")).toBe("true");
+    expect(view.get("thead").text()).toContain("IP 地址");
+    slow.resolve();
+    await flushPromises();
+    expect(percent()).toBe(100);
+    expect(view.get("table").element).toBe(table);
+    expect(readers.attributes("aria-pressed")).toBe("true");
+    expect(router.currentRoute.value.query).toEqual({ pageSize: "20", mode: "readers" });
+    expect(list.mock.calls[2]![0]).toMatchObject({ mode: "readers", page: 1, pageSize: 20, reader: "alice" });
+
+    list.mockRejectedValueOnce(new Error("读取失败"));
+    await requests.trigger("click");
+    await flushPromises();
+    expect(percent()).toBe(100);
+    expect(readers.attributes("aria-pressed")).toBe("true");
+    expect(router.currentRoute.value.query.mode).toBe("readers");
+    await view.get(".admin-error button").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/logs?pageSize=20");
+    router.back();
+    await flushPromises();
+    expect(readers.attributes("aria-pressed")).toBe("true");
+    expect(list.mock.calls.map(([q]) => q.mode)).toEqual(["requests", "requests", "readers", "requests", "requests", "readers"]);
   } finally { view.unmount(); }
 });
 

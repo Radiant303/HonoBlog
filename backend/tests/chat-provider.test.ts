@@ -17,7 +17,9 @@ for (const [protocol, base, path] of adapters) {
       return Response.json({ error: { message: "tools not supported" } }, { status: 400 });
     }) as unknown as typeof fetch;
     const stream: StreamFn = (model, context, opts) => streamPi(model, context, { ...opts, fetch: transport });
-    const s = await fixture(stream, { ...fakeConfig, protocol, baseUrl: `https://example.invalid${base}` });
+    const maxOutputTokens = protocol === "openai" ? 32_768 : 20_000;
+    const s = await fixture(stream, { ...fakeConfig, protocol, baseUrl: `https://example.invalid${base}`,
+      contextLength: 65_536, maxOutputTokens });
     try {
       const r = await s.chat(ask(question));
       expect(sent).toHaveLength(1);
@@ -30,6 +32,8 @@ for (const [protocol, base, path] of adapters) {
       expect(headers.get(protocol === "anthropic" ? "x-api-key" : protocol === "gemini" ? "x-goog-api-key" : "authorization"))
         .toContain(fakeConfig.apiKey);
       const body = JSON.parse(String(init.body));
+      expect(body.max_completion_tokens ?? body.max_tokens ?? body.max_output_tokens ?? body.generationConfig?.maxOutputTokens)
+        .toBe(maxOutputTokens);
       expect(protocol === "gemini" ? body.tools[0].functionDeclarations : body.tools).toHaveLength(5);
       expect(String(init.body)).not.toContain(fakeConfig.apiKey);
       expect(r.log).toMatchObject({ error_code: "TOOLS_UNSUPPORTED", model_calls: 1, tool_calls: 0 });
@@ -138,8 +142,27 @@ test("provider context overflow gives a new-chat prompt", async () => {
   } finally { s.cleanup(); }
 });
 
-test("known context limit and reasoning capability cap saved settings", () => {
+test("a small context window leaves room for input and adapts output after each tool result", async () => {
+  const limits: number[] = [];
+  const script = scripted(([result]) => result ? "已阅读。" : call("read_post", { slug: "video-note" }));
+  const s = await fixture((model, context, opts) => {
+    limits.push(model.maxTokens);
+    return script.stream(model, context, opts);
+  });
+  try {
+    const r = await s.chat(ask(question));
+    expect(r.text).toBe("已阅读。");
+    expect(limits).toHaveLength(2);
+    expect(limits[0]!).toBeLessThan(fakeConfig.contextLength);
+    expect(limits[1]!).toBeLessThan(limits[0]!);
+    expect(limits[1]!).toBeGreaterThan(0);
+  } finally { s.cleanup(); }
+});
+
+test("known context limit, output limit and reasoning capability cap saved settings", () => {
+  expect(resolveModel({ ...fakeConfig, modelId: "gpt-4o" }).model.maxTokens).toBe(16_384);
   const config = { ...fakeConfig, baseUrl: "https://api.deepseek.com", modelId: "deepseek-flash", contextLength: 2_000_000 };
+  expect(resolveModel({ ...config, maxOutputTokens: 65_536 }).model.maxTokens).toBe(65_536);
   expect(resolveModel(config).model.contextWindow).toBe(1_000_000);
   expect(resolveModel({ ...config, reasoning: "low" }).level).toBe("low");
   expect(resolveModel({ ...config, reasoning: "medium" }).level).toBeUndefined();

@@ -53,7 +53,7 @@ export function withModelRetries(stream: StreamFn, metrics: ChatMetrics, signal:
       metrics.models.push(call);
       let response: ProviderResponse | undefined;
       try {
-        const attempt = await stream(model, context, { ...options, maxRetries: 0, onResponse: info => { response = info; },
+        const attempt = await stream(model, context, { ...options, maxTokens: model.maxTokens, maxRetries: 0, onResponse: info => { response = info; },
           onProviderStreamEvent: thinking.forAttempt() });
         let hasTool = false;
         for await (const event of attempt) {

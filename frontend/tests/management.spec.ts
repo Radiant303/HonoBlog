@@ -72,13 +72,20 @@ test('模型和常规设置分别填充，模型慢响应保留可编辑的站�
     const api = view.get('#api-heading').element;
     expect(view.get('.model-settings').text()).toContain('上下文长度');
     expect(view.find('#base-url').exists()).toBe(false);
-    expect(view.findAll('.model-settings .skeleton-block')).toHaveLength(6);
+    expect(view.findAll('.model-settings .skeleton-block')).toHaveLength(7);
     expect(view.get<HTMLButtonElement>('.admin-page-actions button').element.disabled).toBe(true);
     finish(Response.json({ config: null }));
     await flushPromises();
     expect(view.get('#api-heading').element).toBe(api);
     expect(view.find('.model-settings .skeleton-block').exists()).toBe(false);
     expect(view.get<HTMLInputElement>('#base-url').element.value).toBe('https://api.openai.com/v1');
+    const output = view.get<HTMLInputElement>('#max-output-tokens');
+    expect(output.element.value).toBe('32768');
+    await output.setValue('');
+    expect(output.attributes('aria-invalid')).toBe('true');
+    expect(view.get('#output-hint').text()).toContain('正整数');
+    await output.setValue('16384');
+    expect(output.attributes('aria-invalid')).toBe('false');
     await router.replace('#settings-basic');
     expect(view.get<HTMLInputElement>('#site-title').element.value).toBe('编辑中的标题');
   } finally { view.unmount(); }

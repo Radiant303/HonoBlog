@@ -24,6 +24,7 @@ describe("模型配置页面状态", () => {
     }));
     const { model, wrapper } = setup(); model.apiKey.value = "not-a-real-key";
     expect(model.contextLength.value).toBe(131_072);
+    expect(model.maxOutputTokens.value).toBe(32_768);
     const pending = model.fetchModels(); expect(model.loading.value).toBe(true);
     model.protocol.value = "anthropic"; model.connectionChanged("protocol"); first.resolve(response({ items: [{ id: "stale-model", contextLength: null }] })); await pending;
     expect(model.protocol.value).toBe("anthropic");
@@ -38,12 +39,28 @@ describe("模型配置页面状态", () => {
     wrapper.unmount();
   });
 
-  it("回读时保留已保存的上下文长度", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => response({ config: { protocol: "openai", baseUrl: "https://api.openai.com/v1",
-      modelId: "custom", reasoning: "auto", contextLength: 32768, hasApiKey: true } })));
+  it("回读后可直接调整最大输出长度，无需重新获取模型或填写密钥", async () => {
+    const config = { protocol: "openai", baseUrl: "https://api.openai.com/v1",
+      modelId: "custom", reasoning: "auto", contextLength: 32768, maxOutputTokens: 8192, hasApiKey: true };
+    const request = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
+      response({ config: { ...config, ...JSON.parse(String(init?.body ?? "{}")) } }));
+    vi.stubGlobal("fetch", request);
     const { model, wrapper } = setup();
     await model.restore();
     expect(model.contextLength.value).toBe(32768);
+    expect(model.maxOutputTokens.value).toBe(8192);
+    for (const invalid of [0, -1, 0.1, Number.MAX_SAFE_INTEGER + 1]) {
+      model.maxOutputTokens.value = invalid;
+      expect(model.canSave.value).toBe(false);
+    }
+    model.maxOutputTokens.value = 12_345;
+    await expect(model.save()).resolves.toBe(true);
+    expect(request).toHaveBeenCalledTimes(2);
+    const saved = JSON.parse(String(request.mock.calls[1]![1]?.body));
+    expect(saved).toMatchObject({ modelId: "custom", contextLength: 32768, maxOutputTokens: 12_345 });
+    expect(saved).not.toHaveProperty("apiKey");
+    model.connectionChanged("base");
+    expect(model.canSave.value).toBe(false);
     wrapper.unmount();
   });
 
@@ -61,6 +78,7 @@ describe("模型配置页面状态", () => {
     await expect(model.save()).resolves.toBe(true);
     expect(model.apiKey.value).toBe(""); expect(model.hasApiKey.value).toBe(true);
     expect(savedBody).toContain('"modelId":"gpt-test"');
+    expect(savedBody).toContain('"maxOutputTokens":32768');
     expect(savedBody).not.toContain("encrypted");
     expect(wrapper.text()).toContain("模型设置已保存");
     expect(wrapper.text()).not.toContain("temporary-secret");

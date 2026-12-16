@@ -30,7 +30,7 @@ export function resolveModel(config: InferenceConfig) {
   const contextWindow = Math.min(config.contextLength, known?.contextWindow ?? Infinity);
   const model: Model<Api> = {
     api, id, baseUrl, provider: deepseek ? "deepseek" : vendor, name: id, input: ["text"],
-    contextWindow, maxTokens: Math.min(known?.maxTokens ?? Infinity, 4096, Math.ceil(contextWindow / 4)),
+    contextWindow, maxTokens: Math.min(config.maxOutputTokens, known?.maxTokens ?? Infinity, contextWindow),
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     reasoning: known?.reasoning ?? false, thinkingLevelMap: known?.thinkingLevelMap,
     compat: known?.api === api ? known.compat : undefined,

@@ -27,7 +27,8 @@ export function checkConversationLength(input: ChatInput, contextWindow: number)
 export class PromptBudget {
   private history: ChatInput["messages"];
   private readonly question: string;
-  constructor(input: ChatInput, private pageSlug: string | undefined, private available: number) {
+  constructor(input: ChatInput, private pageSlug: string | undefined,
+    private model: { contextWindow: number; maxTokens: number }) {
     this.history = input.messages.slice(0, -1);
     this.question = input.messages.at(-1)!.content;
   }
@@ -36,8 +37,11 @@ export class PromptBudget {
   }
 
   fit(messages: Message[], round: RoundResults) {
-    // Reserve the full output window; use the UTF-8 byte size as a conservative bound plus framing.
-    const fits = () => Buffer.byteLength(JSON.stringify(messages)) + 256 + 64 * messages.length <= this.available;
+    // Reserve up to a quarter of the window when trimming input. Spare space can also go to output.
+    const { contextWindow, maxTokens } = this.model;
+    const reserve = Math.min(maxTokens, Math.ceil(contextWindow / 4));
+    const remaining = () => contextWindow - Buffer.byteLength(JSON.stringify(messages)) - 256 - 64 * messages.length;
+    const fits = () => remaining() >= reserve;
     messages[1] = this.prompt();
     while (!fits() && this.history.length) {
       this.history.splice(0, 2);
@@ -71,7 +75,9 @@ export class PromptBudget {
         }
       }
     }
-    if (!fits()) throw new ChatError("CONTEXT_EXCEEDED");
+    const room = remaining();
+    if (room < reserve) throw new ChatError("CONTEXT_EXCEEDED");
     for (const entry of pending) entry.sent = true;
+    return Math.min(maxTokens, room);
   }
 }

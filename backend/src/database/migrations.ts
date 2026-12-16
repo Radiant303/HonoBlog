@@ -313,6 +313,16 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 12,
+    name: "model_max_output_tokens",
+    up(database) {
+      database.exec(`
+        ALTER TABLE model_config ADD COLUMN max_output_tokens INTEGER NOT NULL
+          DEFAULT 32768 CHECK (max_output_tokens > 0);
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;

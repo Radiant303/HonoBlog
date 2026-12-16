@@ -20,7 +20,7 @@ export const ask = (content: string, pageSlug?: string): ChatInput => ({ message
 export const call = (name: string, args: ToolCall["arguments"] = {}): ToolCall =>
   ({ type: "toolCall", id: crypto.randomUUID(), name, arguments: args });
 export const fakeConfig: InferenceConfig = { modelId: "fixture", protocol: "openai", reasoning: "auto", contextLength: 32768,
-  baseUrl: "https://example.invalid/v1", apiKey: "test-credential-only" };
+  maxOutputTokens: 32_768, baseUrl: "https://example.invalid/v1", apiKey: "test-credential-only" };
 export type UsageRow = { request_id: string; model_id: string; model_calls: number; tool_calls: number;
   tools_json: string; usage_json: string; status: string; error_code: string | null };
 

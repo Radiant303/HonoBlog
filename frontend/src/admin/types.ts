@@ -17,4 +17,4 @@ export interface PostPayload {
 }
 export type Protocol = "openai" | "openai-responses" | "anthropic" | "gemini";
 export interface ModelItem { id: string; contextLength: number | null; }
-export interface ModelConfig { protocol: Protocol; baseUrl: string; modelId: string; reasoning: "auto" | "low" | "medium" | "high"; contextLength: number; hasApiKey: boolean; }
+export interface ModelConfig { protocol: Protocol; baseUrl: string; modelId: string; reasoning: "auto" | "low" | "medium" | "high"; contextLength: number; maxOutputTokens: number; hasApiKey: boolean; }

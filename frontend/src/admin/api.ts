@@ -22,7 +22,7 @@ export const postsApi = {
   taxonomies: (signal?: AbortSignal) => request<{ tags: Taxonomy[]; categories: Taxonomy[] }>("/api/admin/taxonomies", { signal }),
   deleteCategory: (id: number) => request<{ affectedPosts: number }>(`/api/admin/categories/${id}`, { method: "DELETE", body: "{}" }),
 };
-export interface ModelSaveInput { protocol: string; baseUrl: string; apiKey?: string; modelId?: string; reasoning?: string; contextLength?: number; }
+export interface ModelSaveInput { protocol: string; baseUrl: string; apiKey?: string; modelId?: string; reasoning?: string; contextLength?: number; maxOutputTokens?: number; }
 export const modelsApi = {
   get: (signal?: AbortSignal) => request<{ config: ModelConfig | null }>("/api/admin/model-config", { signal }),
   list: (input: ModelSaveInput, signal?: AbortSignal) => request<{ items: ModelItem[] }>("/api/admin/model-config/models", { method: "POST", body: JSON.stringify(input), signal }),

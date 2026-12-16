@@ -170,23 +170,32 @@
           </div>
           <span class="form-help field-error" id="model-error" role="alert"></span>
         </div>
+        <div class="form-group">
+          <label class="form-label" for="reasoning">思考等级</label>
+          <select class="form-select" id="reasoning">
+            <option value="auto">跟随模型默认值</option>
+            <option value="low">低</option><option value="medium">中</option><option value="high">高</option>
+          </select>
+          <span class="form-help">仅对支持调节思考等级的模型生效。</span>
+        </div>
         <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="reasoning">思考等级</label>
-            <select class="form-select" id="reasoning">
-              <option value="auto">跟随模型默认值</option>
-              <option value="low">低</option><option value="medium">中</option><option value="high">高</option>
-            </select>
-            <span class="form-help">仅对支持调节思考等级的模型生效。</span>
-          </div>
           <div class="form-group">
             <label class="form-label" for="context-length">上下文长度</label>
             <div class="token-field">
-              <input class="form-control" id="context-length" type="number" inputmode="numeric" min="1" step="1" required value="32768" aria-describedby="context-error context-hint">
+              <input class="form-control" id="context-length" type="number" inputmode="numeric" min="1" step="1" required value="131072" aria-describedby="context-error context-hint">
               <span class="token-unit">Tokens</span>
             </div>
             <span class="form-help field-error" id="context-error" role="alert"></span>
-            <span class="form-help" id="context-hint">单次请求可使用的上下文上限。</span>
+            <span class="form-help" id="context-hint">输入和输出共用此额度。</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="max-output-tokens">最大输出长度</label>
+            <div class="token-field">
+              <input class="form-control" id="max-output-tokens" type="number" inputmode="numeric" min="1" step="1" required value="32768" aria-describedby="output-error output-hint">
+              <span class="token-unit">Tokens</span>
+            </div>
+            <span class="form-help field-error" id="output-error" role="alert"></span>
+            <span class="form-help" id="output-hint">实际输出还受模型上限和剩余上下文限制。</span>
           </div>
         </div>
       </section>
@@ -340,6 +349,7 @@
   const reveal = byId('reveal-key');
   const fetchButton = byId('fetch-models'), saveButton = byId('save-model');
   const model = byId('model-id'), reasoning = byId('reasoning'), context = byId('context-length');
+  const output = byId('max-output-tokens');
   const baseUrls = {
     openai: 'https://api.openai.com/v1',
     anthropic: 'https://api.anthropic.com/v1',
@@ -469,7 +479,7 @@
   document.querySelector('[data-settings-tabs]').addEventListener('click',hideModelDetails);
   window.addEventListener('hashchange',hideModelDetails);
 
-  const errors = new Map([[base,'url-error'],[key,'key-error'],[model,'model-error'],[context,'context-error']]);
+  const errors = new Map([[base,'url-error'],[key,'key-error'],[model,'model-error'],[context,'context-error'],[output,'output-error']]);
   function error(field,message=''){
     byId(errors.get(field)).textContent = message;
     const control = field===model ? modelSelect.trigger : field;
@@ -495,7 +505,7 @@
   function updateLimit(){
     const limit = limits.get(model.value);
     context.max = limit ? String(limit) : '';
-    byId('context-hint').textContent = limit ? `当前模型上限：${limit.toLocaleString('zh-CN')} Tokens` : '单次请求可使用的上下文上限。';
+    byId('context-hint').textContent = limit ? `当前模型上限为 ${limit.toLocaleString('zh-CN')} Tokens` : '输入和输出共用此额度。';
     error(context);
     error(model);
   }
@@ -529,6 +539,7 @@
   key.addEventListener('input',()=>{error(key);invalidate()});
   model.addEventListener('change',updateLimit);
   context.addEventListener('input',()=>error(context));
+  output.addEventListener('input',()=>error(output));
   switchProvider();
 
   function endpoint(){
@@ -609,8 +620,11 @@
     if(!/^\d+$/.test(context.value) || !Number.isSafeInteger(length) || length<1) return error(context,'上下文长度必须是正整数。');
     if(context.validity.rangeOverflow) return error(context,`上下文长度不能超过 ${context.max} Tokens。`);
     error(context);
+    const maxOutputTokens = output.valueAsNumber;
+    if(!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens<1) return error(output,'最大输出长度必须是正整数。');
+    error(output);
     showKey(false);
-    form.dataset.modelConfig = JSON.stringify({protocol:protocol.value,baseUrl:base.value.trim(),model:model.value,reasoning:reasoning.value,contextLength:length});
+    form.dataset.modelConfig = JSON.stringify({protocol:protocol.value,baseUrl:base.value.trim(),model:model.value,reasoning:reasoning.value,contextLength:length,maxOutputTokens});
     adminToast('模型设置已保存，仅在本页有效');
   });
   window.addEventListener('pagehide',()=>{key.value='';invalidate()});

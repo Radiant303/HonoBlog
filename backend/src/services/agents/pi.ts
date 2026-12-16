@@ -41,7 +41,7 @@ export function prepareAgent(options: RunOptions) {
   };
   function start(refresh: boolean) {
     const page = input.pageSlug && reference(input.pageSlug) ? input.pageSlug : undefined;
-    const budget = new PromptBudget(input, page, model.contextWindow - model.maxTokens);
+    const budget = new PromptBudget(input, page, model);
     const round = new RoundResults(posts, reference, signal, metrics, emit);
     const system = systemPrompt + (refresh ? "\n文章版本或公开状态已变化。请从头重新定位、取证。" : "");
     const prompts: Message[] = [{ role: "system", content: system, timestamp: Date.now() }, budget.prompt()];
@@ -61,11 +61,12 @@ export function prepareAgent(options: RunOptions) {
       const stream = withModelRetries(options.stream ?? streamPi, metrics, signal, options.deadline, thinking, answer);
       try {
         const messages = await runAgentLoop(prompts, { messages: [], tools: round.tools }, {
-          model, apiKey: config.apiKey, reasoning: level, maxTokens: model.maxTokens, maxRetries: 0,
+          model, apiKey: config.apiKey, reasoning: level, maxRetries: 0,
           toolExecution: "sequential", convertToLlm: messages => messages,
           prepareRequest: ({ context }) => {
             check();
-            budget.fit(context.messages, round);
+            const maxTokens = budget.fit(context.messages, round);
+            return { model: { ...model, maxTokens } };
           },
         }, event => {
           check();

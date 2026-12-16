@@ -6,6 +6,7 @@ import { ApiRequestError } from "../common/api";
 
 const defaults: Record<Protocol, string> = { openai: "https://api.openai.com/v1", "openai-responses": "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com/v1", gemini: "https://generativelanguage.googleapis.com/v1beta" };
+const defaultMaxOutputTokens = 32_768;
 export function useModelConfig() {
   const protocol = ref<Protocol>("openai"), baseUrl = ref(defaults.openai), apiKey = ref(""), hasApiKey = ref(false);
   const modelId = ref(""), models = ref<ModelItem[]>([]), reasoning = ref<"auto" | "low" | "medium" | "high">("auto");
@@ -17,7 +18,12 @@ export function useModelConfig() {
     get: () => customLength.value ?? Math.min(131_072, selectedLimit.value ?? Infinity),
     set: (length: number) => { customLength.value = length; },
   });
-  const canSave = computed(() => ready.value && !loading.value && !saving.value && models.value.some((model) => model.id === modelId.value) && Number.isSafeInteger(contextLength.value) && contextLength.value > 0 && (!selectedLimit.value || contextLength.value <= selectedLimit.value));
+  const maxOutputTokens = ref(defaultMaxOutputTokens);
+  const validOutput = computed(() => Number.isSafeInteger(maxOutputTokens.value) && maxOutputTokens.value > 0);
+  const canSave = computed(() => ready.value && !loading.value && !saving.value && !!modelId.value &&
+    (models.value.length ? models.value.some(model => model.id === modelId.value) : hasApiKey.value) &&
+    Number.isSafeInteger(contextLength.value) && contextLength.value > 0 &&
+    (!selectedLimit.value || contextLength.value <= selectedLimit.value) && validOutput.value);
   function message(cause: unknown) { return cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。"; }
   function cancel() { controller?.abort(); controller = undefined; clearTimeout(timer); sequence++; loading.value = false; }
   function invalidate(clearKey: boolean) {
@@ -29,7 +35,9 @@ export function useModelConfig() {
   async function restore() {
     try { const { config } = await modelsApi.get(); if (!config) { ready.value = true; return; }
       protocol.value = config.protocol; baseUrl.value = config.baseUrl; modelId.value = config.modelId;
-      reasoning.value = config.reasoning; contextLength.value = config.contextLength; hasApiKey.value = config.hasApiKey; ready.value = true;
+      reasoning.value = config.reasoning; contextLength.value = config.contextLength;
+      maxOutputTokens.value = config.maxOutputTokens ?? defaultMaxOutputTokens;
+      hasApiKey.value = config.hasApiKey; ready.value = true;
     } catch (cause) { toastError("模型配置加载失败", message(cause)); ready.value = true; }
   }
   async function fetchModels() {
@@ -55,14 +63,16 @@ export function useModelConfig() {
   function selectModel(model: ModelItem) { modelId.value = model.id; }
   async function save() {
     if (!canSave.value) {
-      const description = selectedLimit.value && contextLength.value > selectedLimit.value ? `上下文长度不能超过 ${selectedLimit.value} Tokens。` : "请先获取并选择模型，并填写有效的上下文长度。";
+      const description = !validOutput.value ? "最大输出长度必须是正整数。"
+        : selectedLimit.value && contextLength.value > selectedLimit.value ? `上下文长度不能超过 ${selectedLimit.value} Tokens。`
+        : "请先获取并选择模型，并填写有效的上下文长度。";
       UI.toast("模型配置不完整", { type: "warning", description });
       return false;
     }
     saving.value = true;
     try {
       const result = await modelsApi.save({ protocol: protocol.value, baseUrl: baseUrl.value, ...(apiKey.value.trim() ? { apiKey: apiKey.value.trim() } : {}),
-        modelId: modelId.value, reasoning: reasoning.value, contextLength: contextLength.value });
+        modelId: modelId.value, reasoning: reasoning.value, contextLength: contextLength.value, maxOutputTokens: maxOutputTokens.value });
       apiKey.value = ""; showKey.value = false; hasApiKey.value = result.config.hasApiKey;
       modelId.value = result.config.modelId;
       UI.toast("模型设置已保存", { description: modelId.value }); return true;
@@ -70,7 +80,7 @@ export function useModelConfig() {
     finally { saving.value = false; }
   }
   onBeforeUnmount(cancel);
-  return { protocol, baseUrl, apiKey, hasApiKey, modelId, models, reasoning, contextLength,
+  return { protocol, baseUrl, apiKey, hasApiKey, modelId, models, reasoning, contextLength, maxOutputTokens, validOutput,
     selectedLimit, loading, saving, ready, showKey, canSave, connectionChanged, keyChanged,
     restore, fetchModels, selectModel, save, cancel };
 }

@@ -7,6 +7,7 @@ export interface ModelConfigInput {
   modelId?: string;
   reasoning?: ReasoningLevel;
   contextLength?: number;
+  maxOutputTokens?: number;
 }
 export interface PublicModelConfig {
   protocol: ModelProtocol;
@@ -14,6 +15,7 @@ export interface PublicModelConfig {
   modelId: string;
   reasoning: ReasoningLevel;
   contextLength: number;
+  maxOutputTokens: number;
   hasApiKey: boolean;
 }
 export type InferenceConfig = Omit<PublicModelConfig, "hasApiKey"> & { apiKey: string };

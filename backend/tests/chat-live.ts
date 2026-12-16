@@ -43,7 +43,7 @@ const observe: StreamFn = (model, context, options) => {
 };
 const site = await fixture(observe, { protocol: chat ? "openai" : "openai-responses",
   baseUrl: chat ? "https://api.deepseek.com" : endpoint, modelId: "deepseek-flash",
-  reasoning: "auto", contextLength: 131_072, apiKey });
+  reasoning: "auto", contextLength: 131_072, maxOutputTokens: 32_768, apiKey });
 try {
   const r = await site.chat(ask(liveQuestion));
   const ok = insufficient

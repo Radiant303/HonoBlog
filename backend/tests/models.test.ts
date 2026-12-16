@@ -46,13 +46,31 @@ describe("模型列表与加密配置", () => {
     expect(seen.find(({ url }) => url.includes("googleapis"))!.headers.get("x-goog-api-key")).toBe("test-secret-key");
   });
 
-  test("未填上下文长度时默认使用 131072，明确设置的较小值仍然生效", async () => {
+  test("上下文和最大输出长度分别默认 131072 和 32768，修改后回读和推理使用保存值", async () => {
     const { service } = await setup((async () => response({ data: [] })) as unknown as typeof fetch);
     const input = { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test",
       reasoning: "auto", ...keyInput } as const;
-    expect(service.save(input, 1).config.contextLength).toBe(131_072);
-    expect(service.forInference()?.contextLength).toBe(131_072);
-    expect(service.save({ ...input, contextLength: 32768 }, 1).config.contextLength).toBe(32768);
+    const defaults = { contextLength: 131_072, maxOutputTokens: 32_768 };
+    expect(service.save(input, 1).config).toMatchObject(defaults);
+    expect(service.forInference()).toMatchObject(defaults);
+    const custom = { contextLength: 32_768, maxOutputTokens: 12_345 };
+    service.save({ ...input, ...custom, apiKey: undefined }, 1);
+    expect(service.get().config).toMatchObject(custom);
+    expect(service.forInference()).toMatchObject({ ...custom, ...keyInput });
+    for (const invalid of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "4096", null]) {
+      expect(() => service.save({ ...input, maxOutputTokens: invalid as number }, 1)).toThrow("最大输出长度必须是正整数");
+    }
+    expect(service.get().config).toMatchObject(custom);
+  });
+
+  test("升级旧模型配置保留密钥和上下文，最大输出默认 32768", async () => {
+    const { context, service } = await setup(fetch);
+    service.save({ protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test",
+      reasoning: "auto", contextLength: 32_768, ...keyInput }, 1);
+    context.database.query("ALTER TABLE model_config DROP COLUMN max_output_tokens").run();
+    context.database.query("DELETE FROM schema_migrations WHERE version = 12").run();
+    expect(context.database.runMigrations().applied).toEqual([12]);
+    expect(service.forInference()).toMatchObject({ contextLength: 32_768, maxOutputTokens: 32_768, ...keyInput });
   });
 
   test("保存只暴露 hasApiKey，密文可解密复用且换地址必须重新输入", async () => {

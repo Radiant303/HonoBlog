@@ -102,15 +102,42 @@ watch(section,async()=>{
                     @update:model-value="chooseModel" />
                 </div>
               </div>
+              <div class="form-group">
+                <label class="form-label" for="reasoning">思考等级</label>
+                <span v-if="pending" class="skeleton-block control" />
+                <AdminSelect v-else id="reasoning" label="思考等级" v-model="model.reasoning.value" :options="levels" />
+              </div>
               <div class="form-grid">
                 <div class="form-group">
-                  <label class="form-label" for="reasoning">思考等级</label>
+                  <label class="form-label" for="context-length">上下文长度</label>
                   <span v-if="pending" class="skeleton-block control" />
-                  <AdminSelect v-else id="reasoning" label="思考等级" v-model="model.reasoning.value" :options="levels" />
+                  <template v-else>
+                    <span class="token-field">
+                      <input id="context-length" v-model.number="model.contextLength.value" class="form-control"
+                        type="number" inputmode="numeric" min="1" :max="model.selectedLimit.value ?? undefined"
+                        step="1" required aria-describedby="context-hint">
+                      <span class="token-unit">Tokens</span>
+                    </span>
+                    <span id="context-hint" class="form-help">
+                      {{ model.selectedLimit.value ? `当前模型上限为 ${model.selectedLimit.value.toLocaleString('zh-CN')} Tokens` : '输入和输出共用此额度。' }}
+                    </span>
+                  </template>
                 </div>
-                <label class="form-group"><span class="form-label">上下文长度</span>
+                <div class="form-group">
+                  <label class="form-label" for="max-output-tokens">最大输出长度</label>
                   <span v-if="pending" class="skeleton-block control" />
-                  <span v-else class="token-field"><input id="context-length" v-model.number="model.contextLength.value" class="form-control" type="number" inputmode="numeric" min="1" :max="model.selectedLimit.value ?? undefined" step="1" required><span class="token-unit">Tokens</span></span><span v-if="model.selectedLimit.value" class="form-help">当前模型上限为 {{ model.selectedLimit.value.toLocaleString('zh-CN') }} Tokens</span></label>
+                  <template v-else>
+                    <span class="token-field">
+                      <input id="max-output-tokens" v-model.number="model.maxOutputTokens.value" class="form-control"
+                        type="number" inputmode="numeric" min="1" step="1" required
+                        aria-describedby="output-hint" :aria-invalid="!model.validOutput.value">
+                      <span class="token-unit">Tokens</span>
+                    </span>
+                    <span id="output-hint" class="form-help" :class="{ invalid: !model.validOutput.value }" aria-live="polite">
+                      {{ model.validOutput.value ? '实际输出还受模型上限和剩余上下文限制。' : '最大输出长度必须是正整数。' }}
+                    </span>
+                  </template>
+                </div>
               </div>
             </section>
           </fieldset>
@@ -121,5 +148,6 @@ watch(section,async()=>{
 </template>
 <style scoped>
 fieldset{border:0;min-width:0;margin:0;padding:0}.settings-nav{min-width:0}.settings-panel{min-width:0}.settings-message{padding:12px 20px}
+.form-help.invalid{color:rgb(var(--color-danger))}
 @media(max-width:767px){.settings-nav{overflow-x:auto}.settings-nav button{white-space:nowrap;width:auto;flex:none}}
 </style>

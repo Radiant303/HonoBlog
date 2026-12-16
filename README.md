@@ -1,5 +1,9 @@
 # HonoBlog
 
+![AI 博客助手](https://raw.githubusercontent.com/Radiant303/HonoBlog/refs/heads/main/assets/screenshots/ai-assistant.png)
+
+![AI 文章总结](https://raw.githubusercontent.com/Radiant303/HonoBlog/refs/heads/main/assets/screenshots/ai-article-summary.png)
+
 ## 页面介绍
 
 ### 首页

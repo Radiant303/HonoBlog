@@ -6,35 +6,26 @@ import { UI, toastError } from '../common/ui';
 import { copyText } from '../utils/clipboard';
 import { useAdminTable } from './useAdminTable';
 
-export function useAdminPosts() {
+export function useAdminPosts(trash = false) {
   const selected = ref(new Set<number>()), deleting = ref<Post[]>([]), busy = ref(false);
   const categories = ref<Taxonomy[]>([]);
   const action = ref<{ post: Post; kind: 'restore' | 'purge'; slug: string }>();
   const actionError = ref('');
   const lifetime = new AbortController();
-  const blank = () => ({ title: '', content: '', tags: '', category: '', status: '', from: '', to: '', trash: '' });
+  const blank = () => ({ title: '', content: '', tags: '', category: '', status: '', from: '', to: '' });
   const table = useAdminTable({
     blank,
     list: async (query, signal) => {
-      try { return await postsApi.list(query, signal); }
+      try { return await postsApi.list(trash ? { ...query, trash: '1' } : query, signal); }
       catch (cause) {
         if (!signal.aborted && cause instanceof ApiRequestError && cause.status === 401) location.assign('/admin/login');
         throw cause;
       }
     },
     onLoaded: () => { selected.value = new Set(); },
-    errorTitle: '文章列表加载失败',
+    errorTitle: trash ? '回收站加载失败' : '文章列表加载失败',
   });
   const { result, loading, error } = table;
-  const trash = computed(() => table.applied.value.trash === '1');
-  function search(reset = false, inTrash = trash.value) {
-    if (reset) Object.assign(table.filters, blank());
-    table.filters.trash = inTrash ? '1' : '';
-    return table.search();
-  }
-  function switchTrash() {
-    return search(true, !trash.value);
-  }
   function openAction(post: Post, kind: 'restore' | 'purge') {
     actionError.value = '';
     action.value = { post, kind, slug: post.slug };
@@ -103,5 +94,5 @@ export function useAdminPosts() {
   });
   onBeforeUnmount(() => lifetime.abort());
   return { ...table, categories, selected, deleting, busy, selectedPosts, allSelected, toggleAll, toggle, copy, confirmDelete,
-    trash, search, switchTrash, action, actionError, openAction, confirmAction };
+    action, actionError, openAction, confirmAction };
 }

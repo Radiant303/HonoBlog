@@ -9,14 +9,15 @@ const { draft, error, saving, confirming, load, save } = useLogRetention();
   <section class="settings-section">
     <h2>日志保留期限</h2>
     <p v-if="error" role="alert" class="admin-error">{{error}} <button v-if="!draft" class="btn" @click="load">重试</button></p>
-    <form v-if="draft" @submit.prevent="confirming=true">
+    <form v-if="draft || !error" :aria-busy="!draft" @submit.prevent="draft && (confirming=true)">
+      <span v-if="!draft" class="sr-only" role="status">正在读取保留期限…</span>
       <label v-for="(name,key) in fields" :key="key" class="form-group">
         <span class="form-label">{{name}}（天）</span>
-        <input v-model.number="draft[key]" class="form-control" type="number" required min="0" max="3650" step="1" title="0 为永久保留，最长 3650 天" :disabled="saving">
+        <span v-if="!draft" class="skeleton-block control" aria-hidden="true" />
+        <input v-else v-model.number="draft[key]" class="form-control" type="number" required min="0" max="3650" step="1" title="0 为永久保留，最长 3650 天" :disabled="saving">
       </label>
-      <button class="btn btn-primary" :disabled="saving" type="submit">保存保留期限</button>
+      <button class="btn btn-primary" :disabled="!draft || saving" type="submit">保存保留期限</button>
     </form>
-    <span v-else-if="!error" role="status">正在读取保留期限…</span>
     <AdminModal v-if="confirming && draft" title="确认日志保留期限" :busy="saving" alert @close="confirming=false">
       <p>系统每天清理一次。超过保留期限的日志将永久删除，不再计入统计。填 0 可永久保留。</p>
       <p v-for="(name,key) in fields" :key="key">{{name}}　{{draft[key] ? draft[key]+' 天' : '永久保留'}}</p>

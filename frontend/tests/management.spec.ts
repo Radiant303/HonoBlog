@@ -19,6 +19,33 @@ async function openSettings() {
   return { router, view };
 }
 
+test('日志管理复用设置面板，加载时预留表单，切回后保留编辑值', async () => {
+  let complete!: (value: Response) => void;
+  const fetch = vi.fn(async (path: string) => {
+    if (path.endsWith('log-retention')) return new Promise<Response>(resolve => { complete = resolve; });
+    return Response.json(path.endsWith('model-config') ? { config: null } : configuration);
+  });
+  vi.stubGlobal('fetch', fetch);
+  const { router, view } = await openSettings();
+  try {
+    await flushPromises();
+    await router.replace('#settings-ai');
+    const panel = view.get('.settings-panel').element;
+    await router.replace('#settings-logs');
+    expect(view.get('#settings-logs').element).toBe(panel);
+    expect(view.findAll('#settings-logs .skeleton-block.control')).toHaveLength(3);
+    expect(view.get('#settings-logs button[type=submit]').attributes('disabled')).toBeDefined();
+    complete(Response.json({ viewsDays: 400, auditDays: 365, chatDays: 90 }));
+    await flushPromises();
+    expect(view.findAll('#settings-logs input')).toHaveLength(3);
+    await view.get('#settings-logs input').setValue('120');
+    await router.replace('#settings-basic');
+    await router.replace('#settings-logs');
+    expect(view.get<HTMLInputElement>('#settings-logs input').element.value).toBe('120');
+    expect(fetch.mock.calls.filter(([path]) => path.endsWith('log-retention'))).toHaveLength(1);
+  } finally { view.unmount(); }
+});
+
 test('设置首次返回缺少社交链接时自动恢复，慢请求期间切换栏目不会留下空白', async () => {
   let reads = 0, complete!: (value: Response) => void;
   vi.stubGlobal('fetch', async (path: string) => {

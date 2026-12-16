@@ -1,12 +1,13 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { afterEach, expect, test, vi } from 'vitest';
+import TableFooter from '../src/components/admin/TableFooter.vue';
 import CommentsView from '../src/views/admin/CommentsView.vue';
 import PostsView from '../src/views/admin/PostsView.vue';
 
 const tables = ['文章', '评论'] as const;
 const date = '2026-06-01T00:00:00Z';
 const failure = () => Response.json({ message: '服务繁忙' }, { status: 503 });
-function setup(kind: typeof tables[number]) {
+function setup(kind: typeof tables[number], trash = false) {
   const requests: { query: URLSearchParams; signal: AbortSignal; finish: (response: Response) => void }[] = [];
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
     if (path.endsWith('/taxonomies')) return Response.json({ categories: [], tags: [] });
@@ -14,7 +15,8 @@ function setup(kind: typeof tables[number]) {
       requests.push({ query: new URL(path, 'http://localhost').searchParams, signal: init.signal!, finish });
     });
   });
-  const view = mount(kind === '文章' ? PostsView : CommentsView, { global: { stubs: { RouterLink: RouterLinkStub } } });
+  const global = { stubs: { RouterLink: RouterLinkStub } };
+  const view = kind === '文章' ? mount(PostsView, { props: { trash }, global }) : mount(CommentsView, { global });
   function finish(text: string, id = 1) {
     const request = requests.at(-1)!;
     const page = Number(request.query.get('page')), pageSize = Number(request.query.get('pageSize'));
@@ -28,11 +30,37 @@ function setup(kind: typeof tables[number]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
-test('回收站复用表格和筛选，重置后仍在回收站，图标操作有可访问名称', async () => {
-  const { view, requests, finish } = setup('文章');
+test('列表分页始终保留首尾页，按当前页省略中间页码', async () => {
+  const view = mount(TableFooter, { props: { total: 587, pageSize: 10, page: 1, loading: false } });
+  const pages = () => view.findAll('.page-number, .page-ellipsis').map(item => item.text());
   try {
-    await finish('文章');
-    await view.get('.admin-page-actions button').trigger('click');
+    expect(pages()).toEqual(['1', '2', '...', '59']);
+    expect(view.get('[aria-label="上一页"]').attributes('disabled')).toBeDefined();
+    await view.get('[aria-current="page"]').trigger('click');
+    expect(view.emitted('change')).toBeUndefined();
+    await view.get('[aria-label="第 59 页"]').trigger('click');
+    expect(view.emitted('change')).toEqual([[59]]);
+    await view.setProps({ page: 30 });
+    expect(pages()).toEqual(['1', '...', '30', '...', '59']);
+    expect(view.get('[aria-current="page"]').text()).toBe('30');
+    await view.setProps({ page: 59 });
+    expect(pages()).toEqual(['1', '...', '58', '59']);
+    expect(view.get('[aria-label="下一页"]').attributes('disabled')).toBeDefined();
+    await view.setProps({ page: 1, total: 40 });
+    expect(pages()).toEqual(['1', '2', '3', '4']);
+    await view.setProps({ total: 0 });
+    expect(pages()).toEqual(['1']);
+    expect(view.get('[aria-label="最后一页"]').attributes('disabled')).toBeDefined();
+    await view.setProps({ total: 12345 });
+    expect(view.get('.page-total strong').text()).toBe('12,345');
+  } finally { view.unmount(); }
+});
+
+test('回收站复用表格和筛选，重置后仍在回收站，图标操作有可访问名称', async () => {
+  const { view, requests, finish } = setup('文章', true);
+  try {
+    expect(view.get('h1').text()).toBe('文章回收站');
+    expect(view.find('.admin-page-actions').exists()).toBe(false);
     expect(requests.at(-1)?.query.get('trash')).toBe('1');
     await finish('旧文章');
     expect(view.get('thead th:last-child').text()).toBe('操作');
@@ -46,6 +74,9 @@ test('回收站复用表格和筛选，重置后仍在回收站，图标操作�
     expect(requests.at(-1)?.query.get('tags')).toBeFalsy();
     await finish('旧文章');
     expect(view.get('.admin-table').text()).toContain('删除时间');
+    await view.get('[aria-label="下一页"]').trigger('click');
+    expect(requests.at(-1)?.query.get('trash')).toBe('1');
+    expect(requests.at(-1)?.query.get('page')).toBe('2');
   } finally { view.unmount(); }
 });
 

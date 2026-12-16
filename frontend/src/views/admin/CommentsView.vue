@@ -92,7 +92,7 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
       </div>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      :sizes="[10,20,30,40,50,100]" @change="load" />
+      @change="load" />
     <CommentDetail v-if="detail" :comment="detail" :status-label="statuses[detail.status]"
       :busy="busy" @copy="copy" @close="detail=undefined" />
     <ConfirmDialog v-if="deleting.length" :title="`删除 ${deleting.length} 条评论？`" text="评论及其回复将在公开页面隐藏。" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />

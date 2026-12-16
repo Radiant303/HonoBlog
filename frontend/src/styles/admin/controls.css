@@ -48,9 +48,6 @@
   background: var(--admin-shell);
   color: rgb(var(--color-sidebar-text));
 }
-.table-page > .table-footer {
-  background: rgb(var(--color-bg-root));
-}
 .table-page .admin-table tbody tr {
   background: rgb(var(--color-bg-root));
 }

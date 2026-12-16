@@ -50,75 +50,8 @@
   font-weight: 500;
   line-height: 16px;
 }
-.page-button {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--admin-radius);
-  background: rgb(var(--color-bg-primary));
-  color: rgb(var(--color-text-primary));
-  font-size: var(--admin-text-sm);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25rem;
-  font-weight: 500;
-}
-.page-button:hover {
-  background: rgb(var(--color-muted));
-  color: rgb(var(--color-text-primary));
-}
-.page-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 50%, transparent);
-}
-.table-page .table-footer .page-button.active {
-  border-color: rgb(var(--color-accent));
-  border-radius: var(--admin-radius);
-  background: rgb(var(--color-accent));
-  color: #fff;
-  font-weight: 600;
-}
-.page-button:disabled {
-  color: rgb(var(--color-text-secondary));
-  opacity: 0.5;
-}
-.page-button[aria-label] {
-  width: 32px;
-  padding: 0;
-}
-.page-button svg {
-  width: 16px;
-  height: 16px;
-}
-.page-button .iconfont {
-  font-size: 16px;
-}
 .pagination {
   gap: 4px;
-}
-.page-total {
-  font-size: var(--admin-text-sm);
-  font-weight: 500;
-  color: rgb(var(--color-text-secondary) / 0.8);
-}
-.page-total strong {
-  color: rgb(var(--color-text-primary));
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-.page-size-label {
-  color: rgb(var(--color-text-secondary) / 0.8);
-  font-size: var(--admin-text-sm);
-  font-weight: 500;
-}
-[data-theme='dark'] .page-button:not(.active) {
-  background: rgb(255 255 255/0.051);
-}
-[data-theme='dark'] .page-button:not(.active):hover {
-  background: rgb(255 255 255/0.085);
-}
-[data-theme='dark'] .page-button.active {
-  color: #fff;
 }
 @media (min-width: 1024px) {
   .pagination {
@@ -128,13 +61,6 @@
 @media (min-width: 1280px) {
   .pagination {
     gap: 8px;
-  }
-}
-@media (max-width: 639px) {
-  .page-total,
-  .page-size-label {
-    font-size: var(--admin-text-xs);
-    line-height: 1rem;
   }
 }
 .action-tooltip {

@@ -2,23 +2,27 @@
 import AdminSelect from './AdminSelect.vue';
 import { computed } from 'vue';
 
-const props = defineProps<{ page: number; total: number; pageSize: number; loading: boolean; sizes: number[] }>();
+const props = defineProps<{ page: number; total: number; pageSize: number; loading: boolean }>();
 const emit = defineEmits<{ change: [page: number, pageSize?: number] }>();
-const sizeOptions = computed(() => Object.fromEntries(props.sizes.map(n => [String(n), String(n)])));
+const sizeOptions = Object.fromEntries([10, 20, 30, 40, 50, 100].map(n => [n, String(n)]));
 const count = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)));
-const pages = computed(() => {
-  const length = Math.min(5, count.value);
-  const first = Math.max(1, Math.min(props.page - 2, count.value - length + 1));
-  return Array.from({ length }, (_, index) => first + index);
+const pages = computed<(number | '…')[]>(() => {
+  const last = count.value;
+  if (last <= 4) return Array.from({ length: last }, (_, index) => index + 1);
+  if (props.page <= 2) return [1, 2, '…', last];
+  if (props.page >= last - 1) return [1, '…', last - 1, last];
+  return [1, '…', props.page, '…', last];
 });
 </script>
 
 <template>
   <footer class="table-footer">
-    <span class="page-total">总计：<strong>{{ total }}</strong></span>
-    <div class="page-size">
-      <label for="page-size" class="page-size-label">每页行数</label>
-      <AdminSelect compact id="page-size" label="每页行数" :model-value="String(pageSize)" :options="sizeOptions" :disabled="loading" @update:model-value="emit('change', 1, Number($event))" />
+    <div class="page-summary">
+      <span class="page-total">总计：<strong>{{ total.toLocaleString('zh-CN') }}</strong></span>
+      <div class="page-size">
+        <label for="page-size" class="page-size-label">每页行数</label>
+        <AdminSelect compact id="page-size" label="每页行数" :model-value="String(pageSize)" :options="sizeOptions" :disabled="loading" @update:model-value="emit('change', 1, Number($event))" />
+      </div>
     </div>
     <nav class="pagination" aria-label="分页">
       <button type="button" class="page-button page-edge" aria-label="第一页" :disabled="loading || page <= 1" @click="emit('change', 1)">
@@ -27,8 +31,13 @@ const pages = computed(() => {
       <button type="button" class="page-button" aria-label="上一页" :disabled="loading || page <= 1" @click="emit('change', page-1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
       </button>
-      <button v-for="n in pages" :key="n" type="button" class="page-button" :class="{active:page===n}"
-        :aria-current="page===n?'page':undefined" :disabled="loading" @click="emit('change', n)">{{n}}</button>
+      <span class="page-position" aria-live="polite">{{ page }} / {{ count }}</span>
+      <template v-for="(n, index) in pages" :key="n === '…' ? 'gap-' + index : n">
+        <span v-if="n === '…'" class="page-ellipsis" aria-hidden="true">...</span>
+        <button v-else type="button" class="page-button page-number" :class="{ active: page === n }"
+          :aria-label="`第 ${n} 页`" :aria-current="page === n ? 'page' : undefined" :disabled="loading"
+          @click="n !== page && emit('change', n)">{{ n }}</button>
+      </template>
       <button type="button" class="page-button" aria-label="下一页" :disabled="loading || page >= count" @click="emit('change', page+1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
@@ -40,9 +49,83 @@ const pages = computed(() => {
 </template>
 
 <style scoped>
-svg { margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.page-size .field-select { width: 68px; }
+.table-footer {
+  container: pager / inline-size;
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border-default);
+  background: rgb(var(--color-bg-root));
+  color: rgb(var(--color-text-secondary) / .8);
+  font-size: var(--admin-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.page-summary, .page-total, .page-size, .pagination, .page-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-total { gap: 6px; }
+.page-total strong { color: rgb(var(--color-text-primary)); font-weight: 500; }
+.page-size .field-select { width: 70px; }
+.page-size :deep(.admin-select-trigger) { color: rgb(var(--color-text-primary)); font-weight: 500; }
+.page-position, .page-size-label { display: none; }
+.page-button {
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--admin-radius);
+  background: rgb(var(--color-bg-primary));
+  color: rgb(var(--color-text-secondary));
+  font: inherit;
+  transition: background-color .15s, color .15s;
+}
+.page-number { padding: 0 8px; }
+.page-button:enabled:hover { background: rgb(var(--color-muted)); color: rgb(var(--color-text-primary)); }
+.page-button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.page-button.active, .page-button.active:hover {
+  border-color: transparent;
+  background: rgb(var(--color-accent)) padding-box;
+  color: #fff;
+  font-weight: 600;
+}
+.page-button:disabled { cursor: not-allowed; opacity: .5; color: rgb(var(--color-text-secondary) / .5); }
+.page-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.page-ellipsis { padding: 0 4px; color: rgb(var(--color-text-secondary) / .6); font-weight: 400; }
+[data-theme='dark'] .page-button:not(.active) { background: rgb(255 255 255 / .05); }
+[data-theme='dark'] .page-button:not(.active):enabled:hover { background: rgb(255 255 255 / .085); }
+@container pager (min-width: 42rem) {
+  .page-size-label { display: block; }
+}
+@container pager (min-width: 36rem) {
+  .page-summary { gap: 12px; margin-right: 4px; }
+}
+@container pager (max-width: 36rem) {
+  .pagination { gap: 6px; }
+}
+@container pager (max-width: 32rem) {
+  .page-edge { display: none; }
+  .pagination { gap: 4px; }
+  .page-ellipsis { padding: 0 2px; }
+}
+@container pager (max-width: 24rem) {
+  .page-summary { margin-right: auto; }
+  .page-position { display: block; padding: 0 4px; color: rgb(var(--color-text-primary)); }
+  .page-number, .page-ellipsis { display: none; }
+  .page-button { min-width: 40px; height: 40px; }
+}
 @media (max-width: 639px) {
-  .page-size :deep(.admin-select-trigger) { background: rgb(var(--color-bg-secondary)); }
+  .table-footer { padding: 8px 12px; }
+  .page-total { font-size: var(--admin-text-xs); }
+  .page-size .field-select { width: 64px; }
 }
 </style>

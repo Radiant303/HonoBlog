@@ -3,7 +3,13 @@ import { h, nextTick } from "vue";
 import { createMemoryHistory, createRouter, type NavigationGuard } from "vue-router";
 import { afterEach, expect, test, vi } from "vitest";
 import AdminApp from "../src/admin/AdminApp.vue";
+import { postsApi } from "../src/admin/api";
 import { installNavigationProgress } from "../src/admin/navigation-progress";
+import { reviewApi } from "../src/api/review";
+import AdminLayout from "../src/layouts/AdminLayout.vue";
+import PostsView from "../src/views/admin/PostsView.vue";
+
+vi.mock("/images/hanbing.jpg", () => ({ default: "/images/hanbing.jpg" }));
 
 function deferred() {
   let resolve!: () => void;
@@ -86,6 +92,39 @@ test("快速切页重新开始，旧导航的迟到结果不能结束当前进�
     await comments;
     expect(percent()).toBe(100);
     expect(view.find(".admin-skeleton").exists()).toBe(false);
+  } finally { view.unmount(); }
+});
+
+test("维护分组中的回收站是独立页面，前进后退触发导航进度且不会混用文章列表", async () => {
+  vi.spyOn(reviewApi, "pending").mockResolvedValue({ pending: 0 });
+  vi.spyOn(postsApi, "taxonomies").mockResolvedValue({ categories: [], tags: [] });
+  const list = vi.spyOn(postsApi, "list").mockResolvedValue({ items: [], page: 1, pageSize: 10, total: 0, hasMore: false });
+  const { router, view, percent } = setup();
+  router.addRoute({ path: "/admin", component: AdminLayout, children: [
+    { path: "posts", component: PostsView },
+    { path: "trash", component: PostsView, props: { trash: true } },
+  ] });
+  try {
+    await router.isReady();
+    await router.push("/admin/posts");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1300);
+    expect(view.findAll(".admin-nav-label").map(label => label.text())).toEqual(["管理", "设置", "维护"]);
+    expect(view.get(".admin-page-actions").text()).not.toContain("回收站");
+    expect(list.mock.calls[0]![0].trash).toBeUndefined();
+    await view.get('.admin-nav a[href="/admin/trash"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/admin/trash");
+    expect(view.get(".admin-nav a.active").text()).toBe("回收站");
+    expect(view.get("h1").text()).toBe("文章回收站");
+    expect(list.mock.calls[1]![0].trash).toBe("1");
+    expect(percent()).toBe(100);
+    await vi.advanceTimersByTimeAsync(1300);
+    router.back();
+    await flushPromises();
+    expect(view.get("h1").text()).toBe("文章管理");
+    expect(list.mock.calls[2]![0].trash).toBeUndefined();
+    expect(percent()).toBe(100);
   } finally { view.unmount(); }
 });
 

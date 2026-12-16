@@ -8,7 +8,7 @@ export const authApi = {
     method: "POST", body: JSON.stringify({ returnTo, ...(setupPassword === undefined ? {} : { setupPassword }), ...(oauth === undefined ? {} : { oauth }) }) }),
   logout: () => request<{ ok: true }>("/api/auth/logout", { method: "POST", body: "{}" }),
 };
-export interface AdminPostFilters { page: number; pageSize: number; title?: string; content?: string; tags?: string; category?: string; status?: string; from?: string; to?: string; }
+export interface AdminPostFilters { page: number; pageSize: number; title?: string; content?: string; tags?: string; category?: string; status?: string; from?: string; to?: string; trash?: '1'; }
 export const postsApi = {
   list: (filters: AdminPostFilters, signal?: AbortSignal) => {
     const query = new URLSearchParams(); Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, String(value)); });

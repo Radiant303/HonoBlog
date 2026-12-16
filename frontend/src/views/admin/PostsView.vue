@@ -14,22 +14,22 @@ import TimeRange from '../../components/admin/TimeRange.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import AdminModal from '../../components/admin/AdminModal.vue';
 
+const props = defineProps<{ trash?: boolean }>();
 const { filters, result, loading, initialLoading, refreshing, firstResult, error, search, load, retry,
-  trash, switchTrash, action, actionError, openAction, confirmAction,
-  categories, selected, selectedPosts, allSelected, toggleAll, toggle, deleting, busy, copy, confirmDelete } = useAdminPosts();
+  action, actionError, openAction, confirmAction,
+  categories, selected, selectedPosts, allSelected, toggleAll, toggle, deleting, busy, copy, confirmDelete } = useAdminPosts(props.trash);
 const columns = ref({ category: true, tags: true, status: true, words: true, ip: true, updated: true });
 </script>
 <template>
   <div class="table-page article-page">
     <div class="admin-page-head">
       <h1>{{trash?'文章回收站':'文章管理'}}</h1>
-      <div class="admin-page-actions">
-        <button class="btn" type="button" :disabled="loading || busy" @click="switchTrash">{{trash?'返回文章':'回收站'}}</button>
-        <RouterLink v-if="!trash" class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen" />新建文章</RouterLink>
+      <div v-if="!trash" class="admin-page-actions">
+        <RouterLink class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen" />新建文章</RouterLink>
       </div>
     </div>
     <div class="admin-content"><section class="admin-card">
-      <TableFilters :key="String(trash)" v-model:columns="columns" :inline-more="!trash" :label="trash ? '回收站筛选' : '文章筛选'"
+      <TableFilters v-model:columns="columns" :inline-more="!trash" :label="trash ? '回收站筛选' : '文章筛选'"
         :labels="{ category: '分类', tags: '标签', status: trash ? '删除前状态' : '状态', words: '字数', ip: 'IP 地址', updated: trash ? '删除时间' : '最后修改' }"
         :loading="loading" @search="search">
         <TimeRange v-model:from="filters.from" v-model:to="filters.to" :label="trash ? '删除时间' : undefined" />
@@ -88,7 +88,7 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
       </TableContent>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      :sizes="[10,20,30,50,100]" @change="load" />
+      @change="load" />
     <ConfirmDialog v-if="deleting.length" title="移入回收站" :text="`将把 ${deleting.length} 篇文章移入回收站。原网址可立即复用，评论和点赞随文章保留，恢复后需重新发布。`" :busy="busy" @cancel="deleting = []" @confirm="confirmDelete" />
     <AdminModal v-if="action" :title="action.kind==='restore'?'恢复为草稿':'彻底删除文章'" :alert="action.kind==='purge'" :busy="busy" @close="action=undefined">
       <template v-if="action.kind==='restore'">

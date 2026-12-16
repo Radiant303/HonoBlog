@@ -14,7 +14,8 @@ const panelFailed = ref(false);
 const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型',logs:'日志管理'};
 const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link',logs:'icon-timer'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
-const pending = computed(() => section.value === 'ai' ? !model.ready.value : !draft.value && !error.value);
+const general = computed(() => section.value !== 'ai' && section.value !== 'logs');
+const pending = computed(() => section.value === 'ai' ? !model.ready.value : general.value && !draft.value && !error.value);
 const protocols = { openai:'OpenAI', 'openai-responses':'OpenAI Responses', anthropic:'Anthropic Messages', gemini:'Google Gemini' };
 const levels = { auto:'跟随模型默认值', low:'低', medium:'中', high:'高' };
 const models = computed(() => Object.fromEntries(model.models.value.map(item => [item.id, item.id])));
@@ -58,19 +59,18 @@ watch(section,async()=>{
       <p v-if="panelFailed" role="alert" class="admin-card settings-message error">
         设置面板显示失败。 <button type="button" class="btn" @click="panelFailed=false">重试</button>
       </p>
-      <section v-else-if="section==='logs'" id="settings-logs" class="admin-card settings-panel active" aria-label="日志管理">
-        <RetentionSettings />
-      </section>
-      <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-busy="pending" :aria-label="section==='ai' ? 'AI 模型' : '站点常规设置'">
+      <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-busy="pending"
+        :aria-label="section==='ai' ? 'AI 模型' : section==='logs' ? '日志管理' : '站点常规设置'">
         <span v-if="pending" class="admin-skeleton sr-only" role="status">{{section==='ai' ? '正在读取模型…' : '正在读取设置…'}}</span>
         <KeepAlive>
-          <GeneralSettings v-if="section!=='ai' && !error" :key="section" v-model="draft" :section="section" :busy="saving"/>
+          <RetentionSettings v-if="section==='logs'" />
+          <GeneralSettings v-else-if="general && !error" :key="section" v-model="draft" :section="section" :busy="saving"/>
         </KeepAlive>
-        <template v-if="section!=='ai'">
+        <template v-if="general">
           <p v-if="error" role="alert" class="settings-message error">{{error}} <button type="button" class="btn" @click="load">重试</button></p>
           <OAuthSettings v-else-if="section==='services'" v-model="oauthForm" :oauth="oauth" :saving="oauthSaving" @save="saveOAuth"/>
         </template>
-        <form v-else class="model-settings" autocomplete="off" @submit.prevent="model.save">
+        <form v-else-if="section==='ai'" class="model-settings" autocomplete="off" @submit.prevent="model.save">
           <fieldset :disabled="pending || model.saving.value">
             <section class="settings-section" aria-labelledby="api-heading">
               <h2 id="api-heading">API 接入</h2>

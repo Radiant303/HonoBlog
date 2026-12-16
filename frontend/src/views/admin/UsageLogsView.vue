@@ -110,7 +110,7 @@ const tokens = computed(() => {
       </TableContent>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing"
-      :sizes="[10,20,30,50,100]" @change="load" />
+      @change="load" />
     <AdminModal v-if="detail" :title="detail.requestId ? '请求详情' : '用户用量汇总'" @close="detail=undefined">
       <dl>
         <dt>提问者</dt><dd>{{readerName(detail)}}</dd>

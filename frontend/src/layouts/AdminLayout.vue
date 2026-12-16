@@ -8,6 +8,7 @@ import { pending, refreshPending } from '../composables/useReview';
 import { clearSession, session } from '../admin/session';
 import { applyTheme, theme } from '../admin/theme';
 import UserAvatar from '../components/shared/UserAvatar.vue';
+import TableActionIcon from '../components/admin/TableActionIcon.vue';
 
 const router = useRouter(), collapsed = ref(false), drawer = ref(false), quickOpen = ref(false), quickQuery = ref('');
 const quickInput = ref<HTMLInputElement|null>(null), quick = ref<HTMLElement|null>(null), sidebar = ref<HTMLElement|null>(null);
@@ -16,14 +17,15 @@ try { collapsed.value = localStorage.getItem('blog-admin-sidebar') === 'collapse
 const user = computed(()=>session.user);
 const themeOffset = computed(() => ({ light: 4, system: 36, dark: 68 }[theme.value]));
 const navigation = [
-  { path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-pantone' },
+  { section:'管理', path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-pantone' },
   { path:'/admin/posts', title:'文章管理', detail:'筛选、复制、删除和发布文章', icon:'icon-file-list' },
   { path:'/admin/comments', title:'评论管理', detail:'审核、屏蔽与恢复评论', icon:'icon-contacts-book' },
   { path:'/admin/usage-logs', title:'使用日志', detail:'AI 问答记录、Token 用量与用户统计', icon:'icon-timer' },
-  { path:'/admin/friends', title:'友链管理', detail:'添加和排序朋友站点', icon:'icon-hearts' },
+  { section:'设置', path:'/admin/friends', title:'友链管理', detail:'添加和排序朋友站点', icon:'icon-hearts' },
   { path:'/admin/projects', title:'项目管理', detail:'展示和隐藏项目', icon:'icon-flask' },
   { path:'/admin/pages/about', title:'关于内容', detail:'修改个人介绍', icon:'icon-ghost' },
   { path:'/admin/settings', title:'站点设置', detail:'基础、Hero、外观、评论与赞赏', icon:'icon-t-box' },
+  { section:'维护', path:'/admin/trash', title:'回收站', detail:'恢复或彻底删除已移除的文章', icon:'trash' },
 ];
 const pages = [...navigation, { path:'/admin/posts/new', title:'新建文章', detail:'编辑 Markdown 与发布设置' },
   { path:'/admin/settings#settings-ai', title:'AI 模型', detail:'协议、模型、思考等级和上下文' }];
@@ -81,9 +83,11 @@ onBeforeUnmount(()=>{
     <aside ref="sidebar" class="admin-sidebar" :class="{open:drawer}" :inert="(mobile&&!drawer)||quickOpen" aria-label="后台导航" :role="drawer?'dialog':undefined" :aria-modal="drawer || undefined">
       <nav class="admin-nav">
         <template v-for="(page,i) in navigation" :key="page.path">
-          <div v-if="i===0 || i===4" class="admin-nav-label" :class="{'admin-nav-label-spaced':i===4}">{{i===0?'管理':'设置'}}</div>
+          <div v-if="page.section" class="admin-nav-label" :class="{'admin-nav-label-spaced':i>0}">{{page.section}}</div>
           <RouterLink :to="page.path" :title="page.title" :aria-label="page.title" :class="{active:$route.path===page.path || (page.path==='/admin/posts' && $route.path.startsWith('/admin/posts/'))}" @click="drawer=false">
-            <i class="iconfont" :class="page.icon" aria-hidden="true"/><span>{{page.title}}</span><span v-if="page.path==='/admin/comments' && pending" class="nav-count">{{pending}}</span>
+            <TableActionIcon v-if="page.icon==='trash'" name="delete" />
+            <i v-else class="iconfont" :class="page.icon" aria-hidden="true"/>
+            <span>{{page.title}}</span><span v-if="page.path==='/admin/comments' && pending" class="nav-count">{{pending}}</span>
           </RouterLink>
         </template>
       </nav>

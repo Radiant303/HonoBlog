@@ -38,7 +38,7 @@ function siteRenderer(backendOrigin: string): Plugin {
   } };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const env = loadEnv(mode, ".", "");
   const backendOrigin = env.BACKEND_ORIGIN || "http://127.0.0.1:15565";
   return { plugins: [vue(), siteRenderer(backendOrigin)],
@@ -47,8 +47,14 @@ export default defineConfig(({ mode }) => {
     // 开发环境先预构建 Worker 的依赖，避免首次进入编辑器时 Vite 整页刷新。
     optimizeDeps: { include: ["@honoblog/markdown"] },
     worker: { format: "es" },
+    // 发布包只携带 dist。将 Vue 等运行依赖打入 SSR 入口，开发服务器仍按默认方式加载。
+    ssr: isSsrBuild ? { noExternal: true } : undefined,
     server: { host: "127.0.0.1", port: 5173, proxy: Object.fromEntries(["/api", "/rss.xml", "/sitemap.xml", "/sitemap-index.xml", "/robots.txt"].map((path) => [path, { target: backendOrigin }])) },
-    build: { target: "es2022", rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin.html") } } },
+    build: {
+      target: "es2022",
+      copyPublicDir: !isSsrBuild,
+      rollupOptions: { input: { main: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin.html") } },
+    },
     test: { environment: "happy-dom", include: ["tests/**/*.spec.ts"] },
   };
 });

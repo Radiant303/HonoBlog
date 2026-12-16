@@ -58,29 +58,23 @@ jobs:
           bun run typecheck
           bun run test
           bun run build
-      - name: Upload backend dist
+      - name: Package and smoke test standalone server
+        run: |
+          tar -czf honoblog-server.tar.gz backend/dist/index.js frontend/dist/client frontend/dist/server
+          bundle_dir="$(mktemp -d)"
+          trap 'rm -rf "$bundle_dir"' EXIT
+          tar -xzf honoblog-server.tar.gz -C "$bundle_dir"
+          bun --no-env-file --no-install backend/tests/release-smoke.ts "$bundle_dir"
+          sha256sum honoblog-server.tar.gz > honoblog-server.tar.gz.sha256
+          du -h honoblog-server.tar.gz
+      - name: Upload tested server bundle
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: backend-dist
-          path: backend/dist/index.js
-          if-no-files-found: error
-          retention-days: 3
-      - name: Upload frontend client dist
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-client
-          path: frontend/dist/client
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 3
-      - name: Upload frontend SSR dist
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-ssr
-          path: frontend/dist/server
+          name: honoblog-server
+          path: |
+            honoblog-server.tar.gz
+            honoblog-server.tar.gz.sha256
           if-no-files-found: error
           retention-days: 3
 
@@ -97,36 +91,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Download backend dist
+      - name: Download tested server bundle
         uses: actions/download-artifact@v4
         with:
-          name: backend-dist
-          path: stage/backend/dist
-      - name: Download frontend client dist
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-client
-          path: stage/frontend/dist/client
-      - name: Download frontend SSR dist
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-ssr
-          path: stage/frontend/dist/server
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - name: Prepare production bundle
-        run: |
-          cp backend/package.json backend/bun.lock stage/backend/
-          cp frontend/package.json frontend/bun.lock stage/frontend/
-          (cd stage/backend && bun install --frozen-lockfile --production)
-          (cd stage/frontend && bun install --frozen-lockfile --production)
-          tar -czf honoblog-server.tar.gz -C stage .
-          sha256sum honoblog-server.tar.gz > honoblog-server.tar.gz.sha256
+          name: honoblog-server
+      - name: Verify downloaded bundle
+        run: sha256sum -c honoblog-server.tar.gz.sha256
       - name: Publish bundle to GitHub Releases
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then

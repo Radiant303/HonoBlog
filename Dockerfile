@@ -15,10 +15,6 @@ RUN cd frontend && bun run build \
 FROM oven/bun:${BUN_VERSION}-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-COPY backend/package.json backend/bun.lock ./backend/
-COPY frontend/package.json frontend/bun.lock ./frontend/
-RUN cd backend && bun install --frozen-lockfile --production \
-    && cd ../frontend && bun install --frozen-lockfile --production
 COPY --from=build /src/backend/dist/index.js ./backend/dist/index.js
 COPY --from=build /src/frontend/dist ./frontend/dist
 WORKDIR /app/backend
@@ -30,4 +26,4 @@ ENV FRONTEND_DIST=/app/frontend/dist/client
 ENV FRONTEND_SSR_MODULE=/app/frontend/dist/server/entry-server.js
 EXPOSE 15565
 VOLUME ["/data"]
-CMD ["bun", "dist/index.js"]
+CMD ["bun", "--no-install", "dist/index.js"]

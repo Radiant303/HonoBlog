@@ -222,6 +222,7 @@ tar -xzf "$tmp_dir/honoblog-server.tar.gz" -C "$release_dir"
 [ -f "$release_dir/backend/dist/index.js" ] || fail "发布包缺少 backend/dist/index.js。"
 [ -f "$release_dir/frontend/dist/server/entry-server.js" ] || fail "发布包缺少前端 SSR 入口。"
 [ -f "$release_dir/frontend/dist/client/index.html" ] || fail "发布包缺少前端静态入口。"
+[ -f "$release_dir/frontend/dist/client/.vite/manifest.json" ] || fail "发布包缺少前端资源清单。"
 chown -R root:root "$release_dir"
 chmod -R a+rX "$release_dir"
 
@@ -238,7 +239,7 @@ Group=${SERVICE_USER}
 WorkingDirectory=${HOME_DIR}/current/backend
 Environment=NODE_ENV=production
 EnvironmentFile=${ENV_FILE}
-ExecStart=${BUN_BIN} dist/index.js
+ExecStart=${BUN_BIN} --no-install dist/index.js
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM

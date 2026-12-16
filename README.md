@@ -12,6 +12,8 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 
 脚本会自动安装运行环境、下载程序、启动服务（`honoblog.service`）并检查运行状态。
 
+GitHub Actions 在构建时安装依赖，将后端和前端服务端渲染（SSR）所需的库打入构建产物。`honoblog-server.tar.gz` 只包含前后端的 `dist` 文件，服务器使用 Bun 直接运行，无需安装 `node_modules`。
+
 下载服务器包和 Bun 时，终端会显示进度条、已下载量、总大小、平均速度和预计剩余时间。如果服务器未提供文件大小，下载期间只显示已下载量和平均速度。
 
 ## 第二步：设置管理员初始化口令

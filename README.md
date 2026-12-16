@@ -12,6 +12,8 @@ curl -fsSL https://raw.githubusercontent.com/Radiant303/HonoBlog/main/deploy/nat
 
 脚本会自动安装运行环境、下载程序、启动服务（`honoblog.service`）并检查运行状态。
 
+下载服务器包和 Bun 时，终端会显示进度条、已下载量、总大小、平均速度和预计剩余时间。如果服务器未提供文件大小，下载期间只显示已下载量和平均速度。
+
 ## 第二步：设置管理员初始化口令
 
 生成口令的 MD5（把 `你的口令` 换成自己想设的密码）：

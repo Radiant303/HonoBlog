@@ -33,6 +33,64 @@ fetch_to() {
   fi
 }
 
+print_download_progress() {
+  LC_ALL=C awk -v bytes="$1" -v total="$2" -v elapsed="$3" '
+    function size(n) {
+      return n < 1048576 ? sprintf("%.1f KiB", n / 1024) : sprintf("%.1f MiB", n / 1048576)
+    }
+    BEGIN {
+      printf "\r\033[K"
+      if (total > 0) {
+        percent = int(100 * bytes / total)
+        bar = substr("####################", 1, int(percent / 5))
+        printf "[%-20s] %3d%%  %s / %s", bar, percent, size(bytes), size(total)
+      } else {
+        printf "已下载 %s", size(bytes)
+      }
+      if (elapsed > 0) {
+        speed = bytes / elapsed
+        printf "  %s/s", size(speed)
+        if (speed > 0 && total > bytes) {
+          left = (total - bytes) / speed
+          if (left > int(left)) left = int(left) + 1
+          printf "  剩余 %02d:%02d:%02d", int(left / 3600), int(left / 60) % 60, left % 60
+        }
+      }
+    }' >&2
+}
+
+download_archive() {
+  local url="$1" target="$2" header total=0 start=$SECONDS bytes
+  # curl | sudo bash 的标准输入是脚本，进度只看标准错误是否连接终端。
+  if [ ! -t 2 ]; then
+    curl -fsSL --retry 3 "$url" -o "$target"
+    return
+  fi
+
+  # 响应头走管道，包直接写入文件。等待管道关闭时每秒取样，重定向或重试时重置总大小。
+  curl -fsSL --retry 3 -D - "$url" -o "$target" |
+    while true; do
+      if IFS= read -r -t 1 header; then
+        if [[ ${header,,} == http/* ]]; then
+          total=0
+          start=$SECONDS
+        elif [[ ${header,,} =~ ^content-length:[[:space:]]*([0-9]+) ]]; then
+          total=${BASH_REMATCH[1]}
+        fi
+      elif (( $? > 128 )); then
+        if [ -f "$target" ]; then
+          print_download_progress "$(stat -c %s "$target")" "$total" "$((SECONDS - start))"
+        fi
+      else
+        break
+      fi
+    done || { printf '\n' >&2; return 1; }
+
+  bytes="$(stat -c %s "$target")"
+  print_download_progress "$bytes" "$bytes" "$((SECONDS - start))"
+  printf '\n' >&2
+}
+
 random_hex() {
   if command -v openssl >/dev/null 2>&1; then
     openssl rand -hex 32
@@ -91,7 +149,7 @@ ensure_bun() {
   esac
   printf '安装 Bun %s 到 %s...\n' "$BUN_VERSION" "$BUN_BIN"
   local zip_url="https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-${arch}.zip"
-  curl -fsSL --retry 3 "$zip_url" -o "$tmp_dir/bun.zip" || fail "下载 Bun 失败：$zip_url"
+  download_archive "$zip_url" "$tmp_dir/bun.zip" || fail "下载 Bun 失败：$zip_url"
   extract_zip "$tmp_dir/bun.zip" "$tmp_dir/bun"
   local binary="$tmp_dir/bun/bun-linux-${arch}/bun"
   [ -f "$binary" ] || binary="$(find "$tmp_dir/bun" -type f -name bun | head -n 1)"
@@ -150,7 +208,7 @@ if [ -n "${HONOBLOG_LOCAL_BUNDLE:-}" ]; then
   cp "${HONOBLOG_LOCAL_BUNDLE}.sha256" "$tmp_dir/honoblog-server.tar.gz.sha256"
 else
   printf '下载服务器包 %s ...\n' "$RELEASE_TAG"
-  curl -fsSL --retry 3 "$bundle_url" -o "$tmp_dir/honoblog-server.tar.gz" || fail "下载发布包失败：$bundle_url"
+  download_archive "$bundle_url" "$tmp_dir/honoblog-server.tar.gz" || fail "下载发布包失败：$bundle_url"
   curl -fsSL --retry 3 "$checksum_url" -o "$tmp_dir/honoblog-server.tar.gz.sha256" || fail "下载校验文件失败：$checksum_url"
 fi
 expected="$(awk '{print $1}' "$tmp_dir/honoblog-server.tar.gz.sha256")"

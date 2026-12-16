@@ -76,25 +76,15 @@ const tokens = computed(() => {
         :page-size="result.pageSize" :loading="loading" :initial-loading="initialLoading" :first-result="firstResult"
         :empty="!result.items.length" :error="error" @retry="retry">
         <template #head>
-          <colgroup>
-            <col style="width:164px">
-            <col v-if="visible.ip" style="width:136px">
-            <col v-if="visible.actor" style="width:144px">
-            <col v-if="visible.model" :style="{ width: grouped ? '108px' : '184px' }">
-            <col v-if="visible.tokens" style="width:210px">
-            <col v-if="visible.calls" style="width:120px">
-            <col v-if="visible.duration" style="width:98px">
-            <col style="width:78px">
-          </colgroup>
           <thead><tr>
-            <th>{{ grouped ? '最后提问' : '时间' }}</th>
-            <th v-if="visible.ip">IP 地址</th>
-            <th v-if="visible.actor">提问者</th>
-            <th v-if="visible.model">{{ labels.model }}</th>
-            <th v-if="visible.tokens">输入 / 输出</th>
-            <th v-if="visible.calls">调用次数</th>
-            <th v-if="visible.duration">{{ labels.duration }}</th>
-            <th>详情</th>
+            <th style="--column-width:164px">{{ grouped ? '最后提问' : '时间' }}</th>
+            <th v-if="visible.ip" style="--column-width:136px">IP 地址</th>
+            <th v-if="visible.actor" style="--column-width:144px">提问者</th>
+            <th v-if="visible.model" :style="{ '--column-width': grouped ? '108px' : '184px' }">{{ labels.model }}</th>
+            <th v-if="visible.tokens" style="--column-width:210px">输入 / 输出</th>
+            <th v-if="visible.calls" style="--column-width:120px">调用次数</th>
+            <th v-if="visible.duration" style="--column-width:98px">{{ labels.duration }}</th>
+            <th style="--column-width:78px">详情</th>
           </tr></thead>
         </template>
         <tr v-for="(row, index) in result.items" :key="row.requestId ?? readerName(row)" :style="{ '--item': index }">
@@ -178,16 +168,13 @@ dd .badge { padding: 0; }
 dl { display:grid; grid-template-columns:auto 1fr; gap:14px 20px; font-size:14px; }
 dd { margin:0; overflow-wrap:anywhere; }
 dl + .note { margin:20px 0 0; }
-@media (min-width: 640px) {
+@media (width > 640px) {
   .stamp time { display: block; }
-  .logs :deep(.admin-table) { table-layout: fixed; }
-  .logs :deep(.table-wrap) { scrollbar-gutter: stable; }
   .actor span { max-width: min(145px, 100%); }
-  .logs :deep(.admin-table td:is(.tokens, .calls, .duration)) { white-space: normal; overflow-wrap: anywhere; }
   .logs :deep(.admin-table :is(th,td)) { padding-inline: clamp(8px, 0.72vw, 14px); }
   .logs :deep(.admin-table td.tokens) { padding-block: 4px; }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .totals { grid-column: 1/-1; margin-bottom: 2px; }
   .totals span { padding: 4px 6px; gap: 4px; }
   .logs :deep(.admin-table tbody) { grid-auto-rows: auto; }

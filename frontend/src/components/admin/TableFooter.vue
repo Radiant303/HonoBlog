@@ -128,7 +128,7 @@ const pages = computed<(number | '…')[]>(() => {
   .page-number, .page-ellipsis { display: none; }
   .page-button { min-width: 40px; height: 40px; }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-footer { padding: 8px 12px; }
   .page-total { font-size: var(--admin-text-xs); }
   .page-size .field-select { width: 64px; }

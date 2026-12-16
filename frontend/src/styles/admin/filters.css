@@ -476,7 +476,7 @@
 [data-theme='dark'] .time-range-trigger:hover {
   background: rgb(255 255 255/0.085);
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-page .filter-toolbar {
     padding: 10px;
   }

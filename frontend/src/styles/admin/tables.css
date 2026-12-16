@@ -1,7 +1,7 @@
 .toolbar .form-select {
   width: auto;
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .toolbar .form-select {
     width: 100%;
   }
@@ -16,7 +16,7 @@
 .toolbar-actions [data-reset-filters] {
   margin-left: 0;
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .toolbar-actions {
     width: 100%;
     justify-content: flex-end;
@@ -45,7 +45,7 @@
 .table-page .admin-content {
   padding-bottom: 16px;
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-page .admin-content {
     padding-bottom: 12px;
   }
@@ -435,7 +435,7 @@
     transform: translate(-50%, 0) scale(1);
   }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-page .bulk-bar {
     bottom: 74px;
     gap: 6px;
@@ -463,20 +463,20 @@
     transform: translate(-50%, 0);
   }
 }
-.ip-column { width: 192px; }
+.admin-table th.ip { --column-width: 192px; }
+.actions-column { --column-width: 116px; }
 .ip-address { font-variant-numeric: tabular-nums; }
-@media (min-width: 640px) {
-  .article-page .admin-table {
-    min-width: 1050px;
-    table-layout: fixed;
-  }
-  .comment-page .admin-table {
-    min-width: 1086px;
-    table-layout: fixed;
-  }
+@media (width > 640px) {
+  /* 可见列的最小宽度决定何时横向滚动，未指定宽度的列填满剩余空间。 */
   .table-page .admin-table th {
+    width: var(--column-width, auto);
+    min-width: var(--column-width, auto);
     height: 40px;
     padding: 0 16px;
+  }
+  /* 长标题、评论仍在列内省略，避免单行文本把整张表撑宽。 */
+  :is(.article-page, .comment-page) .admin-table tr:not(.empty-row) td {
+    max-width: 0;
   }
   .table-page .admin-table td {
     height: 60px;
@@ -602,7 +602,7 @@
   opacity: 1;
   transform: none;
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-empty {
     min-height: 160px;
     padding: 24px 12px;

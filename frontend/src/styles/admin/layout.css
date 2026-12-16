@@ -240,6 +240,8 @@
     flex: initial;
     min-height: 32px;
   }
+}
+@media (max-width: 640px) {
   .table-page .toolbar {
     padding-bottom: 12px;
     gap: 8px;
@@ -262,7 +264,6 @@
   .table-page .table-wrap {
     border: 0;
     background: transparent;
-    overflow: visible;
   }
   .table-page .admin-table {
     display: block;
@@ -817,14 +818,11 @@
   .settings-nav {
     position: static;
   }
+}
+@media (max-width: 640px) {
   .table-page .admin-content {
-    display: block;
     padding: 4px 12px 12px;
     overflow-y: auto;
-  }
-  .table-page .admin-content > section.admin-card {
-    display: block;
-    min-height: 0;
   }
   .table-page .toolbar {
     padding-bottom: 12px;
@@ -848,7 +846,8 @@
   .table-page .table-wrap {
     border: 0;
     background: transparent;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .table-page .admin-table {
     display: block;
@@ -1109,6 +1108,8 @@
   .admin-page-head h1 {
     font-size: 16px;
   }
+}
+@media (max-width: 640px) {
   .table-page .admin-table tbody tr {
     height: auto;
   }
@@ -1279,7 +1280,10 @@
     border-radius: 0;
   }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
+  .table-page .table-wrap {
+    border-radius: 0;
+  }
   .table-page .toolbar > .admin-select {
     flex: 1;
   }
@@ -1289,6 +1293,13 @@
   .comment-page .review-actions .table-actions,
   .article-page .article-actions .table-actions {
     padding-top: 8px;
+  }
+}
+/* 小屏横放时给展开的筛选栏留出空间，只让外层内容区滚动。 */
+@media (max-width: 640px) and (max-height: 560px) {
+  .table-page .table-wrap {
+    flex: none;
+    overflow: visible;
   }
 }
 .admin-sidebar-collapsed .admin-nav a span {

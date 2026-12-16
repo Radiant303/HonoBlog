@@ -51,19 +51,16 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
         :loading="loading" :initial-loading="initialLoading" :first-result="firstResult"
         :empty="!result.items.length" :error="error" @retry="retry">
         <template #head>
-          <colgroup>
-            <col v-if="!trash" style="width:48px"><col>
-            <col v-if="columns.category" style="width:90px">
-            <col v-if="columns.tags" style="width:clamp(108px, 100vw - 1280px, 180px)">
-            <col v-if="columns.status" style="width:90px">
-            <col v-if="columns.words" style="width:80px">
-            <col v-if="columns.ip" class="ip-column">
-            <col v-if="columns.updated" style="width:170px">
-            <col v-if="trash" style="width:96px"><col v-else class="actions-column">
-          </colgroup>
           <thead><tr>
-            <th v-if="!trash" class="check-cell"><input type="checkbox" aria-label="选择当前页全部文章" :disabled="loading" :checked="allSelected" :indeterminate="selectedPosts.length>0 && !allSelected" @change="toggleAll"></th>
-            <th>文章</th><th v-if="columns.category">分类</th><th v-if="columns.tags">标签</th><th v-if="columns.status">{{trash?'删除前':'状态'}}</th><th v-if="columns.words">字数</th><th v-if="columns.ip" title="最近一次保存、发布或撤回时的 IP 地址">IP 地址</th><th v-if="columns.updated">{{trash?'删除时间':'最后修改'}}</th><th>操作</th>
+            <th v-if="!trash" class="check-cell" style="--column-width:48px"><input type="checkbox" aria-label="选择当前页全部文章" :disabled="loading" :checked="allSelected" :indeterminate="selectedPosts.length>0 && !allSelected" @change="toggleAll"></th>
+            <th style="min-width:156px">文章</th>
+            <th v-if="columns.category" style="--column-width:90px">分类</th>
+            <th v-if="columns.tags" style="--column-width:clamp(108px, 100vw - 1280px, 180px)">标签</th>
+            <th v-if="columns.status" style="--column-width:90px">{{trash?'删除前':'状态'}}</th>
+            <th v-if="columns.words" style="--column-width:80px">字数</th>
+            <th v-if="columns.ip" class="ip" title="最近一次保存、发布或撤回时的 IP 地址">IP 地址</th>
+            <th v-if="columns.updated" style="--column-width:170px">{{trash?'删除时间':'最后修改'}}</th>
+            <th class="actions-column" :style="trash ? { '--column-width':'96px' } : undefined">操作</th>
           </tr></thead>
         </template>
           <tr v-for="(post,index) in result.items" :style="{ '--item': index }" :key="post.id" :class="{ selected: selected.has(post.id) }">
@@ -118,7 +115,7 @@ const columns = ref({ category: true, tags: true, status: true, words: true, ip:
   white-space: nowrap; border-radius: var(--admin-radius-md); padding: 4px 8px; font-size: 12px;
   color: rgb(var(--color-bg-primary)); background: rgb(var(--color-text-primary)); pointer-events: none;
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .trash-actions .icon-button:is(:hover,:focus-visible)::after { right: auto; left: 0; }
 }
 p + .form-group { margin-top:16px; }

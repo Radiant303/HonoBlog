@@ -90,7 +90,7 @@ const length = (index: number) => `${lengths[index % lengths.length]}%`;
 .control { height: 32px; }
 .field { height: 110px; }
 .body { height: 45vh; }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .table-skeleton td { align-content: center; min-height: 25px; }
   .table-skeleton :is(.col-title, .col-author, .col-content, .col-article, .col-ip, .col-updated, .col-actions) {
     grid-column: 1 / -1;

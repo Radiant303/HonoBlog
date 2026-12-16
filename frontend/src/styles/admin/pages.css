@@ -56,8 +56,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .table-page .table-actions .icon-button[aria-expanded=true] { background: rgb(var(--color-muted)); color: rgb(var(--color-text-primary)); }
 .table-page .table-actions .icon-button[aria-expanded] { width: 32px; height: 32px; }
 .table-page .sticky-mark { color: rgb(var(--color-danger)); margin-left: 6px; }
-@media (min-width: 640px) {
-  .table-page .actions-column { width: 116px; }
+@media (width > 640px) {
   /* 28px 按钮内的 16px 图标与表头文字左对齐。 */
   .table-page .table-actions { justify-content: flex-start; gap: 4px; margin-inline: -6px; }
   .article-page .admin-table td.article-words { padding-inline-end: 4px; }
@@ -150,7 +149,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   .settings-nav { display: flex; align-items: center; padding-bottom: 4px; overflow-x: auto; }
   .settings-nav button { width: auto; white-space: nowrap; }
   .editor-page .admin-page-head > div:first-child { flex: 0 0 auto; }
-  .table-page .admin-table colgroup { display: none; }
+}
+@media (max-width: 640px) {
   .table-page .admin-table tbody { grid-auto-rows: 1fr; }
   .table-page .admin-table td { padding: 2px 0; }
   .table-page .admin-table :is(.article-title .table-title, .table-subtitle, .review-article, .comment-author strong, .comment-author span) {

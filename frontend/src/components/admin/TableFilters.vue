@@ -63,7 +63,7 @@ function leave(event: FocusEvent) {
   .filter-toolbar .filter-main-grid.expandable { grid-template-columns: repeat(3,minmax(0,1fr)) auto; }
   .filter-toolbar .expandable :deep(.time-range-filter) { grid-column: 1/-1; }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .filter-toolbar .filter-main-grid.extra, .filter-toolbar .filter-main-grid.expandable { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .filter-footer.with-actions { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
   .filter-footer.with-actions :deep(.btn) { padding-inline: 4px; white-space: nowrap; font-size: 13px; }

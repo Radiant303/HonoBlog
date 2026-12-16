@@ -52,19 +52,9 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
       <span v-if="refreshing" class="sr-only" role="status">正在更新评论…</span>
       <div class="table-wrap" :class="{ refreshing }" :aria-busy="loading">
         <table class="admin-table review-table" :inert="refreshing">
-          <colgroup>
-            <col style="width:44px">
-            <col v-if="show.author" style="width:190px">
-            <col v-if="show.content">
-            <col v-if="show.ip" class="ip-column">
-            <col v-if="show.article" style="width:160px">
-            <col v-if="show.status" style="width:86px">
-            <col v-if="show.time" style="width:154px">
-            <col class="actions-column">
-          </colgroup>
           <thead><tr>
-          <th class="check-cell"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
-          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th>操作</th>
+          <th class="check-cell" style="--column-width:44px"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
+          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="actions-column">操作</th>
         </tr></thead>
         <AdminSkeleton v-if="initialLoading" kind="table" label="正在加载评论…" :columns="show" :page-size="result.pageSize" />
         <tbody v-else :class="{ 'enter-rows': firstResult }">
@@ -105,10 +95,15 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
 .comment-summary { overflow-wrap: anywhere; user-select: text; }
 .review-table .approved { color: rgb(var(--color-success)); }
 .review-table .spam { color: rgb(var(--color-warning)); }
-@media (max-width: 639px) {
+.review-table th.author { --column-width: 190px; }
+.review-table th.content { min-width: 144px; }
+.review-table th.article { --column-width: 160px; }
+.review-table th.status { --column-width: 86px; }
+.review-table th.time { --column-width: 154px; }
+@media (max-width: 640px) {
   .comment-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }
-@media (min-width: 640px) {
+@media (width > 640px) {
   .comment-summary, .comment-author strong, .comment-author span {
     display: block;
     overflow: hidden;

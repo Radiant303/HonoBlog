@@ -49,11 +49,11 @@
   to { background-position: -100% 50%; }
 }
 .table-page .table-wrap {
-  transition: opacity var(--loading-fade) ease-in;
+  transition: opacity var(--loading-fade) cubic-bezier(.4, 0, .2, 1);
 }
-.table-page:not(.paging) .table-wrap.refreshing {
+.table-page .table-wrap.refreshing {
+  pointer-events: none;
   opacity: .6;
-  transition-delay: var(--loading-delay);
 }
 .table-page .table-wrap.refreshing .admin-table :is(input, button):disabled,
 .table-page .bulk-bar[inert] :disabled,

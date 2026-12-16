@@ -8,17 +8,12 @@
   }
 }
 .admin-body {
-  --font-ui-sans: sans-serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
-    monospace;
+  --admin-nav-selected: color-mix(in oklch, rgb(var(--color-accent)) 12%, rgb(var(--color-bg-root)));
   --admin-shell: color-mix(
     in oklch,
     rgb(var(--color-text-primary)) 0.5%,
     rgb(var(--color-bg-primary))
   );
-  font-family: var(--font-ui-sans);
-  font-size: 14px;
 }
 .admin-body button,
 .admin-body input,
@@ -28,6 +23,7 @@
 }
 [data-theme='dark'] .admin-body {
   --admin-shell: rgb(28 28 28);
+  --admin-nav-selected: color-mix(in oklch, rgb(var(--color-accent)) 20%, rgb(var(--color-bg-root)));
 }
 .admin-body .admin-main,
 .admin-body .admin-page-head {
@@ -73,6 +69,12 @@
 [data-theme='dark'] .table-page .admin-table th {
   background: color-mix(in oklch, rgb(var(--color-text-primary)) 6%, rgb(var(--color-bg-root)));
 }
+.admin-topbar-brand,
+.admin-nav a,
+.back-blog {
+  font-size: var(--admin-text-sm);
+  line-height: 1.25rem;
+}
 .admin-nav a {
   color: rgb(var(--color-sidebar-text));
 }
@@ -81,20 +83,16 @@
   color: rgb(var(--color-sidebar-text));
 }
 .admin-nav a.active {
-  background: color-mix(in oklch, rgb(var(--color-accent)) 12%, rgb(var(--color-bg-root)));
+  background: var(--admin-nav-selected);
   color: rgb(var(--color-nav-active));
 }
-[data-theme='dark'] .admin-nav a.active {
-  background: color-mix(in oklch, rgb(var(--color-accent)) 20%, rgb(var(--color-bg-root)));
-}
 .admin-nav-label {
-  color: oklch(.49 0 0 / .7);
-  font: 500 11px/1.5 sans-serif;
+  color: rgb(var(--color-text-secondary) / .7);
+  font: 500 11px/1rem var(--font-body);
   letter-spacing: .05em;
   text-transform: uppercase;
   flex-shrink: 0;
 }
-[data-theme='dark'] .admin-nav-label { color: oklch(.78 0 0 / .7); }
 .nav-count {
   background: transparent;
   color: rgb(var(--color-sidebar-text));
@@ -105,37 +103,45 @@
   color: rgb(var(--color-nav-active));
 }
 .admin-page-head h1 {
-  font-size: 18px;
+  font-size: var(--admin-text-lg);
   font-weight: 700;
+  line-height: 1.75rem;
+  letter-spacing: var(--admin-tracking-tight);
 }
 .admin-modal-head h2,
 .content-form .admin-modal-head h2 {
-  font-size: 16px;
+  font-size: var(--admin-text-base);
   font-weight: 500;
   line-height: 1;
 }
 .admin-modal-body {
-  font-size: 14px;
+  font-size: var(--admin-text-sm);
+  line-height: 1.25rem;
 }
 .btn {
-  font-size: 14px;
+  font-size: var(--admin-text-sm);
   font-weight: 500;
+  line-height: 1.25rem;
 }
 .admin-page-actions .btn,
 .admin-page-actions .btn-primary {
-  font-size: 12.8px;
+  font-size: .8rem;
+  line-height: 1rem;
   font-weight: 500;
 }
 .form-label {
-  font-size: 14px;
+  font-size: var(--admin-text-sm);
   font-weight: 500;
+  line-height: 1;
 }
 .form-control,
 .form-select,
 .form-textarea {
   border-color: var(--color-control-border);
   background: rgb(var(--color-bg-primary));
-  font-size: 14px;
+  font-size: var(--admin-text-sm);
+  font-weight: 400;
+  line-height: 1.25rem;
 }
 .admin-select-trigger {
   border-color: var(--color-control-border);
@@ -201,19 +207,15 @@
 [data-theme='dark'] .btn-danger:hover {
   background: rgb(var(--color-danger) / 0.2);
 }
-.content-card-title {
-  font-size: 16px;
-}
-.login-form-box h2 {
-  font-size: 24px;
-  font-weight: 600;
-}
 .ref-main-number,
 .ref-traffic-value,
 .stat-value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  font-size: var(--admin-text-2xl);
+  line-height: 2rem;
+  letter-spacing: var(--admin-tracking-tight);
 }
 .ref-time-tab,
 .ref-chart-tab {
@@ -228,6 +230,7 @@
 }
 @media (max-width: 639px) {
   .admin-page-head h1 {
-    font-size: 16px;
+    font-size: var(--admin-text-base);
+    line-height: 1.5rem;
   }
 }

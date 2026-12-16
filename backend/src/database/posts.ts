@@ -14,6 +14,19 @@ import type { AppDatabase } from "./connection";
 
 export const PUBLIC_POST_CONDITION = "p.status = 'published' AND p.deleted_at IS NULL";
 
+export function postTextFilter(text: string, scope: PostSearchQuery["scope"]) {
+  // trigram 至少需要三个码点。引号转义后按字面搜索，运算符也当普通字符。
+  if (Array.from(text).length >= 3 && !text.includes("\0")) {
+    const literal = '"' + asciiLower(text).replaceAll('"', '""') + '"';
+    return { sql: "p.id IN (SELECT rowid FROM posts_fts WHERE posts_fts MATCH ?)",
+      params: [scope === "all" ? literal : `${scope} : ${literal}`] };
+  }
+  const columns = { title: "title", summary: "summary", content: "content_text" };
+  const fields = scope === "all" ? Object.values(columns) : [columns[scope]];
+  return { sql: "(" + fields.map(field => `instr(lower(p.${field}), lower(?)) > 0`).join(" OR ") + ")",
+    params: fields.map(() => text) };
+}
+
 export type TaxonomyKind = "tags" | "categories";
 
 interface PostRow {
@@ -241,6 +254,15 @@ export class PostRepository {
       .run(deletedAt, updatedAt, version, id);
   }
 
+  restoreDraft(id: number, slug: string, now: string, ip: string | null) {
+    this.database.query(`UPDATE posts SET deleted_at=NULL, status='draft', slug=?, updated_at=?,
+      version=version+1, last_edit_ip=? WHERE id=? AND deleted_at IS NOT NULL`).run(slug, now, ip, id);
+  }
+
+  purge(id: number) {
+    this.database.query("DELETE FROM posts WHERE id=? AND deleted_at IS NOT NULL").run(id);
+  }
+
   findTaxonomy(kind: TaxonomyKind, value: string): TaxonomyRecord | null {
     const bySlug = this.database
       .query<TaxonomyRecord>(`SELECT id, name, slug FROM ${kind} WHERE slug = ? COLLATE NOCASE;`)
@@ -366,15 +388,9 @@ export class PostRepository {
 
   searchPublic(query: PostSearchQuery): { posts: PostRecord[]; total: number } {
     const filters = this.visibilityFilters(query.tag, query.category);
-    const matchSql = {
-      title: "instr(lower(p.title), lower(?)) > 0",
-      summary: "p.summary IS NOT NULL AND instr(lower(p.summary), lower(?)) > 0",
-      content: "instr(lower(p.content_text), lower(?)) > 0",
-    };
-    const fields = query.scope === "all" ? (["title", "summary", "content"] as const) : [query.scope];
-    filters.conditions.push(`(${fields.map((field) => matchSql[field]).join(" OR ")})`);
-    const searchParams = fields.map(() => query.query);
-    const whereParams = [...filters.params, ...searchParams];
+    const match = postTextFilter(query.query, query.scope);
+    filters.conditions.push(match.sql);
+    const whereParams = [...filters.params, ...match.params];
     const where = filters.conditions.join(" AND ");
     const total = this.database
       .query<{ total: number }>(`SELECT COUNT(*) AS total FROM posts p WHERE ${where};`)
@@ -382,7 +398,7 @@ export class PostRepository {
 
     const priority =
       query.scope === "all"
-        ? `CASE WHEN ${matchSql.title} THEN 0 WHEN ${matchSql.summary} THEN 1 ELSE 2 END`
+        ? "CASE WHEN instr(lower(p.title),lower(?)) THEN 0 WHEN instr(lower(p.summary),lower(?)) THEN 1 ELSE 2 END"
         : "0";
     const priorityParams = query.scope === "all" ? [query.query, query.query] : [];
     const rows = this.database

@@ -22,12 +22,17 @@ export type ChatEvent =
   | { type: "error"; code: string; message: string; retryable: boolean };
 
 export interface ChatMetrics {
-  models: { elapsedMs: number; input: number | null; output: number | null; source: "provider" | "unavailable" }[];
+  models: { elapsedMs: number; input: number | null; output: number | null; cacheRead?: number;
+    cacheWrite?: number; source: "provider" | "unavailable" }[];
   tools: { name: ToolName | "unknown"; count: number | null; cached: boolean; code?: string }[];
+}
+export interface ChatIdentity {
+  visitorKey: string;
+  userId: number | null;
+  ip: string | null;
 }
 export interface ChatRecord extends ChatMetrics {
   requestId: string;
-  modelId: string;
   elapsedMs: number;
   status: ChatReply["status"] | "error" | "cancelled";
   errorCode: string | null;

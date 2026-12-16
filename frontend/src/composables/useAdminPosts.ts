@@ -9,9 +9,12 @@ import { useAdminTable } from './useAdminTable';
 export function useAdminPosts() {
   const selected = ref(new Set<number>()), deleting = ref<Post[]>([]), busy = ref(false);
   const categories = ref<Taxonomy[]>([]);
+  const action = ref<{ post: Post; kind: 'restore' | 'purge'; slug: string }>();
+  const actionError = ref('');
   const lifetime = new AbortController();
+  const blank = () => ({ title: '', content: '', tags: '', category: '', status: '', from: '', to: '', trash: '' });
   const table = useAdminTable({
-    blank: () => ({ title: '', content: '', tags: '', category: '', status: '', from: '', to: '' }),
+    blank,
     list: async (query, signal) => {
       try { return await postsApi.list(query, signal); }
       catch (cause) {
@@ -23,6 +26,36 @@ export function useAdminPosts() {
     errorTitle: '文章列表加载失败',
   });
   const { result, loading, error } = table;
+  const trash = computed(() => table.applied.value.trash === '1');
+  function search(reset = false, inTrash = trash.value) {
+    if (reset) Object.assign(table.filters, blank());
+    table.filters.trash = inTrash ? '1' : '';
+    return table.search();
+  }
+  function switchTrash() {
+    return search(true, !trash.value);
+  }
+  function openAction(post: Post, kind: 'restore' | 'purge') {
+    actionError.value = '';
+    action.value = { post, kind, slug: post.slug };
+  }
+  async function confirmAction() {
+    if (!action.value || busy.value || loading.value) return;
+    const { post, kind, slug } = action.value;
+    busy.value = true;
+    try {
+      if (kind === 'restore') await postsApi.restore(post, slug);
+      else await postsApi.purge(post);
+      if (lifetime.signal.aborted) return;
+      UI.toast(kind === 'restore' ? '文章已恢复为草稿' : '文章已彻底删除', { description: post.title });
+      action.value = undefined;
+      result.items = result.items.filter(item => item.id !== post.id);
+      result.total--;
+      await table.load(result.page);
+    } catch (cause) {
+      actionError.value = (cause as Error).message;
+    } finally { busy.value = false; }
+  }
   const selectedPosts = computed(() => result.items.filter(post => selected.value.has(post.id)));
   const allSelected = computed(() => result.items.length > 0 && result.items.every(post => selected.value.has(post.id)));
   function toggleAll() {
@@ -51,7 +84,7 @@ export function useAdminPosts() {
       if (posts.length === 1) await postsApi.remove(posts[0]!.id, posts[0]!.version);
       else await postsApi.bulkDelete(posts.map(({ id, version }) => ({ id, version })));
       if (lifetime.signal.aborted) return;
-      UI.toast('文章已删除', { description: posts.length === 1 ? posts[0]!.title : `共 ${posts.length} 篇文章` });
+      UI.toast('文章已移入回收站', { description: posts.length === 1 ? posts[0]!.title : `共 ${posts.length} 篇文章` });
       deleting.value = [];
       const page = result.items.length === posts.length ? Math.max(1, result.page - 1) : result.page;
       await table.load(page);
@@ -69,5 +102,6 @@ export function useAdminPosts() {
     catch { /* 分类筛选稍后重试。 */ }
   });
   onBeforeUnmount(() => lifetime.abort());
-  return { ...table, categories, selected, deleting, busy, selectedPosts, allSelected, toggleAll, toggle, copy, confirmDelete };
+  return { ...table, categories, selected, deleting, busy, selectedPosts, allSelected, toggleAll, toggle, copy, confirmDelete,
+    trash, search, switchTrash, action, actionError, openAction, confirmAction };
 }

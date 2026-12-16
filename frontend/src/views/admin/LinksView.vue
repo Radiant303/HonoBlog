@@ -87,12 +87,10 @@ const cards = computed(() => loading.value && !records.value.length ? placeholde
 .content-card-description .skeleton-block:last-child { width: 65%; }
 .project-grid .content-card { padding: 12px 12px 9px; }
 .project-grid .project-cover { margin: -12px -12px 8px; }
-.project-grid .content-card-title { font-size: 15px; }
-.project-grid .content-card-title a { margin-top: 1px; font-weight: 400; }
+.project-grid .content-card-title a { margin-top: 1px; }
 .project-grid .content-card-description {
   margin: 7px 0;
-  line-height: 19px;
-  flex: 0 0 38px;
+  flex: 0 0 2lh;
   min-height: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;

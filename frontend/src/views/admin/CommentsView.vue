@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
-import { computed, reactive, ref } from 'vue';
+import TableFilters from '../../components/admin/TableFilters.vue';
+import { computed, ref } from 'vue';
 import { useReview } from '../../composables/useReview';
 import type { ManagedComment } from '../../common/comments';
 import CommentDetail from '../../components/admin/CommentDetail.vue';
@@ -17,8 +18,8 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 const { filters, result, selected, detail, deleting, busy, loading, initialLoading, refreshing, firstResult,
   error, copy, review, search, load, retry } = useReview();
-const view = ref(false), labels = { author:'评论者',content:'评论内容',ip:'IP 地址',article:'所属文章',status:'状态',time:'提交时间' };
-const show = reactive({author:true,content:true,ip:true,article:true,status:true,time:true});
+const labels = { author:'评论者',content:'评论内容',ip:'IP 地址',article:'所属文章',status:'状态',time:'提交时间' };
+const show = ref({author:true,content:true,ip:true,article:true,status:true,time:true});
 const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
 const rows = computed(() => result.items.filter(row => selected.value.includes(row.id)));
 
@@ -35,20 +36,13 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
   <div class="table-page comment-page">
     <div class="admin-page-head"><h1>评论管理</h1></div>
     <div class="admin-content"><section class="admin-card">
-      <form class="toolbar filter-toolbar" role="search" aria-label="评论筛选" @submit.prevent="search()">
-        <div class="filter-main-grid">
-          <TimeRange v-model:from="filters.from" v-model:to="filters.to" />
-          <input class="form-control" v-model="filters.author" aria-label="搜索评论者" placeholder="搜索评论者…" maxlength="200">
-          <input class="form-control" v-model="filters.content" aria-label="搜索评论内容" placeholder="搜索评论内容…" maxlength="200">
-          <input class="form-control" v-model="filters.article" aria-label="搜索文章" placeholder="搜索文章…" maxlength="200">
-          <AdminSelect id="filter-status" v-model="filters.status" faceted label="评论状态" search-label="搜索评论状态" :options="statuses"/>
-        </div>
-        <div class="filter-footer"><button class="btn" data-reset-filters type="button" @click="search(true)">重置</button><button class="btn btn-primary" data-apply-filters>搜索</button>
-          <div class="view-options" @keydown.esc="view=false" @focusout="e=>{if(!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) view=false}"><button class="btn" data-view-options type="button" :aria-expanded="view" @click="view=!view">查看</button>
-            <div v-if="view" class="popover-menu view-menu open"><div class="popover-menu-label">显示列</div><label @mousedown.prevent v-for="(label,key) in labels" :key="key"><input type="checkbox" v-model="show[key]">{{label}}</label></div>
-          </div>
-        </div>
-      </form>
+      <TableFilters v-model:columns="show" label="评论筛选" :labels="labels" :loading="loading" @search="search">
+        <TimeRange v-model:from="filters.from" v-model:to="filters.to" />
+        <input class="form-control" v-model="filters.author" aria-label="搜索评论者" placeholder="搜索评论者…" maxlength="200">
+        <input class="form-control" v-model="filters.content" aria-label="搜索评论内容" placeholder="搜索评论内容…" maxlength="200">
+        <input class="form-control" v-model="filters.article" aria-label="搜索文章" placeholder="搜索文章…" maxlength="200">
+        <AdminSelect id="filter-status" v-model="filters.status" faceted label="评论状态" search-label="搜索评论状态" :options="statuses"/>
+      </TableFilters>
       <div v-if="selected.length" class="bulk-bar show" role="toolbar" aria-label="批量操作" :inert="refreshing">
         <button class="bulk-clear" aria-label="取消选择" @click="selected=[]"><i class="iconfont icon-close"/></button>
         <span class="bulk-separator"/><span class="bulk-summary"><strong class="bulk-count">{{selected.length}}</strong>条评论已选择</span>

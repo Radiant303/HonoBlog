@@ -4,14 +4,15 @@ import { computed, nextTick, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import GeneralSettings from '../../components/admin/GeneralSettings.vue';
 import OAuthSettings from '../../components/admin/OAuthSettings.vue';
+import RetentionSettings from './RetentionSettings.vue';
 import { useGeneralSettings } from '../../composables/useGeneralSettings';
 import { useModelConfig } from '../../composables/useModelConfig';
 
 const route = useRoute(), router = useRouter(), model = useModelConfig();
 const { draft, oauth, oauthForm, saving, oauthSaving, error, load, save, saveOAuth } = useGeneralSettings();
 const panelFailed = ref(false);
-const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型'};
-const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link'};
+const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型',logs:'日志管理'};
+const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link',logs:'icon-timer'};
 const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
 const pending = computed(() => section.value === 'ai' ? !model.ready.value : !draft.value && !error.value);
 const protocols = { openai:'OpenAI', 'openai-responses':'OpenAI Responses', anthropic:'Anthropic Messages', gemini:'Google Gemini' };
@@ -40,7 +41,7 @@ watch(section,async()=>{
   <div class="settings-page">
     <div class="admin-page-head">
       <h1>站点设置</h1>
-      <div class="admin-page-actions">
+      <div v-if="section!=='logs'" class="admin-page-actions">
         <button v-if="section==='ai'" class="btn btn-primary" type="button" :disabled="panelFailed || !model.canSave.value" @click="model.save"><i class="iconfont icon-check"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
         <button v-else class="btn btn-primary" type="button" :disabled="panelFailed || !draft || saving" @click="save"><i class="iconfont icon-check"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
       </div>
@@ -57,6 +58,9 @@ watch(section,async()=>{
       <p v-if="panelFailed" role="alert" class="admin-card settings-message error">
         设置面板显示失败。 <button type="button" class="btn" @click="panelFailed=false">重试</button>
       </p>
+      <section v-else-if="section==='logs'" id="settings-logs" class="admin-card settings-panel active" aria-label="日志管理">
+        <RetentionSettings />
+      </section>
       <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-busy="pending" :aria-label="section==='ai' ? 'AI 模型' : '站点常规设置'">
         <span v-if="pending" class="admin-skeleton sr-only" role="status">{{section==='ai' ? '正在读取模型…' : '正在读取设置…'}}</span>
         <KeepAlive>

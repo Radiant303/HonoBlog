@@ -33,7 +33,13 @@ const range = computed(() => props.single ? (from.value ? (from.value.length ===
   ? [from.value || '-', to.value || '-'].join(' ~ ').replaceAll('T',' ')
   : '时间范围');
 const compactRange = computed(() => {
-  if (!from.value || !to.value || from.value.slice(0,10) !== to.value.slice(0,10)) return range.value;
+  if (!from.value || !to.value) return range.value;
+  if (from.value.slice(0,10) !== to.value.slice(0,10)) {
+    if (from.value.endsWith('T00:00:00') && to.value.endsWith('T23:59:59')) {
+      return from.value.slice(0,10) + ' ~ ' + to.value.slice(0,10);
+    }
+    return range.value;
+  }
   return from.value.slice(5,10).replace('-','/') + ' ' + from.value.slice(11) + '–' + to.value.slice(11);
 });
 </script>

@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import type { Overview } from '../../common/overview';
+import SegmentedControl from './SegmentedControl.vue';
+import type { Bucket, Overview } from '../../common/overview';
 
-const props = defineProps<{ data?: Overview }>();
+const props = defineProps<{ data?: Overview; usage?: boolean }>();
+const metric = ref<'requests'|'tokens'>('requests');
+const titleId = props.usage ? 'usage-title' : 'visitors-title';
+const valueOf = (item: Bucket) => props.usage ? item[metric.value] ?? 0 : item.visitors;
+const chartLabel = computed(() => !props.usage ? '分时段独立访客数' : metric.value === 'requests' ? '分时段提问次数' : '分时段已上报 Token');
+const tick = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 });
 const bars = defineModel<boolean>('bars', { required: true });
 const active = ref<number>();
 watch(() => props.data?.range, () => { active.value = undefined; });
@@ -21,21 +27,24 @@ watch(chart, (svg) => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const step = computed(() => {
-  const max = Math.max(0, ...(props.data?.series ?? []).map(p => p.visitors));
+  const max = Math.max(0, ...(props.data?.series ?? []).map(valueOf));
   return max < 40 ? Math.max(1, Math.ceil(max / 4)) : Math.ceil(max / 40) * 10;
 });
 const slot = computed(() => (width.value - 86) / Math.max(1, props.data?.series.length ?? 0));
 const barWidth = computed(() => Math.min(46, slot.value * .34));
-const stride = computed(() => Math.max(1, Math.ceil(42 / slot.value)));
+const monthly = computed(() => props.data?.range === 'half' || props.data?.range === 'year');
+const stride = computed(() => Math.max(1, Math.ceil((monthly.value ? 68 : 48) / slot.value)));
 const points = computed(() => {
   if (!props.data) return [];
-  const { timezone, series, range } = props.data;
-  const month = range === 'half' || range === 'year';
-  const format = new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, month: '2-digit', ...(month ? {year:'numeric'} : {day:'2-digit'}) });
+  const { timezone, series } = props.data;
+  const format = new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, month: '2-digit', ...(monthly.value ? {year:'numeric'} : {day:'2-digit'}) });
   return series.map((item,index) => {
     const label = format.format(new Date(item.start)), end = format.format(new Date(Date.parse(item.end)-1));
-    const text = `${label}${label===end?'':' – '+end} · ${item.visitors} 位访客 · ${item.views} 次访问`;
-    return { label, text, x: 56 + (index+.5)*slot.value, y: 300 - 66*item.visitors/step.value };
+    const detail = props.usage
+      ? `${item.requests} 次提问 · ${item.tokens?.toLocaleString() ?? (item.requests ? '未上报' : '0')} Token`
+      : `${item.visitors} 位访客 · ${item.views} 次访问`;
+    const text = `${label}${label===end?'':' – '+end} · ${detail}`;
+    return { label, text, x: 56 + (index+.5)*slot.value, y: 300 - 66*valueOf(item)/step.value };
   });
 });
 
@@ -59,28 +68,33 @@ const line = computed(() => {
 });
 </script>
 <template>
-  <section class="traffic" aria-labelledby="visitors-title">
+  <section class="traffic" :class="{usage}" :aria-labelledby="titleId">
     <header>
       <div class="heading">
-        <h2 id="visitors-title">访客统计</h2>
-        <span v-if="data">访客 {{data.visitors.toLocaleString()}} · 访问 {{data.views.toLocaleString()}}</span>
+        <h2 :id="titleId">{{ usage ? 'AI 问答用量' : '访客统计' }}</h2>
+        <SegmentedControl v-if="usage" label="用量指标">
+          <button type="button" :aria-pressed="metric==='requests'" @click="metric='requests'">提问次数</button>
+          <button type="button" :aria-pressed="metric==='tokens'" @click="metric='tokens'">Token 用量</button>
+        </SegmentedControl>
+        <span v-else-if="data">访客 {{data.visitors.toLocaleString()}} · 访问 {{data.views.toLocaleString()}}</span>
         <span v-else class="skeleton-block" aria-hidden="true" />
       </div>
-      <div class="segment" role="group" aria-label="图表类型">
+      <SegmentedControl label="图表类型">
         <button type="button" :aria-pressed="bars" @click="bars=true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>柱状图
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M9 17v-4M14 17V5M19 17V9"/></svg>柱状图
         </button>
         <button type="button" :aria-pressed="!bars" @click="bars=false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9v10H4z"/></svg>面积图
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 12l4-4 4 3 5-7v13H7z"/></svg>面积图
         </button>
-      </div>
+      </SegmentedControl>
     </header>
-    <div v-if="data && (!data.views || !points.length)" class="empty" role="status">所选时间内暂无访问记录</div>
+    <div v-if="data && (!(usage ? data.chat.requests : data.views) || !points.length)" class="empty" role="status">所选时间内暂无{{ usage ? '提问' : '访问记录' }}</div>
+    <div v-else-if="usage && metric==='tokens' && data?.chat.inputTokens == null" class="empty" role="status">暂未收到模型用量数据</div>
     <div v-else class="chart-scroll" @mouseleave="active=undefined">
-      <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" :aria-hidden="!data" aria-label="分时段独立访客数" @focusout="active=undefined" @keydown.esc="active=undefined">
+      <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" :aria-hidden="!data" :aria-label="chartLabel" @focusout="active=undefined" @keydown.esc="active=undefined">
         <g v-for="i in 5" :key="i">
           <line x1="56" :x2="width-30" :y1="36+(i-1)*66" :y2="36+(i-1)*66" stroke="var(--color-border-default)"/>
-          <text v-if="data" x="38" :y="40+(i-1)*66" text-anchor="end">{{((5-i)*step).toLocaleString()}}</text>
+          <text v-if="data" x="49" :y="40+(i-1)*66" text-anchor="end">{{tick.format((5-i)*step)}}</text>
           <rect v-else class="skeleton-mark" x="14" :y="31+(i-1)*66" width="24" height="10" rx="5" fill="currentColor" fill-opacity=".1" />
         </g>
         <g v-if="!data" class="skeleton-mark" fill="currentColor" fill-opacity=".1">
@@ -103,23 +117,24 @@ const line = computed(() => {
 </template>
 <style scoped>
 .traffic { min-width: 0; overflow: hidden; margin-top: 16px; background: rgb(var(--color-bg-primary)); border: 1px solid var(--color-border-default); border-radius: var(--admin-radius); }
-.traffic header { min-height: 64px; padding: 0 16px; border-bottom: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.traffic h2 { font-size: 16px; font-weight: 600; }
+.traffic header { padding: 12px 20px; border-bottom: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.traffic h2 { font-size: var(--admin-text-sm); line-height: 1.25rem; font-weight: 600; }
 .heading .skeleton-block { width: 112px; align-self: center; }
-.traffic span, text, .empty { color: rgb(var(--color-text-secondary)); font-size: 12px; fill: currentColor; }
-.traffic .segment { flex: none; padding: 2px; }
-.traffic .segment button { height: 28px; padding: 0 10px; }
-.segment svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.traffic span, text, .empty { color: rgb(var(--color-text-secondary)); font-size: var(--admin-text-xs); line-height: 1rem; fill: currentColor; }
+/* SVG 的 340 个单位分别缩放到 320px 和 240px，让刻度实际显示在 11–12px。 */
+text { font-size: 13px; font-variant-numeric: tabular-nums; }
+.segment svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chart-scroll { height: 340px; padding: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
-.chart-scroll svg { width: 100%; min-width: 850px; height: min(320px, 100%); }
+.chart-scroll svg { width: 100%; height: min(320px, 100%); }
 .empty { display: grid; place-items: center; height: 340px; }
 .hint { font-size: 14px; color: rgb(var(--color-text-primary)); }
 g[tabindex] { cursor: crosshair; }
 @media (max-width: 639px) {
-  .traffic header { padding: 8px 12px; min-height: 56px; flex-wrap: wrap; }
+  .chart-scroll { height: 256px; }
+  text { font-size: 16px; }
+  .traffic header { padding: 8px 12px; gap: 6px; flex-wrap: wrap; }
   .heading { gap: 4px 8px; }
-  .traffic .segment button { padding: 0 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .area { animation: fadeIn .5s ease both; }

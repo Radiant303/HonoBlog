@@ -18,6 +18,10 @@ export const postsApi = {
   create: (post: PostPayload, status: string) => request<{ post: Post }>("/api/admin/posts", { method: "POST", body: JSON.stringify({ post, status }) }),
   update: (id: number, post: PostPayload, status: string, version: number) => request<{ post: Post }>(`/api/admin/posts/${id}`, { method: "PUT", body: JSON.stringify({ post, status, version }) }),
   remove: (id: number, version: number) => request<{ post: Post }>(`/api/admin/posts/${id}`, { method: "DELETE", body: JSON.stringify({ version }) }),
+  restore: (post: Post, slug: string) => request(`/api/admin/posts/${post.id}/restore`, {
+    method: "POST", body: JSON.stringify({ version:post.version, slug }) }),
+  purge: (post: Post) => request(`/api/admin/posts/${post.id}/permanent`, {
+    method: "DELETE", body: JSON.stringify({ version:post.version }) }),
   bulkDelete: (items: { id: number; version: number }[]) => request<{ deleted: number }>("/api/admin/posts/bulk-delete", { method: "POST", body: JSON.stringify({ items }) }),
   taxonomies: (signal?: AbortSignal) => request<{ tags: Taxonomy[]; categories: Taxonomy[] }>("/api/admin/taxonomies", { signal }),
   deleteCategory: (id: number) => request<{ affectedPosts: number }>(`/api/admin/categories/${id}`, { method: "DELETE", body: "{}" }),

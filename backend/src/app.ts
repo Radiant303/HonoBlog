@@ -52,7 +52,9 @@ export function createApp(options: CreateAppOptions): Hono {
   app.use("*", requestId());
   const privateServices = options.authService && options.adminPostService && options.modelConfigService
     ? { auth: options.authService, adminPosts: options.adminPostService, models: options.modelConfigService, operations: options.operations } : undefined;
-  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices, options.chatService));
+  const chat = options.chatService && options.authService
+    ? { service: options.chatService, auth: options.authService } : undefined;
+  app.route("/api", createApiRoutes(options.healthService, options.postQueryService, options.siteQueryService, privateServices, chat));
   app.all("/api/*", notFound);
 
   app.onError((error, context) => {

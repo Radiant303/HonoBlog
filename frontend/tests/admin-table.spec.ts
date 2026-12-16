@@ -28,6 +28,27 @@ function setup(kind: typeof tables[number]) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
+test('回收站复用表格和筛选，重置后仍在回收站，图标操作有可访问名称', async () => {
+  const { view, requests, finish } = setup('文章');
+  try {
+    await finish('文章');
+    await view.get('.admin-page-actions button').trigger('click');
+    expect(requests.at(-1)?.query.get('trash')).toBe('1');
+    await finish('旧文章');
+    expect(view.get('thead th:last-child').text()).toBe('操作');
+    expect(view.find('.check-cell').exists()).toBe(false);
+    expect(view.findAll('.trash-actions button').map(btn => btn.attributes('aria-label'))).toEqual(['恢复','彻底删除']);
+    expect(view.findAll('.trash-actions svg')).toHaveLength(2);
+    await view.get('.expand').trigger('click');
+    await view.get('[placeholder="搜索标签…"]').setValue('博客');
+    await view.get('[data-reset-filters]').trigger('click');
+    expect(requests.at(-1)?.query.get('trash')).toBe('1');
+    expect(requests.at(-1)?.query.get('tags')).toBeFalsy();
+    await finish('旧文章');
+    expect(view.get('.admin-table').text()).toContain('删除时间');
+  } finally { view.unmount(); }
+});
+
 test.each(tables)('%s：骨架与可见列和分页大小一致，切换显示列后与真实行对齐', async kind => {
   const { view, finish } = setup(kind);
   try {
@@ -109,6 +130,11 @@ test.each(tables)('%s：首次失败可重试，空列表再搜索保留空态�
     await view.get('form input.form-control').setValue('条件');
     await view.get('form').trigger('submit');
     const previous = requests.at(-1)!;
+    const button = view.get<HTMLButtonElement>('[data-apply-filters]');
+    expect(button.element.disabled).toBe(true);
+    expect(button.find('.admin-loader').exists()).toBe(true);
+    await view.get('form').trigger('submit');
+    expect(requests.at(-1)).toBe(previous);
     expect(previous.query.get(kind === '文章' ? 'title' : 'author')).toBe('条件');
     expect(view.get('.table-empty').element).toBe(empty);
     expect(view.find('.admin-skeleton').exists()).toBe(false);
@@ -120,6 +146,8 @@ test.each(tables)('%s：首次失败可重试，空列表再搜索保留空态�
     expect(view.get('.table-wrap').attributes('aria-busy')).toBe('true');
     expect(view.find('[role=alert]').exists()).toBe(false);
     await finish('重置结果', 3);
+    expect(button.element.disabled).toBe(false);
+    expect(button.find('.admin-loader').exists()).toBe(false);
     expect(view.get('tbody').text()).toContain('重置结果');
     expect(view.find('.table-empty, .enter-rows').exists()).toBe(false);
   } finally { view.unmount(); }

@@ -16,15 +16,15 @@ function isLink(item: unknown): item is ChatLink {
 async function httpFailure(response: Response) {
   const payload = await response.json().catch(() => null) as ApiErrorPayload | null;
   const limited = response.status === 429;
-  const code = limited ? "RATE_LIMITED" : payload?.code ?? "HTTP_ERROR";
-  const retryable = limited || (payload?.retryable ?? (response.status >= 500 && code !== "MODEL_NOT_CONFIGURED"));
+  const code = payload?.code ?? (limited ? "RATE_LIMITED" : "HTTP_ERROR");
+  const retryable = payload?.retryable ?? (limited || (response.status >= 500 && code !== "MODEL_NOT_CONFIGURED"));
   return new ChatFailure(code, payload?.message || (limited ? "提问过于频繁，请稍后再试。" : "问答服务暂时不可用。"),
     retryable, response.status, payload?.requestId ?? response.headers.get("x-request-id") ?? undefined);
 }
 
 export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncGenerator<ChatEvent> {
   const response = await fetch("/api/chat", {
-    method: "POST", signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+    method: "POST", signal, credentials: "same-origin", redirect: "error", referrerPolicy: "no-referrer",
     headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
     body: JSON.stringify(input),
   });

@@ -323,6 +323,175 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 13,
+    name: "chat_usage_identity",
+    up(database) {
+      database.exec(`
+        ALTER TABLE chat_usage ADD COLUMN visitor_key TEXT;
+        ALTER TABLE chat_usage ADD COLUMN user_id INTEGER REFERENCES users(id);
+        CREATE INDEX idx_chat_usage_guest_time ON chat_usage(visitor_key, created_at) WHERE user_id IS NULL;
+        CREATE INDEX idx_chat_usage_user_time ON chat_usage(user_id, created_at) WHERE user_id IS NOT NULL;
+      `);
+    },
+  },
+  {
+    version: 14,
+    name: "post_trash",
+    up(database) {
+      // SQLite 无法直接删除列级 UNIQUE。重建表时保留文章编号和两张关联表。
+      database.exec(`
+        ALTER TABLE posts RENAME TO old_posts;
+        CREATE TABLE posts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL COLLATE NOCASE,
+          title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          summary TEXT, cover TEXT, content_markdown TEXT NOT NULL, content_text TEXT NOT NULL,
+          content_html TEXT NOT NULL, word_count INTEGER NOT NULL CHECK (word_count >= 0),
+          reading_minutes INTEGER NOT NULL CHECK (reading_minutes >= 0),
+          status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+          date TEXT NOT NULL, lastMod TEXT, sticky INTEGER NOT NULL DEFAULT 0,
+          comments INTEGER NOT NULL DEFAULT 1 CHECK (comments IN (0, 1)),
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT,
+          version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0), last_edit_ip TEXT
+        ) STRICT;
+        INSERT INTO posts SELECT * FROM old_posts;
+        UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT seq FROM sqlite_sequence WHERE name='old_posts'))
+          WHERE name='posts' AND EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='old_posts');
+        ALTER TABLE posts_tags RENAME TO old_posts_tags;
+        ALTER TABLE posts_categories RENAME TO old_posts_categories;
+        CREATE TABLE posts_tags (
+          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+          tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+          PRIMARY KEY (post_id, tag_id)
+        ) STRICT;
+        CREATE TABLE posts_categories (
+          post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+          category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          PRIMARY KEY (post_id, category_id)
+        ) STRICT;
+        INSERT INTO posts_tags SELECT * FROM old_posts_tags;
+        INSERT INTO posts_categories SELECT * FROM old_posts_categories;
+        DROP TABLE old_posts_tags;
+        DROP TABLE old_posts_categories;
+        DROP TABLE old_posts;
+        CREATE UNIQUE INDEX idx_posts_active_slug ON posts(slug) WHERE deleted_at IS NULL;
+        CREATE INDEX idx_posts_trash ON posts(deleted_at DESC, id DESC) WHERE deleted_at IS NOT NULL;
+        CREATE INDEX idx_posts_public_latest ON posts(date DESC,id DESC) WHERE status='published' AND deleted_at IS NULL;
+        CREATE INDEX idx_posts_public_home ON posts(sticky DESC,date DESC,id DESC) WHERE status='published' AND deleted_at IS NULL;
+        CREATE INDEX idx_posts_tags_tag_post ON posts_tags(tag_id,post_id);
+        CREATE INDEX idx_posts_categories_category_post ON posts_categories(category_id,post_id);
+      `);
+    },
+  },
+  {
+    version: 15,
+    name: "comment_pages",
+    up(database) {
+      database.exec(`
+        CREATE TABLE comment_pages (
+          id TEXT PRIMARY KEY,
+          post_id INTEGER UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+          page_id INTEGER UNIQUE REFERENCES pages(id) ON DELETE CASCADE,
+          CHECK ((post_id IS NOT NULL AND page_id IS NULL AND id='post:'||post_id)
+              OR (page_id IS NOT NULL AND post_id IS NULL AND id='page:'||page_id)
+              OR (post_id IS NULL AND page_id IS NULL AND id='friends'))
+        ) STRICT;
+        INSERT INTO comment_pages(id,post_id) SELECT 'post:'||id,id FROM posts;
+        INSERT INTO comment_pages(id,page_id) SELECT 'page:'||id,id FROM pages;
+        INSERT INTO comment_pages(id) VALUES ('friends');
+        CREATE TRIGGER posts_comment_page AFTER INSERT ON posts BEGIN
+          INSERT INTO comment_pages(id,post_id) VALUES ('post:'||new.id,new.id);
+        END;
+        CREATE TRIGGER pages_comment_page AFTER INSERT ON pages BEGIN
+          INSERT INTO comment_pages(id,page_id) VALUES ('page:'||new.id,new.id);
+        END;
+
+        ALTER TABLE comments RENAME TO old_comments;
+        ALTER TABLE comment_likes RENAME TO old_comment_likes;
+        CREATE TABLE comments (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          page_id TEXT NOT NULL REFERENCES comment_pages(id) ON DELETE CASCADE,
+          parent_id INTEGER, user_id INTEGER REFERENCES users(id),
+          content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 10000),
+          status TEXT NOT NULL CHECK(status IN ('pending','approved','spam','deleted')),
+          version INTEGER NOT NULL DEFAULT 1 CHECK(version>0),
+          created_at TEXT NOT NULL, reviewed_at TEXT, reviewed_by INTEGER REFERENCES users(id),
+          deleted_at TEXT, submit_ip TEXT,
+          UNIQUE(page_id, id),
+          FOREIGN KEY(page_id, parent_id) REFERENCES comments(page_id, id)
+        ) STRICT;
+        INSERT INTO comments SELECT * FROM old_comments;
+        UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT seq FROM sqlite_sequence WHERE name='old_comments'))
+          WHERE name='comments' AND EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='old_comments');
+        CREATE TABLE comment_likes (
+          comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+          actor_key TEXT NOT NULL, created_at TEXT NOT NULL,
+          PRIMARY KEY(comment_id, actor_key)
+        ) STRICT;
+        INSERT INTO comment_likes SELECT * FROM old_comment_likes;
+        DROP TABLE old_comment_likes;
+        DROP TABLE old_comments;
+        CREATE INDEX idx_comments_parent ON comments(parent_id,status,page_id);
+        CREATE INDEX idx_comments_review ON comments(status,created_at DESC,id DESC);
+        CREATE INDEX idx_likes_actor ON comment_likes(actor_key);
+      `);
+    },
+  },
+  {
+    version: 16,
+    name: "post_full_text",
+    up(database) {
+      // 与 SQLite lower() 的字面搜索保持一致。外部内容视图避免重复存储正文。
+      database.exec(`
+        CREATE VIEW post_search_content AS
+          SELECT id, lower(title) title, lower(summary) summary, lower(content_text) content FROM posts;
+        CREATE VIRTUAL TABLE posts_fts USING fts5(title, summary, content,
+          content='post_search_content', content_rowid='id', tokenize='trigram case_sensitive 1');
+        INSERT INTO posts_fts(posts_fts) VALUES ('rebuild');
+        CREATE TRIGGER posts_fts_insert AFTER INSERT ON posts BEGIN
+          INSERT INTO posts_fts(rowid,title,summary,content)
+            VALUES (new.id,lower(new.title),lower(new.summary),lower(new.content_text));
+        END;
+        CREATE TRIGGER posts_fts_delete AFTER DELETE ON posts BEGIN
+          INSERT INTO posts_fts(posts_fts,rowid,title,summary,content)
+            VALUES ('delete',old.id,lower(old.title),lower(old.summary),lower(old.content_text));
+        END;
+        CREATE TRIGGER posts_fts_update AFTER UPDATE OF title,summary,content_text ON posts BEGIN
+          INSERT INTO posts_fts(posts_fts,rowid,title,summary,content)
+            VALUES ('delete',old.id,lower(old.title),lower(old.summary),lower(old.content_text));
+          INSERT INTO posts_fts(rowid,title,summary,content)
+            VALUES (new.id,lower(new.title),lower(new.summary),lower(new.content_text));
+        END;
+      `);
+    },
+  },
+  {
+    version: 17,
+    name: "log_retention",
+    up(database) {
+      database.exec(`
+        CREATE TABLE log_retention (
+          id INTEGER PRIMARY KEY CHECK (id=1),
+          views_days INTEGER NOT NULL CHECK (views_days BETWEEN 0 AND 3650),
+          audit_days INTEGER NOT NULL CHECK (audit_days BETWEEN 0 AND 3650),
+          chat_days INTEGER NOT NULL CHECK (chat_days BETWEEN 0 AND 3650)
+        ) STRICT;
+        INSERT INTO log_retention VALUES (1,400,365,90);
+      `);
+    },
+  },
+  {
+    version: 18,
+    name: "chat_usage_request_metadata",
+    up(database) {
+      database.exec(`
+        ALTER TABLE chat_usage ADD COLUMN client_ip TEXT;
+        ALTER TABLE chat_usage ADD COLUMN protocol TEXT
+          CHECK (protocol IN ('openai', 'openai-responses', 'anthropic', 'gemini'));
+      `);
+    },
+  },
 ];
 
 export const latestMigrationVersion = migrations.at(-1)?.version ?? 0;
@@ -358,7 +527,7 @@ export function getMigrationVersion(database: Database): number {
   return row.version;
 }
 
-export function migrateDatabase(database: Database): MigrationResult {
+export function migrateDatabase(database: Database, throughVersion = latestMigrationVersion): MigrationResult {
   ensureMigrationTable(database);
   const currentVersion = getMigrationVersion(database);
 
@@ -371,6 +540,7 @@ export function migrateDatabase(database: Database): MigrationResult {
   const applied: number[] = [];
 
   for (const migration of migrations) {
+    if (migration.version > throughVersion) break;
     const existing = database
       .query("SELECT version FROM schema_migrations WHERE version = ?;")
       .get(migration.version);

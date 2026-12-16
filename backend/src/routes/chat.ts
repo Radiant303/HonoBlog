@@ -4,6 +4,8 @@ import { AppError } from "../common/common";
 import { ChatError, type ChatInput } from "../common/chat";
 import { assertText, normalizePostSlug } from "../utils/text";
 import type { ChatService } from "../services/agents/chat";
+import type { AuthService } from "../services/auth";
+import { clientIp } from "./client-ip";
 
 function badRequest(): never {
   throw new AppError("INVALID_ARGUMENT", "请提交有效的对话消息。", 400);
@@ -30,7 +32,7 @@ function parseChat(input: unknown): ChatInput {
   };
 }
 
-export function createChatRoutes(service?: ChatService) {
+export function createChatRoutes(service?: ChatService, auth?: AuthService) {
   const routes = new Hono();
   routes.post("/", bodyLimit({ maxSize: 320_000, onError: badRequest }), async c => {
     // Only server-issued IDs go into the per-request usage ledger.
@@ -43,11 +45,16 @@ export function createChatRoutes(service?: ChatService) {
     if (site !== "same-origin" && origin && origin !== new URL(c.req.url).origin) badRequest();
     if (c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") badRequest();
     const input = parseChat(await c.req.json().catch(badRequest));
-    if (!service) throw new ChatError("MODEL_NOT_CONFIGURED");
-    const peer = (c.env as { reader?: string } | undefined)?.reader ?? "local";
+    if (!service || !auth) throw new ChatError("MODEL_NOT_CONFIGURED");
+    const header = c.req.header("cookie");
+    const userId = auth.userFromCookies(header)?.id ?? null;
+    const visitor = auth.visitor(header);
+    const ip = clientIp(c);
+    const newGuestIp = userId === null && visitor.cookie ? ip ?? "local" : undefined;
     const connection = new AbortController();
     const signal = AbortSignal.any([c.req.raw.signal, connection.signal]);
-    const run = service.open(input, requestId, peer, signal);
+    const run = service.open(input, requestId, { visitorKey: visitor.key, userId, ip }, signal, newGuestIp);
+    if (visitor.cookie) c.header("set-cookie", visitor.cookie);
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {

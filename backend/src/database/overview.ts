@@ -2,6 +2,37 @@ import type { AppDatabase } from './connection';
 import { PUBLIC_POST_CONDITION } from './posts';
 import { visibleComments } from './comments';
 
+interface ChatTotals {
+  requests: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  incomplete: number;
+}
+
+// 一次提问可以有多次模型调用。按请求去重计次，每次调用的用量分别累加。
+const chatFields = `
+  COUNT(DISTINCT c.request_id) AS requests,
+  SUM(json_extract(m.value, '$.input')) AS inputTokens,
+  SUM(json_extract(m.value, '$.output')) AS outputTokens,
+  COUNT(*) FILTER (WHERE json_extract(m.value, '$.source') IS NOT 'provider') AS incomplete`;
+const chatUsage = `FROM chat_usage c LEFT JOIN json_each(c.usage_json) m
+  WHERE c.created_at >= ? AND c.created_at < ?`;
+const identities = `COUNT(DISTINCT c.visitor_key) FILTER (WHERE c.user_id IS NULL) AS guests,
+  COUNT(DISTINCT c.user_id) AS accounts,
+  COUNT(DISTINCT c.request_id) FILTER (WHERE c.user_id IS NULL AND c.visitor_key IS NULL) AS unattributed`;
+type Totals = ChatTotals & { guests: number; accounts: number; unattributed: number };
+
+interface UsageFilters {
+  start: string; end: string; page: number; pageSize: number;
+  model: string; reader: string; status: string; kind: string; requestId: string; ip: string; grouped: boolean;
+}
+type UsageRow = ChatTotals & {
+  account: string | null; guest: string | null; requestId: string | null; model: string | null;
+  ip: string | null; protocol: string | null;
+  createdAt: string; elapsedMs: number; status: string | null; errorCode: string | null;
+  modelCalls: number; toolCalls: number; cacheRead: number | null; cacheWrite: number | null;
+};
+
 export class OverviewRepository {
   constructor(private readonly db:AppDatabase) {}
 
@@ -46,6 +77,72 @@ export class OverviewRepository {
       SELECT COUNT(*) FILTER (WHERE c.parent_id IS NULL) comments, COUNT(*) FILTER (WHERE c.parent_id IS NOT NULL) replies,
         (SELECT COUNT(*) FROM visible v JOIN comment_likes l ON l.comment_id=v.id WHERE l.created_at>=? AND l.created_at<?) likes
       FROM visible v JOIN comments c ON c.id=v.id WHERE c.created_at>=? AND c.created_at<?`).get(start,end,start,end)!;
+  }
+  chatTotals(start: string, end: string) {
+    return this.db.query<Totals>(`SELECT ${chatFields}, ${identities} ${chatUsage}`).get(start, end)!;
+  }
+  usage(f: UsageFilters) {
+    let where = "c.created_at >= ? AND c.created_at < ?";
+    const args = [f.start, f.end];
+    if (f.model) { where += " AND instr(lower(c.model_id),lower(?))"; args.push(f.model); }
+    if (f.ip) { where += " AND instr(c.client_ip,lower(?))"; args.push(f.ip); }
+    if (f.reader) {
+      // 表格中复制的提问者名称与单独的账号、游客编号都能命中。
+      where += ` AND instr(lower(CASE WHEN c.user_id IS NOT NULL THEN '@'||u.login
+        WHEN c.visitor_key IS NOT NULL THEN '游客 '||substr(c.visitor_key,7,10)
+        ELSE '历史记录' END), lower(?))`;
+      args.push(f.reader);
+    }
+    if (f.status) { where += " AND c.status=?"; args.push(f.status); }
+    if (f.requestId) { where += " AND c.request_id=?"; args.push(f.requestId); }
+    if (f.kind === 'guest') where += " AND c.user_id IS NULL AND c.visitor_key IS NOT NULL";
+    if (f.kind === 'account') where += " AND c.user_id IS NOT NULL";
+    if (f.kind === 'legacy') where += " AND c.user_id IS NULL AND c.visitor_key IS NULL";
+    const source = "FROM chat_usage c LEFT JOIN users u ON u.id=c.user_id";
+    const summary = this.db.query<Totals>(`SELECT ${chatFields}, ${identities} ${source}
+      LEFT JOIN json_each(c.usage_json) m WHERE ${where}`).get(...args)!;
+    const total = f.grouped ? summary.accounts + summary.guests : summary.requests;
+    // 分组前先将每轮多次模型调用合并，避免重复计算耗时和调用次数。明细只展开当前页。
+    const order = "ORDER BY c.created_at DESC, c.request_id DESC";
+    const paging = "LIMIT ? OFFSET ?";
+    const byUser = "AND (c.user_id IS NOT NULL OR c.visitor_key IS NOT NULL)";
+    const items = this.db.query<UsageRow>(`WITH selected AS (
+      SELECT c.*, u.login FROM chat_usage c LEFT JOIN users u ON u.id=c.user_id WHERE ${where}
+      ${f.grouped ? byUser : order + " " + paging}
+    ), per_request AS (
+      SELECT c.*, ${chatFields}, SUM(json_extract(m.value,'$.cacheRead')) AS cacheRead,
+        SUM(json_extract(m.value,'$.cacheWrite')) AS cacheWrite
+      FROM selected c LEFT JOIN json_each(c.usage_json) m GROUP BY c.request_id
+    )
+    SELECT login AS account, CASE WHEN user_id IS NULL THEN substr(visitor_key,7,10) END AS guest,
+      MAX(created_at) AS createdAt, COUNT(*) AS requests, SUM(inputTokens) AS inputTokens,
+      SUM(outputTokens) AS outputTokens, SUM(cacheRead) AS cacheRead, SUM(cacheWrite) AS cacheWrite,
+      SUM(elapsed_ms) AS elapsedMs, SUM(model_calls) AS modelCalls, SUM(tool_calls) AS toolCalls, SUM(incomplete) AS incomplete,
+      ${f.grouped ? "NULL AS requestId, NULL AS model, NULL AS status, NULL AS errorCode, NULL AS ip, NULL AS protocol"
+        : "request_id AS requestId, model_id AS model, status, error_code AS errorCode, client_ip AS ip, protocol"}
+    FROM per_request
+    ${f.grouped ? "GROUP BY user_id, CASE WHEN user_id IS NULL THEN visitor_key END ORDER BY requests DESC,user_id,guest " + paging
+      : "GROUP BY request_id ORDER BY createdAt DESC,request_id DESC"}`)
+      .all(...args, f.pageSize, (f.page-1)*f.pageSize);
+    return { items, page: f.page, pageSize: f.pageSize, total, hasMore: f.page*f.pageSize < total, summary };
+  }
+  chatBuckets(intervals: { start: string; end: string }[]) {
+    return this.db.query<{ requests:number; tokens:number | null }>(`
+      SELECT COUNT(DISTINCT c.request_id) AS requests,
+        SUM(json_extract(m.value,'$.input') + json_extract(m.value,'$.output')) AS tokens
+      FROM json_each(?) b LEFT JOIN chat_usage c
+        ON c.created_at >= json_extract(b.value,'$.start') AND c.created_at < json_extract(b.value,'$.end')
+      LEFT JOIN json_each(c.usage_json) m GROUP BY b.key ORDER BY b.key`).all(JSON.stringify(intervals));
+  }
+  chatReaders(start: string, end: string, page: number, pageSize: number) {
+    return this.db.query<ChatTotals & { account: string | null; guest: string | null }>(`
+      SELECT ${chatFields},
+        (SELECT login FROM users WHERE id = c.user_id) AS account,
+        CASE WHEN c.user_id IS NULL THEN substr(c.visitor_key, 7, 10) END AS guest
+      ${chatUsage} AND (c.user_id IS NOT NULL OR c.visitor_key IS NOT NULL)
+      GROUP BY c.user_id, CASE WHEN c.user_id IS NULL THEN c.visitor_key END
+      ORDER BY requests DESC, c.user_id, guest
+      LIMIT ? OFFSET ?`).all(start, end, pageSize, (page - 1) * pageSize);
   }
   buckets(intervals:{start:string;end:string}[]) {
     return this.db.query<{views:number;visitors:number}>(`SELECT COUNT(p.created_at) views, COUNT(DISTINCT p.visitor_key) visitors

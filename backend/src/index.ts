@@ -33,7 +33,7 @@ const posts = new PostQueryService(repository);
 const models = new ModelConfigService(database, { encryptionKey: process.env.MODEL_CONFIG_ENCRYPTION_KEY });
 const usage = new ChatRepository(database);
 const chat = new ChatService({ posts: new PostTools(posts), reference: slug => repository.publicReference(slug),
-  loadModel: () => models.forInference(), record: entry => usage.record(entry) });
+  loadModel: () => models.forInference(), usage });
 const site = new SiteQueryService(new SiteRepository(database));
 const auth = new AuthService(database, { env: process.env as AuthEnv });
 delete process.env.ADMIN_PASSWORD_MD5;
@@ -45,8 +45,9 @@ try {
   console.warn("[frontend] SSR module unavailable.");
 }
 const adminHtmlPath = resolve(frontendDist, "admin.html");
+const operations = createOperations(database, { loginAvailable: () => auth.configured() });
 const app = createApp({ healthService: new HealthService(database), postQueryService: posts,
-  siteQueryService: site, frontendDist, renderSite, operations: createOperations(database, { loginAvailable: () => auth.configured() }),
+  siteQueryService: site, frontendDist, renderSite, operations,
   authService: auth,
   adminPostService: new AdminPostService(database, repository),
   modelConfigService: models, chatService: chat,
@@ -61,10 +62,12 @@ try {
   } });
 }
 catch (error) { database.close(); throw error; }
+const stopCleanup = operations.logs.schedule();
 let stopping = false;
 function shutdown(signal: string): void {
   if (stopping) return;
   stopping = true;
+  stopCleanup();
   console.log(`[backend] ${signal} received, shutting down.`);
   server.stop(true);
   database.close();

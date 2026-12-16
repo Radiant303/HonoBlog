@@ -7,6 +7,34 @@ import { reportView } from '../src/api/views';
 const stats={range:'month',views:0,visitors:0,start:'2026-01-01T00:00:00Z',updatedAt:'2026-01-03T00:00:00Z',timezone:'Asia/Shanghai',reads:0,postReads:0,interactions:0,today:0,yesterday:0,series:[]};
 const month={...stats,reads:12,views:12,visitors:6,series:[{start:stats.start,end:stats.updatedAt,views:12,visitors:6}]};
 afterEach(()=>vi.unstubAllGlobals());
+test('管理概览只展示 AI 曲线，切换用量指标和统计范围不会加载明细或显示日志入口', async () => {
+  const chat = { guests:1, accounts:0, requests:3, incomplete:1, unattributed:1, inputTokens:1000, outputTokens:0 };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ...stats, chat,
+    series:[{ start:stats.start,end:stats.updatedAt,requests:3,tokens:1000,views:0,visitors:0 }] }))
+    .mockResolvedValueOnce(Response.json({ ...stats, range:'week', chat:{ ...chat, requests:0, guests:0 } }));
+  vi.stubGlobal('fetch', fetch);
+  const wrapper = mount(OverviewView, { global:{ stubs:{ RouterLink:true } } });
+  await flushPromises();
+  const selected = (group: string) => wrapper.get(`${group} button[aria-pressed="true"]`).text();
+  expect(selected('[aria-label="统计范围"]')).toBe('近一月');
+  expect(selected('[aria-label="用量指标"]')).toBe('提问次数');
+  expect(wrapper.get('.usage .chart-scroll svg').attributes('aria-label')).toContain('提问次数');
+  await wrapper.findAll('.usage .heading button')[1]!.trigger('click');
+  expect(selected('[aria-label="用量指标"]')).toBe('Token 用量');
+  expect(wrapper.get('.usage .chart-scroll svg').attributes('aria-label')).toContain('Token');
+  await wrapper.get('.usage [aria-label="图表类型"] button').trigger('click');
+  expect(selected('.usage [aria-label="图表类型"]')).toBe('柱状图');
+  expect(selected('.traffic:not(.usage) [aria-label="图表类型"]')).toBe('面积图');
+  expect(wrapper.get('.usage').text()).not.toContain('日志');
+  expect(wrapper.find('.usage a, .usage table').exists()).toBe(false);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await wrapper.get('.period button:first-child').trigger('click');
+  await flushPromises();
+  expect(selected('[aria-label="统计范围"]')).toBe('近七日');
+  expect(wrapper.get('.usage').text()).toContain('暂无提问');
+  expect(wrapper.find('.usage table').exists()).toBe(false);
+  wrapper.unmount();
+});
 test('上报失败不影响浏览，发送标准化单路径和一次性事件号',async()=>{
   const fetch=vi.fn(async(_url:string,_options:RequestInit)=>{throw Error('network');});
   vi.stubGlobal('fetch',fetch);

@@ -35,7 +35,7 @@ function recordUsage(call: ChatMetrics["models"][number], message: AssistantMess
   if (!usage) return;
   const input = usage.input + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
   if (Number.isSafeInteger(input) && input > 0 && Number.isSafeInteger(usage.output) && usage.output >= 0) {
-    Object.assign(call, { input, output: usage.output, source: "provider" });
+    Object.assign(call, { input, output: usage.output, cacheRead: usage.cacheRead, cacheWrite: usage.cacheWrite, source: "provider" });
   }
 }
 

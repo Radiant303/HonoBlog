@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   kind: 'table' | 'editor';
   label: string;
   columns?: Record<string, boolean>;
   pageSize?: number;
-}>();
+  selectable?: boolean;
+  actionCount?: number;
+}>(), { selectable: true, actionCount: 3 });
 const visibleColumns = computed(() => Object.keys(props.columns ?? {}).filter(key => props.columns?.[key]));
 const lengths = [78, 60, 88, 68, 54, 82, 64, 74, 90, 58];
 const length = (index: number) => `${lengths[index % lengths.length]}%`;
@@ -16,7 +18,7 @@ const length = (index: number) => `${lengths[index % lengths.length]}%`;
   <tbody v-if="kind === 'table'" class="admin-skeleton table-skeleton" :aria-label="label">
     <tr v-for="(_, index) in Math.min(pageSize ?? 10, 20)" :key="index" aria-hidden="true"
       :style="{ '--line': length(index), '--detail': length(index + 3) }">
-      <td class="check-cell"><span class="skeleton-block" /></td>
+      <td v-if="selectable" class="check-cell"><span class="skeleton-block" /></td>
       <td v-for="column in visibleColumns" :key="column" :class="`col-${column}`">
         <div v-if="column === 'title' || column === 'author'" class="identity">
           <span v-if="column === 'author'" class="skeleton-block avatar" />
@@ -31,7 +33,7 @@ const length = (index: number) => `${lengths[index % lengths.length]}%`;
         <span v-else class="skeleton-block" />
       </td>
       <td class="col-actions">
-        <div class="table-actions"><span v-for="n in 3" :key="n" class="skeleton-block" /></div>
+        <div class="table-actions"><span v-for="n in actionCount" :key="n" class="skeleton-block" /></div>
       </td>
     </tr>
   </tbody>

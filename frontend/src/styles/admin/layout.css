@@ -1065,18 +1065,21 @@
   padding-top: 6px;
 }
 .table-page .admin-table {
-  font-size: 14px;
+  font-family: var(--font-body);
+  font-size: var(--admin-table-size);
+  line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 .table-page .admin-table th {
   height: 40px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: inherit;
   background: color-mix(in srgb, rgb(var(--color-text-primary)) 1.5%, rgb(var(--color-bg-primary)));
 }
 .table-page .admin-table td {
   padding: 8px;
-  font-size: 14px;
+  font-size: inherit;
+  font-weight: 500;
 }
 .table-page .admin-table tbody tr {
   height: 60px;
@@ -1088,11 +1091,17 @@
   width: 40px;
   padding-right: 0;
 }
+.table-page .table-title {
+  font: inherit;
+}
 .table-page .table-subtitle {
-  font-size: 12px;
+  font-size: var(--admin-text-xs);
+  line-height: 1rem;
+  font-weight: 400;
 }
 .table-page .tag-chip {
-  font-size: 12px;
+  font-size: var(--admin-text-xs);
+  line-height: 1rem;
 }
 .table-page .table-actions .icon-button {
   width: 28px;

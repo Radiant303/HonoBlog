@@ -22,10 +22,10 @@ export function createApiRoutes(
   postQueryService?: PostQueryService,
   siteQueryService?: SiteQueryService,
   privateServices?: PrivateServices,
-  chatService?: ChatService,
+  chat?: { service: ChatService; auth: AuthService },
 ): Hono {
   const routes = new Hono();
-  routes.route("/chat", createChatRoutes(chatService));
+  routes.route("/chat", createChatRoutes(chat?.service, chat?.auth));
 
   routes.get("/health", (context) => {
     return context.json(healthService.check(context.get("requestId")));

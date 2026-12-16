@@ -2,11 +2,13 @@ import type { AppDatabase } from "./connection";
 import type { CommentFilters, CommentOrder, CommentRow, ReviewRow, ReviewStatus } from "../common/comments";
 import { PUBLIC_POST_CONDITION } from "./posts";
 
-const pages = `SELECT 'post:' || p.id AS page_id, '/posts/' || p.slug AS path, p.title AS article,
-    (${PUBLIC_POST_CONDITION} AND p.comments=1) AS enabled FROM posts p
-  UNION ALL SELECT 'friends','/friends','朋友们',COALESCE((SELECT json_extract(value_json,'$.friendsComments')
-    FROM public_settings WHERE key='site'),1)
-  UNION ALL SELECT 'page:' || id, '/about', title, comments FROM pages WHERE slug='about'`;
+const pages = `SELECT cp.id AS page_id, '/posts/' || p.slug AS path, p.title AS article,
+    (${PUBLIC_POST_CONDITION} AND p.comments=1) AS enabled
+    FROM comment_pages cp JOIN posts p ON p.id=cp.post_id WHERE p.deleted_at IS NULL
+  UNION ALL SELECT cp.id,'/friends','朋友们',COALESCE((SELECT json_extract(value_json,'$.friendsComments')
+    FROM public_settings WHERE key='site'),1) FROM comment_pages cp WHERE cp.id='friends'
+  UNION ALL SELECT cp.id, '/about', a.title, a.comments
+    FROM comment_pages cp JOIN pages a ON a.id=cp.page_id WHERE a.slug='about'`;
 
 // Roots determine visibility for the entire chain, including replies to replies.
 export const visibleComments = `WITH RECURSIVE pages_for_comments AS (${pages}),
@@ -52,7 +54,8 @@ export class CommentRepository {
     return { liked, likes: this.db.query<{ n: number }>('SELECT COUNT(*) n FROM comment_likes WHERE comment_id=?').get(id)!.n };
   }
   pending() {
-    return this.db.query<{ n: number }>("SELECT COUNT(*) n FROM comments WHERE status='pending'").get()!.n;
+    return this.db.query<{ n: number }>(`SELECT COUNT(*) n FROM comments c
+      JOIN (${pages}) p ON p.page_id=c.page_id WHERE c.status='pending'`).get()!.n;
   }
   reviewList(f: CommentFilters) {
     const where = ["c.status <> 'deleted'"], args: string[] = [];

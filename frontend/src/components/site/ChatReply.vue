@@ -48,7 +48,9 @@ function describe(step: ToolStep) {
     <div v-else-if="turn.failure" class="bc-failure" role="alert">
       {{ turn.failure.message }}
       <button v-if="turn.failure.retryable" type="button" class="bc-retry" :disabled="busy" @click="emit('retry')">重试</button>
-      <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">修改问题</button>
+      <button v-else type="button" class="bc-retry" :disabled="busy" @click="emit('edit')">
+        {{ turn.failure.code === 'DAILY_QUOTA_EXCEEDED' ? '放回输入框' : '修改问题' }}
+      </button>
     </div>
     <span v-else-if="!turn.status && !turn.text && !turn.thinking?.text.trim()" class="bc-progress" role="status">{{ progress }}</span>
     <div v-if="turn.text" ref="body" class="bc-text bc-markdown">

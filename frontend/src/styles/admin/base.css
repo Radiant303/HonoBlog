@@ -12,6 +12,7 @@
   --color-control-border: oklch(0.93 0 0);
   --color-ring: oklch(0.708 0.16 249.003);
   --color-success: 0 153 102;
+  --color-info: 0 132 209;
   --color-warning: 208 135 0;
   --color-danger: 231 0 11;
   --color-nav-active: 2 118 234;
@@ -32,6 +33,7 @@
   --color-control-border: oklch(1 0 0 / 17%);
   --color-ring: oklch(0.554 0.148 250.726);
   --color-success: 0 188 125;
+  --color-info: 1 141 207;
   --color-warning: 254 154 0;
   --color-danger: 255 100 103;
   --color-nav-active: 198 225 255;
@@ -39,10 +41,26 @@
   color-scheme: dark;
 }
 .admin-body {
+  /* 后台独立排版，保留浏览器的中文字体回退。 */
+  --font-ui-sans: sans-serif;
+  --font-body: var(--font-ui-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --admin-text-xs: .75rem;
+  --admin-text-sm: .875rem;
+  --admin-text-base: 1rem;
+  --admin-text-lg: 1.125rem;
+  --admin-text-2xl: 1.5rem;
+  --admin-tracking-tight: -.025em;
+  --admin-text-subtle: rgb(var(--color-text-secondary) / .65);
+  --admin-log-size: .8125rem;
+  --admin-table-size: var(--admin-text-sm);
   min-height: 100vh;
   background: rgb(var(--color-bg-root));
   color: rgb(var(--color-text-primary));
-  font-size: 14px;
+  font: 400 var(--admin-text-sm)/1.25rem var(--font-body);
+}
+[data-theme='dark'] .admin-body {
+  --admin-text-subtle: rgb(var(--color-text-secondary) / .8);
 }
 .admin-sidebar {
   position: fixed;
@@ -372,9 +390,9 @@
   display: inline-flex;
   align-items: center;
   height: 20px;
-  font-size: 14px;
+  font-size: var(--admin-text-sm);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1;
   white-space: nowrap;
 }
 .badge-neutral {
@@ -382,6 +400,9 @@
 }
 .badge-accent {
   color: rgb(var(--color-accent));
+}
+.badge-info {
+  color: rgb(var(--color-info));
 }
 .stats-grid {
   display: grid;
@@ -589,15 +610,15 @@
   margin-bottom: 7px;
 }
 .form-label .required {
-  color: #ef4444;
+  color: rgb(var(--color-danger));
   margin-left: 3px;
 }
 .form-help {
   display: block;
   margin-top: 6px;
   color: rgb(var(--color-text-secondary));
-  font-size: 11px;
-  line-height: 1.6;
+  font-size: var(--admin-text-xs);
+  line-height: 1rem;
 }
 .form-group {
   margin-bottom: 18px;
@@ -878,11 +899,13 @@
   flex: none;
 }
 .content-card-title {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--admin-text-base);
+  line-height: 1.375;
+  font-weight: 500;
   min-width: 0;
 }
 .content-card-title strong {
+  font-weight: inherit;
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -891,7 +914,9 @@
 .content-card-title a {
   display: block;
   color: rgb(var(--color-text-secondary));
-  font-size: 11px;
+  font-size: var(--admin-text-xs);
+  font-weight: 400;
+  line-height: 1rem;
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -903,9 +928,9 @@
 .content-card-description {
   margin: 16px 0;
   color: rgb(var(--color-text-secondary));
-  font-size: 13px;
-  line-height: 1.7;
-  min-height: 44px;
+  font-size: var(--admin-text-sm);
+  line-height: 1.25rem;
+  min-height: 2lh;
 }
 .content-card-footer {
   padding-top: 14px;
@@ -1063,8 +1088,8 @@
   background: rgb(var(--color-accent) / 0.07);
 }
 .settings-nav button.active {
-  background: rgb(var(--color-accent) / 0.12);
-  color: rgb(var(--color-accent));
+  background: var(--admin-nav-selected);
+  color: rgb(var(--color-nav-active));
   font-weight: 500;
 }
 .settings-panel {
@@ -1082,7 +1107,8 @@
   border-bottom: 0;
 }
 .settings-section h2 {
-  font-size: 16px;
+  font-size: var(--admin-text-base);
+  line-height: 1.5rem;
   font-weight: 600;
   margin-bottom: 4px;
 }

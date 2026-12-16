@@ -8,6 +8,7 @@ import type { InferenceConfig } from "../src/common/models";
 import { AuthRepository } from "../src/database/auth";
 import { ChatRepository } from "../src/database/chat";
 import { HealthService } from "../src/services";
+import { AuthService } from "../src/services/auth";
 import { ChatService } from "../src/services/agents/chat";
 import type { Result } from "../src/services/agents/results";
 import { ModelConfigService } from "../src/services/models";
@@ -22,6 +23,7 @@ export const call = (name: string, args: ToolCall["arguments"] = {}): ToolCall =
 export const fakeConfig: InferenceConfig = { modelId: "fixture", protocol: "openai", reasoning: "auto", contextLength: 32768,
   maxOutputTokens: 32_768, baseUrl: "https://example.invalid/v1", apiKey: "test-credential-only" };
 export type UsageRow = { request_id: string; model_id: string; model_calls: number; tool_calls: number;
+  visitor_key: string | null; user_id: number | null; created_at: string;
   tools_json: string; usage_json: string; status: string; error_code: string | null };
 
 export async function fixture(stream?: StreamFn, config: InferenceConfig | null = fakeConfig, timeoutMs?: number) {
@@ -32,10 +34,12 @@ export async function fixture(stream?: StreamFn, config: InferenceConfig | null 
   const models = new ModelConfigService(ctx.database, { encryptionKey });
   if (config) models.save(config, admin);
   const usage = new ChatRepository(ctx.database);
+  const authService = new AuthService(ctx.database, { env: { SESSION_SECRET: "x".repeat(40) }, cookieSecure: false });
   const app = createApp({ healthService: new HealthService(ctx.database), postQueryService: ctx.query,
+    authService,
     chatService: new ChatService({ posts: ctx.tools, reference: slug => ctx.repository.publicReference(slug),
       loadModel: () => new ModelConfigService(ctx.database, { encryptionKey }).forInference(),
-      record: entry => usage.record(entry), stream, timeoutMs }) });
+      usage, stream, timeoutMs }) });
   const request = (body: unknown, signal?: AbortSignal, headers: Record<string, string> = {}) => app.request("/api/chat", {
     method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal });
   const log = (id: string) => ctx.database.query<UsageRow>("SELECT * FROM chat_usage WHERE request_id = ?").get(id);
@@ -47,7 +51,7 @@ export async function fixture(stream?: StreamFn, config: InferenceConfig | null 
     return { res, raw, events, text: text || undefined,
       links: events.find(e => e.type === "done")?.links, log: log(res.headers.get("x-request-id")!)! };
   };
-  return { ...ctx, app, models, request, chat, log };
+  return { ...ctx, app, models, request, chat, log, authService, admin };
 }
 
 export function scripted(step: (results: Result[], index: number, context: TranscriptContext) => unknown, noUsage = false) {

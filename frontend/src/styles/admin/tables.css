@@ -501,7 +501,6 @@
   .table-page .admin-table td {
     height: 60px;
     padding: 8px 16px;
-    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -510,7 +509,6 @@
     white-space: normal;
     overflow-wrap: anywhere;
     padding-inline-end: 4px;
-    font: 13px/20px var(--font-mono);
   }
   .ip-address span {
     display: -webkit-box;
@@ -532,7 +530,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.45;
   }
   .table-page .table-subtitle {
     display: block;
@@ -540,8 +537,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 400;
     margin-top: 2px;
   }
   .table-page .admin-table .tag-chips {
@@ -554,8 +549,7 @@
   .comment-page .admin-table .tag-chip {
     flex: none;
   }
-  .article-page .admin-table .badge,
-  .comment-page .admin-table .badge {
+  .table-page .admin-table .badge {
     margin-left: -6px;
   }
   .table-page .admin-table .text-secondary {

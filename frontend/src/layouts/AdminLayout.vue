@@ -19,6 +19,7 @@ const navigation = [
   { path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-pantone' },
   { path:'/admin/posts', title:'文章管理', detail:'筛选、复制、删除和发布文章', icon:'icon-file-list' },
   { path:'/admin/comments', title:'评论管理', detail:'审核、屏蔽与恢复评论', icon:'icon-contacts-book' },
+  { path:'/admin/usage-logs', title:'使用日志', detail:'AI 问答记录、Token 用量与用户统计', icon:'icon-timer' },
   { path:'/admin/friends', title:'友链管理', detail:'添加和排序朋友站点', icon:'icon-hearts' },
   { path:'/admin/projects', title:'项目管理', detail:'展示和隐藏项目', icon:'icon-flask' },
   { path:'/admin/pages/about', title:'关于内容', detail:'修改个人介绍', icon:'icon-ghost' },
@@ -80,7 +81,7 @@ onBeforeUnmount(()=>{
     <aside ref="sidebar" class="admin-sidebar" :class="{open:drawer}" :inert="(mobile&&!drawer)||quickOpen" aria-label="后台导航" :role="drawer?'dialog':undefined" :aria-modal="drawer || undefined">
       <nav class="admin-nav">
         <template v-for="(page,i) in navigation" :key="page.path">
-          <div v-if="i===0 || i===3" class="admin-nav-label" :class="{'admin-nav-label-spaced':i===3}">{{i===0?'管理':'设置'}}</div>
+          <div v-if="i===0 || i===4" class="admin-nav-label" :class="{'admin-nav-label-spaced':i===4}">{{i===0?'管理':'设置'}}</div>
           <RouterLink :to="page.path" :title="page.title" :aria-label="page.title" :class="{active:$route.path===page.path || (page.path==='/admin/posts' && $route.path.startsWith('/admin/posts/'))}" @click="drawer=false">
             <i class="iconfont" :class="page.icon" aria-hidden="true"/><span>{{page.title}}</span><span v-if="page.path==='/admin/comments' && pending" class="nav-count">{{pending}}</span>
           </RouterLink>

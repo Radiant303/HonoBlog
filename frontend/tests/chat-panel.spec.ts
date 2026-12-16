@@ -298,6 +298,18 @@ describe("公开站点对话", () => {
     expect(input.element.value).toBe("那篇文章呢？");
   });
 
+  it("每日额度耗尽时显示恢复时间，不提示立即重试", async () => {
+    const { wrapper, fetcher, ask, input } = await setup();
+    fetcher.mockResolvedValueOnce(Response.json({ code: "DAILY_QUOTA_EXCEEDED", retryable: false,
+      message: "今日游客提问已达 20 次，北京时间次日零点恢复。" }, { status: 429 }));
+    await ask("提问");
+    expect(wrapper.get(".bc-failure").text()).toContain("北京时间次日零点恢复");
+    expect(wrapper.get(".bc-failure button").text()).toBe("放回输入框");
+    await wrapper.get(".bc-failure button").trigger("click");
+    expect(input.element.value).toBe("提问");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("Q10 preserves the question across missing configuration, 429, disconnect, retry and stop", async () => {
     const { wrapper, fetcher, ask, input } = await setup();
     fetcher.mockResolvedValueOnce(Response.json({ code: "MODEL_NOT_CONFIGURED", message: "尚未配置模型。", retryable: false }, { status: 503 }))

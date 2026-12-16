@@ -2,15 +2,15 @@ import type { SQLQueryBindings } from "bun:sqlite";
 import { AppError } from "../../common/common";
 import type { PostWriteInput } from "../../common/posts";
 import type { AppDatabase } from "../../database/connection";
-import type { PostRepository } from "../../database/posts";
+import { postTextFilter, type PostRepository } from "../../database/posts";
 import { AuthRepository } from "../../database/auth";
-import { assertInteger, assertText } from "../../utils/text";
+import { assertInteger, assertText, normalizePostSlug } from "../../utils/text";
 import { renderMarkdown } from "../markdown";
 import { PostWriteService } from "./write";
 
 export interface AdminPostFilters {
   page: number; pageSize: number; title?: string; content?: string; tags?: string;
-  status?: "draft" | "published"; category?: string; from?: string; to?: string;
+  status?: "draft" | "published"; category?: string; from?: string; to?: string; trash?: boolean;
 }
 export class AdminPostService {
   private readonly auditLog: AuthRepository;
@@ -19,18 +19,24 @@ export class AdminPostService {
     this.auditLog = new AuthRepository(database);
   }
   list(filters: AdminPostFilters) {
-    const conditions = ["p.deleted_at IS NULL"], params: SQLQueryBindings[] = [];
-    const like = (field: string, value?: string) => { if (value) { conditions.push(`instr(lower(${field}), lower(?)) > 0`); params.push(value); } };
-    like("p.title", filters.title); like("p.content_text", filters.content);
+    const conditions = [filters.trash ? "p.deleted_at IS NOT NULL" : "p.deleted_at IS NULL"], params: SQLQueryBindings[] = [];
+    for (const field of ["title", "content"] as const) {
+      const value = filters[field];
+      if (!value) continue;
+      const match = postTextFilter(value, field);
+      conditions.push(match.sql);
+      params.push(...match.params);
+    }
     if (filters.status) { conditions.push("p.status = ?"); params.push(filters.status); }
     if (filters.category) { conditions.push("EXISTS (SELECT 1 FROM posts_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND (c.slug = ? COLLATE NOCASE OR c.name = ? COLLATE NOCASE))"); params.push(filters.category, filters.category); }
     if (filters.tags) { conditions.push("EXISTS (SELECT 1 FROM posts_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND instr(lower(t.name), lower(?)) > 0)"); params.push(filters.tags); }
-    if (filters.from) { conditions.push("p.updated_at >= ?"); params.push(filters.from); }
-    if (filters.to) { conditions.push("p.updated_at <= ?"); params.push(filters.to); }
+    const timeColumn = filters.trash ? 'p.deleted_at' : 'p.updated_at';
+    if (filters.from) { conditions.push(`${timeColumn} >= ?`); params.push(filters.from); }
+    if (filters.to) { conditions.push(`${timeColumn} <= ?`); params.push(filters.to); }
     const where = conditions.join(" AND ");
     const total = this.database.query<{ count: number }>(`SELECT COUNT(*) AS count FROM posts p WHERE ${where};`).get(...params)!.count;
     const rows = this.database.query<{ id: number; ip: string | null }>(`SELECT p.id, p.last_edit_ip AS ip FROM posts p WHERE ${where}
-      ORDER BY p.updated_at DESC, p.id DESC LIMIT ? OFFSET ?;`).all(...params, filters.pageSize, (filters.page - 1) * filters.pageSize);
+      ORDER BY ${timeColumn} DESC, p.id DESC LIMIT ? OFFSET ?;`).all(...params, filters.pageSize, (filters.page - 1) * filters.pageSize);
     const items = rows.map(({ id, ip }) => ({ ...this.posts.getById(id)!, ip }));
     return { items, page: filters.page, pageSize: filters.pageSize, total, hasMore: filters.page * filters.pageSize < total };
   }
@@ -38,6 +44,25 @@ export class AdminPostService {
     const post = this.posts.getById(assertInteger(id, "id", 1, Number.MAX_SAFE_INTEGER));
     if (!post || post.deletedAt) throw new AppError("NOT_FOUND", "文章不存在。", 404);
     return post;
+  }
+  trashAction(id: number, version: number, actor: number, action: "restore" | "purge", slug?: unknown, ip: string | null = null) {
+    return this.database.transaction(() => {
+      const post = this.posts.getById(id);
+      if (!post?.deletedAt) throw new AppError("NOT_FOUND", "回收站中没有这篇文章。", 404);
+      if (post.version !== version) throw new AppError("VERSION_CONFLICT", "文章已变化，请刷新回收站。", 409);
+      if (action === "restore") {
+        const next = slug === undefined ? post.slug : normalizePostSlug(slug);
+        try { this.posts.restoreDraft(id, next, new Date().toISOString(), ip); }
+        catch (error) {
+          if (String(error).includes("UNIQUE constraint failed: posts.slug")) {
+            throw new AppError("SLUG_CONFLICT", "这个网址已被占用，请修改后再恢复。", 409);
+          }
+          throw error;
+        }
+      } else this.posts.purge(id);
+      this.audit(actor, `posts.${action}`, id, action === "restore" ? version + 1 : version);
+      return { id, action };
+    });
   }
   taxonomies() {
     return { tags: this.database.query("SELECT id, name, slug FROM tags ORDER BY name;").all(),

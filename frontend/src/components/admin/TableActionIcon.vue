@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ name: 'view' | 'edit' | 'approved' | 'spam' | 'more' | 'copy' | 'delete' }>();
+defineProps<{ name: 'view' | 'edit' | 'approved' | 'spam' | 'more' | 'copy' | 'delete' | 'restore' }>();
 </script>
 
 <template>
@@ -22,6 +22,7 @@ defineProps<{ name: 'view' | 'edit' | 'approved' | 'spam' | 'more' | 'copy' | 'd
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" />
     </g>
+    <path v-else-if="name === 'restore'" d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6" />
     <path v-else-if="name === 'delete'" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
   </svg>
 </template>

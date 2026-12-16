@@ -11,7 +11,7 @@
         <mxCell id="sub" value="从文章、评论和用户读起。点击表名可跳转到字段明细，底部页签可切换模块。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="SQLite   /   V12　　 21 张表　　 148 个字段　　 10 组外键" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#183A56;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="SQLite   /   V18　　 23 张表　　 159 个字段　　 14 组外键" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#183A56;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="view" value="实线表示数据库外键　 ·　 虚线表示主要业务关联" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -80,6 +80,11 @@
             <mxGeometry x="650" y="510" width="220" height="90" as="geometry" />
           </mxCell>
         </UserObject>
+        <UserObject id="comment_pages" label="&lt;b style=&quot;font-size:21px&quot;&gt;评论页面&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px&quot;&gt;comment_pages&lt;/span&gt;" link="data:page/id,hono-p3" data-model-id="comment_pages" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="评论页面 · comment_pages　｜　3 个字段">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#E2F4F0;strokeColor=#0B706B;fontColor=#0B706B;fontSize=18;html=1;fontFamily=Microsoft YaHei;">
+            <mxGeometry x="950" y="150" width="220" height="90" as="geometry" />
+          </mxCell>
+        </UserObject>
         <UserObject id="comments" label="&lt;b style=&quot;font-size:21px&quot;&gt;评论与回复&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px&quot;&gt;comments&lt;/span&gt;" link="data:page/id,hono-p3" data-model-id="comments" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="评论与回复 · comments　｜　12 个字段">
           <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#E2F4F0;strokeColor=#0B706B;fontColor=#0B706B;fontSize=18;html=1;fontFamily=Microsoft YaHei;">
             <mxGeometry x="950" y="330" width="220" height="90" as="geometry" />
@@ -93,6 +98,11 @@
         <UserObject id="users" label="&lt;b style=&quot;font-size:21px&quot;&gt;用户账号&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px&quot;&gt;users&lt;/span&gt;" link="data:page/id,hono-p4" data-model-id="users" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="用户账号 · users　｜　10 个字段">
           <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#F0ECFB;strokeColor=#62509E;fontColor=#62509E;fontSize=18;html=1;fontFamily=Microsoft YaHei;">
             <mxGeometry x="1250" y="330" width="220" height="90" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject id="chat_usage" label="&lt;b style=&quot;font-size:21px&quot;&gt;问答用量&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px&quot;&gt;chat_usage&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="chat_usage" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="问答用量 · chat_usage　｜　14 个字段">
+          <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#FFF0DE;strokeColor=#9B4B21;fontColor=#9B4B21;fontSize=18;html=1;fontFamily=Microsoft YaHei;">
+            <mxGeometry x="1250" y="150" width="220" height="90" as="geometry" />
           </mxCell>
         </UserObject>
         <UserObject id="sessions" label="&lt;b style=&quot;font-size:21px&quot;&gt;登录会话&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:16px&quot;&gt;sessions&lt;/span&gt;" link="data:page/id,hono-p4" data-model-id="sessions" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="登录会话 · sessions　｜　5 个字段">
@@ -135,19 +145,24 @@
             </mxGeometry>
           </mxCell>
         </UserObject>
-        <UserObject id="edge-article-comments" label="" tooltip="应用维护的关联，未声明数据库外键" data-kind="logic">
-          <mxCell parent="1" source="posts" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+        <UserObject id="edge-about" label="" tooltip="comment_pages.page_id → pages.id" data-kind="fk">
+          <mxCell parent="1" source="pages" target="comment_pages" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToOne;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </UserObject>
-        <UserObject id="edge-page-comments" label="关于页" tooltip="应用维护的关联，未声明数据库外键" data-kind="logic">
-          <mxCell parent="1" source="pages" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.18;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+        <UserObject id="edge-postpage" label="" tooltip="comment_pages.post_id → posts.id" data-kind="fk">
+          <mxCell parent="1" source="posts" target="comment_pages" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToOne;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.2;entryX=0;entryY=0.78;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry">
               <Array as="points">
-                <mxPoint x="989.6" y="195" />
+                <mxPoint x="910" y="348" />
+                <mxPoint x="910" y="220.2" />
               </Array>
-              <mxPoint x="-65" y="-23" as="offset" />
             </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject id="edge-comment-thread" label="" tooltip="comments.page_id → comment_pages.id" data-kind="fk">
+          <mxCell parent="1" source="comment_pages" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.36363636363636365;exitY=1;entryX=0.36363636363636365;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
+            <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </UserObject>
         <UserObject id="edge-reading" label="浏览" tooltip="应用维护的关联，未声明数据库外键" data-kind="logic">
@@ -165,11 +180,11 @@
           </mxCell>
         </UserObject>
         <UserObject id="edge-replies" label="同页回复" tooltip="comments.page_id → comments.page_id、comments.parent_id → comments.id" data-kind="fk">
-          <mxCell parent="1" source="comments" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.48;exitY=0;entryX=0.88;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
+          <mxCell parent="1" source="comments" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.65;exitY=0;entryX=0.93;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry">
               <Array as="points">
-                <mxPoint x="1055.6" y="245" />
-                <mxPoint x="1143.6" y="245" />
+                <mxPoint x="1093" y="280" />
+                <mxPoint x="1154.6" y="280" />
               </Array>
               <mxPoint x="0" y="-17" as="offset" />
             </mxGeometry>
@@ -219,6 +234,13 @@
             </mxGeometry>
           </mxCell>
         </UserObject>
+        <UserObject id="edge-asks" label="账号提问" tooltip="chat_usage.user_id → users.id" data-kind="fk">
+          <mxCell parent="1" source="users" target="chat_usage" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
+            <mxGeometry relative="1" as="geometry">
+              <mxPoint x="48" y="0" as="offset" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
         <mxCell id="group0" value="站点展示与设置" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=21;fontColor=#386837;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="650" width="520" height="40" as="geometry" />
         </mxCell>
@@ -255,7 +277,7 @@
             <mxGeometry x="650" y="860" width="520" height="60" as="geometry" />
           </mxCell>
         </UserObject>
-        <mxCell id="group2" value="模型、用量与迁移" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=21;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="group2" value="模型、迁移与日志" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=21;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1250" y="650" width="520" height="40" as="geometry" />
         </mxCell>
         <UserObject id="model_config" label="&lt;b style=&quot;font-size:20px&quot;&gt;模型配置&lt;/b&gt;　　 &lt;span style=&quot;font-size:17px&quot;&gt;model_config&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="model_config" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="模型配置 · model_config　｜　9 个字段">
@@ -263,12 +285,12 @@
             <mxGeometry x="1250" y="700" width="520" height="60" as="geometry" />
           </mxCell>
         </UserObject>
-        <UserObject id="chat_usage" label="&lt;b style=&quot;font-size:20px&quot;&gt;问答用量&lt;/b&gt;　　 &lt;span style=&quot;font-size:17px&quot;&gt;chat_usage&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="chat_usage" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="问答用量 · chat_usage　｜　10 个字段">
+        <UserObject id="schema_migrations" label="&lt;b style=&quot;font-size:20px&quot;&gt;数据库迁移&lt;/b&gt;　　 &lt;span style=&quot;font-size:17px&quot;&gt;schema_migrations&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="schema_migrations" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="数据库迁移 · schema_migrations　｜　3 个字段">
           <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#FFF0DE;strokeColor=#9B4B21;fontColor=#9B4B21;fontSize=18;align=left;spacingLeft=18;html=1;fontFamily=Microsoft YaHei;">
             <mxGeometry x="1250" y="780" width="520" height="60" as="geometry" />
           </mxCell>
         </UserObject>
-        <UserObject id="schema_migrations" label="&lt;b style=&quot;font-size:20px&quot;&gt;数据库迁移&lt;/b&gt;　　 &lt;span style=&quot;font-size:17px&quot;&gt;schema_migrations&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="schema_migrations" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="数据库迁移 · schema_migrations　｜　3 个字段">
+        <UserObject id="log_retention" label="&lt;b style=&quot;font-size:20px&quot;&gt;日志保留&lt;/b&gt;　　 &lt;span style=&quot;font-size:17px&quot;&gt;log_retention&lt;/span&gt;" link="data:page/id,hono-p6" data-model-id="log_retention" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="日志保留 · log_retention　｜　4 个字段">
           <mxCell vertex="1" parent="1" style="rounded=1;arcSize=14;strokeWidth=1.7;fillColor=#FFF0DE;strokeColor=#9B4B21;fontColor=#9B4B21;fontSize=18;align=left;spacingLeft=18;html=1;fontFamily=Microsoft YaHei;">
             <mxGeometry x="1250" y="860" width="520" height="60" as="geometry" />
           </mxCell>
@@ -290,7 +312,7 @@
         <mxCell id="sub" value="文章通过两张关联表分别连接标签和分类。每条关联只属于一篇文章和一个标签或分类。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="HonoBlog     /     SQLite   V12       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#225BA2;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="HonoBlog     /     SQLite   V18       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#225BA2;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="key" value="主外键 = 主键兼外键　 ·　 多个主键字段组成联合主键　 ·　 ? 可空" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -347,7 +369,7 @@
         <mxCell id="posts-slug" value="" vertex="1" parent="posts" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
           <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-slug-0" value="唯一" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#225BA2;fontStyle=1;fontSize=15;fillColor=#E9F2FE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="posts-slug-0" value="部分唯一" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#225BA2;fontStyle=1;fontSize=15;fillColor=#E9F2FE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
         </mxCell>
         <mxCell id="posts-slug-1" value="网址标识" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -892,16 +914,16 @@
         <mxCell id="pair-categories" value="同一篇文章不能重复绑定同一分类。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="670" y="660" width="480" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="visibility-head" value="发布与删除" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#225BA2;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="visibility-head" value="发布、搜索与删除" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#225BA2;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="670" y="850" width="1000" height="30" as="geometry" />
         </mxCell>
         <mxCell id="visibility-0" value="只有 status 为 published 且 deleted_at 为空的文章才会公开。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="670" y="890" width="1000" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="visibility-1" value="软删除保留原记录和关联，网址标识仍受唯一约束。物理删除文章时，两张关联表会级联清除对应记录。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="visibility-1" value="移入回收站即释放网址，恢复时检查冲突并存为草稿。彻底删除会清理标签关系、分类关系、评论及点赞。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="670" y="920" width="1000" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="visibility-2" value="编辑时用 version 检查并发冲突。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="visibility-2" value="FTS5 索引 posts_fts 同步标题、摘要和正文。三个字符以下使用子串匹配。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="670" y="950" width="1000" height="30" as="geometry" />
         </mxCell>
       </root>
@@ -915,10 +937,10 @@
         <mxCell id="title" value="03　评论与点赞" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=34;fontColor=#0B706B;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="20" width="990" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="实线为数据库外键，虚线为按页面或点赞身份匹配的业务关联。两侧摘要仅列出相关字段。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="sub" value="评论统一关联评论页面。文章、独立页面和友链页各自拥有稳定的页面标识。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="HonoBlog     /     SQLite   V12       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#0B706B;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="HonoBlog     /     SQLite   V18       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#0B706B;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="key" value="主外键 = 主键兼外键　 ·　 多个主键字段组成联合主键　 ·　 ? 可空" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -954,7 +976,7 @@
         </UserObject>
         <UserObject id="posts" label="文章　posts　· 摘要" link="data:page/id,hono-p2" data-model-id="posts" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="文章 · posts　｜　20 个字段">
           <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#225BA2;swimlaneFillColor=#FFFFFF;strokeColor=#225BA2;html=1;fontFamily=Microsoft YaHei;">
-            <mxGeometry x="50" y="170" width="480" height="170" as="geometry" />
+            <mxGeometry x="50" y="150" width="480" height="130" as="geometry" />
           </mxCell>
         </UserObject>
         <mxCell id="posts-id" value="" vertex="1" parent="posts" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
@@ -975,7 +997,7 @@
         <mxCell id="posts-slug" value="" vertex="1" parent="posts" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
           <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-slug-0" value="唯一" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#225BA2;fontStyle=1;fontSize=15;fillColor=#E9F2FE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="posts-slug-0" value="部分唯一" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#225BA2;fontStyle=1;fontSize=15;fillColor=#E9F2FE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
         </mxCell>
         <mxCell id="posts-slug-1" value="网址标识" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -987,24 +1009,59 @@
         <mxCell id="posts-slug-3" value="TEXT" vertex="1" parent="posts-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-comments" value="" vertex="1" parent="posts" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
-          <mxGeometry x="0" y="130" width="480" height="40" as="geometry" />
+        <UserObject id="comment_pages" label="评论页面　comment_pages" data-model-id="comment_pages" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="评论页面 · comment_pages　｜　3 个字段">
+          <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#0B706B;swimlaneFillColor=#FFFFFF;strokeColor=#0B706B;html=1;fontFamily=Microsoft YaHei;">
+            <mxGeometry x="50" y="420" width="480" height="170" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="comment_pages-id" value="" vertex="1" parent="comment_pages" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="50" width="480" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-comments-0" value="" vertex="1" parent="posts-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#225BA2;fontStyle=1;fontSize=15;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="comment_pages-id-0" value="主键" vertex="1" parent="comment_pages-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#0B706B;fontStyle=1;fontSize=15;fillColor=#E2F4F0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-comments-1" value="允许评论" vertex="1" parent="posts-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="comment_pages-id-1" value="页面标识" vertex="1" parent="comment_pages-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#0B706B;fontStyle=1;fontSize=17;fillColor=#E2F4F0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-comments-2" value="comments" vertex="1" parent="posts-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
+        <mxCell id="comment_pages-id-2" value="id" vertex="1" parent="comment_pages-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#0B706B;fontStyle=1;fontSize=16;fillColor=#E2F4F0;html=1;fontFamily=Consolas;" connectable="0">
           <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="posts-comments-3" value="INTEGER" vertex="1" parent="posts-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="comment_pages-id-3" value="TEXT" vertex="1" parent="comment_pages-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#0B706B;fontStyle=1;fontSize=14;fillColor=#E2F4F0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-post_id" value="" vertex="1" parent="comment_pages" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-post_id-0" value="唯一外键" vertex="1" parent="comment_pages-post_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#0B706B;fontStyle=1;fontSize=15;fillColor=#E2F4F0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-post_id-1" value="文章编号" vertex="1" parent="comment_pages-post_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-post_id-2" value="post_id" vertex="1" parent="comment_pages-post_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-post_id-3" value="INTEGER?" vertex="1" parent="comment_pages-post_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-page_id" value="" vertex="1" parent="comment_pages" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="130" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-page_id-0" value="唯一外键" vertex="1" parent="comment_pages-page_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#0B706B;fontStyle=1;fontSize=15;fillColor=#E2F4F0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-page_id-1" value="独立页编号" vertex="1" parent="comment_pages-page_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-page_id-2" value="page_id" vertex="1" parent="comment_pages-page_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="comment_pages-page_id-3" value="INTEGER?" vertex="1" parent="comment_pages-page_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
         <UserObject id="pages" label="独立页面　pages　· 摘要" link="data:page/id,hono-p5" data-model-id="pages" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="独立页面 · pages　｜　11 个字段">
           <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#386837;swimlaneFillColor=#FFFFFF;strokeColor=#386837;html=1;fontFamily=Microsoft YaHei;">
-            <mxGeometry x="50" y="410" width="480" height="170" as="geometry" />
+            <mxGeometry x="50" y="700" width="480" height="130" as="geometry" />
           </mxCell>
         </UserObject>
         <mxCell id="pages-id" value="" vertex="1" parent="pages" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
@@ -1035,56 +1092,6 @@
           <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
         </mxCell>
         <mxCell id="pages-slug-3" value="TEXT" vertex="1" parent="pages-slug" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="pages-comments" value="" vertex="1" parent="pages" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
-          <mxGeometry x="0" y="130" width="480" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="pages-comments-0" value="" vertex="1" parent="pages-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#386837;fontStyle=1;fontSize=15;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="pages-comments-1" value="允许评论" vertex="1" parent="pages-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="pages-comments-2" value="comments" vertex="1" parent="pages-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
-          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="pages-comments-3" value="INTEGER" vertex="1" parent="pages-comments" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
-        </mxCell>
-        <UserObject id="public_settings" label="公开设置　public_settings　· 摘要" link="data:page/id,hono-p5" data-model-id="public_settings" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="公开设置 · public_settings　｜　4 个字段">
-          <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#386837;swimlaneFillColor=#FFFFFF;strokeColor=#386837;html=1;fontFamily=Microsoft YaHei;">
-            <mxGeometry x="50" y="660" width="480" height="130" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <mxCell id="public_settings-key" value="" vertex="1" parent="public_settings" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
-          <mxGeometry x="0" y="50" width="480" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-key-0" value="主键" vertex="1" parent="public_settings-key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#386837;fontStyle=1;fontSize=15;fillColor=#EAF4E6;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-key-1" value="配置键" vertex="1" parent="public_settings-key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#386837;fontStyle=1;fontSize=17;fillColor=#EAF4E6;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-key-2" value="key" vertex="1" parent="public_settings-key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#386837;fontStyle=1;fontSize=16;fillColor=#EAF4E6;html=1;fontFamily=Consolas;" connectable="0">
-          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-key-3" value="TEXT" vertex="1" parent="public_settings-key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#386837;fontStyle=1;fontSize=14;fillColor=#EAF4E6;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-value_json" value="" vertex="1" parent="public_settings" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
-          <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-value_json-0" value="" vertex="1" parent="public_settings-value_json" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#386837;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-value_json-1" value="配置内容" vertex="1" parent="public_settings-value_json" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-value_json-2" value="value_json" vertex="1" parent="public_settings-value_json" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
-          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="public_settings-value_json-3" value="TEXT" vertex="1" parent="public_settings-value_json" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
         <UserObject id="comments" label="评论与回复　comments" data-model-id="comments" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="评论与回复 · comments　｜　12 个字段">
@@ -1383,35 +1390,27 @@
             </mxGeometry>
           </mxCell>
         </UserObject>
-        <UserObject id="edge-post-page" label="post:编号" tooltip="应用维护的关联，未声明数据库外键" data-kind="logic">
-          <mxCell parent="1" source="posts" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4117647058823529;entryX=0;entryY=0.18867924528301888;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+        <UserObject id="edge-post-page" label="post:编号" tooltip="comment_pages.post_id → posts.id" data-kind="fk">
+          <mxCell parent="1" source="posts" target="comment_pages" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToOne;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="600.0" y="240" />
-                <mxPoint x="600.0" y="340" />
-              </Array>
+              <mxPoint x="54" y="0" as="offset" />
             </mxGeometry>
           </mxCell>
         </UserObject>
-        <UserObject id="edge-about-page" label="page:编号" tooltip="应用维护的关联，未声明数据库外键" data-kind="logic">
-          <mxCell parent="1" source="pages" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4117647058823529;entryX=0;entryY=0.22641509433962265;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+        <UserObject id="edge-about-page" label="page:编号" tooltip="comment_pages.page_id → pages.id" data-kind="fk">
+          <mxCell parent="1" source="pages" target="comment_pages" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToOne;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="600" y="480" />
-                <mxPoint x="600" y="360" />
-              </Array>
+              <mxPoint x="54" y="0" as="offset" />
             </mxGeometry>
           </mxCell>
         </UserObject>
-        <UserObject id="edge-friends-page" label="友链页开关" tooltip="应用维护的关联，未声明数据库外键" data-kind="hint">
-          <mxCell parent="1" source="public_settings" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=none;endArrow=none;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.8461538461538461;entryX=0.17;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+        <UserObject id="edge-threads" label="" tooltip="comments.page_id → comment_pages.id" data-kind="fk">
+          <mxCell parent="1" source="comment_pages" target="comments" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4117647058823529;entryX=0;entryY=0.20754716981132076;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
             <mxGeometry relative="1" as="geometry">
               <Array as="points">
-                <mxPoint x="600" y="770" />
-                <mxPoint x="600" y="800" />
-                <mxPoint x="751.6" y="800" />
+                <mxPoint x="600.0" y="490" />
+                <mxPoint x="600.0" y="350" />
               </Array>
-              <mxPoint x="-25" y="20" as="offset" />
             </mxGeometry>
           </mxCell>
         </UserObject>
@@ -1499,7 +1498,7 @@
         <mxCell id="sub" value="用户可以拥有多个会话。数据库通过条件唯一索引限制管理员人数，授权状态只供登录流程使用。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="HonoBlog     /     SQLite   V12       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#62509E;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="HonoBlog     /     SQLite   V18       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#62509E;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="key" value="主外键 = 主键兼外键　 ·　 多个主键字段组成联合主键　 ·　 ? 可空" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -2172,7 +2171,7 @@
         <mxCell id="sub" value="这四张表独立存储。页面正文、展示列表和公开配置分别维护，修改时都使用版本号检查冲突。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="HonoBlog     /     SQLite   V12       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#386837;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="HonoBlog     /     SQLite   V18       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#386837;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="key" value="主外键 = 主键兼外键　 ·　 多个主键字段组成联合主键　 ·　 ? 可空" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -2822,10 +2821,10 @@
         <mxCell id="title" value="06　模型与统计" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=34;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="20" width="990" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="模型配置记录当前选择，问答用量保留每次请求的模型标识。访问事件和数据库迁移各自独立记录。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="sub" value="每次提问记录当时使用的模型和协议。访问、审计与问答日志各自设置保留期限，0 表示永久保留。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=18;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="80" width="1130" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="stats" value="HonoBlog     /     SQLite   V12       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="stats" value="HonoBlog     /     SQLite   V18       ·       字段与约束" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=19;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="1210" y="30" width="560" height="40" as="geometry" />
         </mxCell>
         <mxCell id="key" value="主外键 = 主键兼外键　 ·　 多个主键字段组成联合主键　 ·　 ? 可空" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=right;fontSize=16;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
@@ -2999,9 +2998,9 @@
         <mxCell id="model_config-max_output_tokens-3" value="INTEGER" vertex="1" parent="model_config-max_output_tokens" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
-        <UserObject id="chat_usage" label="问答用量　chat_usage" data-model-id="chat_usage" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="问答用量 · chat_usage　｜　10 个字段">
+        <UserObject id="chat_usage" label="问答用量　chat_usage" data-model-id="chat_usage" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="问答用量 · chat_usage　｜　14 个字段">
           <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#9B4B21;swimlaneFillColor=#FFFFFF;strokeColor=#9B4B21;html=1;fontFamily=Microsoft YaHei;">
-            <mxGeometry x="670" y="160" width="480" height="450" as="geometry" />
+            <mxGeometry x="670" y="160" width="480" height="610" as="geometry" />
           </mxCell>
         </UserObject>
         <mxCell id="chat_usage-request_id" value="" vertex="1" parent="chat_usage" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
@@ -3115,7 +3114,7 @@
         <mxCell id="chat_usage-status-0" value="" vertex="1" parent="chat_usage-status" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="chat_usage-status-1" value="终态" vertex="1" parent="chat_usage-status" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="chat_usage-status-1" value="请求状态" vertex="1" parent="chat_usage-status" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
         </mxCell>
         <mxCell id="chat_usage-status-2" value="status" vertex="1" parent="chat_usage-status" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
@@ -3145,7 +3144,7 @@
         <mxCell id="chat_usage-created_at-0" value="" vertex="1" parent="chat_usage-created_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="chat_usage-created_at-1" value="记录时间" vertex="1" parent="chat_usage-created_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+        <mxCell id="chat_usage-created_at-1" value="提问时间" vertex="1" parent="chat_usage-created_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
         </mxCell>
         <mxCell id="chat_usage-created_at-2" value="created_at" vertex="1" parent="chat_usage-created_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
@@ -3154,6 +3153,108 @@
         <mxCell id="chat_usage-created_at-3" value="TEXT" vertex="1" parent="chat_usage-created_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="chat_usage-visitor_key" value="" vertex="1" parent="chat_usage" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="450" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-visitor_key-0" value="" vertex="1" parent="chat_usage-visitor_key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-visitor_key-1" value="访客标识" vertex="1" parent="chat_usage-visitor_key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-visitor_key-2" value="visitor_key" vertex="1" parent="chat_usage-visitor_key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-visitor_key-3" value="TEXT?" vertex="1" parent="chat_usage-visitor_key" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-user_id" value="" vertex="1" parent="chat_usage" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="490" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-user_id-0" value="外键" vertex="1" parent="chat_usage-user_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#FFF0DE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-user_id-1" value="用户编号" vertex="1" parent="chat_usage-user_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-user_id-2" value="user_id" vertex="1" parent="chat_usage-user_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-user_id-3" value="INTEGER?" vertex="1" parent="chat_usage-user_id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-client_ip" value="" vertex="1" parent="chat_usage" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="530" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-client_ip-0" value="" vertex="1" parent="chat_usage-client_ip" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-client_ip-1" value="来源IP" vertex="1" parent="chat_usage-client_ip" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-client_ip-2" value="client_ip" vertex="1" parent="chat_usage-client_ip" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-client_ip-3" value="TEXT?" vertex="1" parent="chat_usage-client_ip" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-protocol" value="" vertex="1" parent="chat_usage" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="570" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-protocol-0" value="" vertex="1" parent="chat_usage-protocol" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-protocol-1" value="接口协议" vertex="1" parent="chat_usage-protocol" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-protocol-2" value="protocol" vertex="1" parent="chat_usage-protocol" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="chat_usage-protocol-3" value="TEXT?" vertex="1" parent="chat_usage-protocol" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <UserObject id="users" label="用户账号　users　· 摘要" link="data:page/id,hono-p4" data-model-id="users" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="用户账号 · users　｜　10 个字段">
+          <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#62509E;swimlaneFillColor=#FFFFFF;strokeColor=#62509E;html=1;fontFamily=Microsoft YaHei;">
+            <mxGeometry x="50" y="600" width="480" height="130" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="users-id" value="" vertex="1" parent="users" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="50" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-id-0" value="主键" vertex="1" parent="users-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#62509E;fontStyle=1;fontSize=15;fillColor=#F0ECFB;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-id-1" value="用户编号" vertex="1" parent="users-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#62509E;fontStyle=1;fontSize=17;fillColor=#F0ECFB;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-id-2" value="id" vertex="1" parent="users-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#62509E;fontStyle=1;fontSize=16;fillColor=#F0ECFB;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-id-3" value="INTEGER" vertex="1" parent="users-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#62509E;fontStyle=1;fontSize=14;fillColor=#F0ECFB;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-login" value="" vertex="1" parent="users" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-login-0" value="" vertex="1" parent="users-login" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#62509E;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-login-1" value="登录名" vertex="1" parent="users-login" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-login-2" value="login" vertex="1" parent="users-login" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="users-login-3" value="TEXT" vertex="1" parent="users-login" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <UserObject id="edge-asks" label="账号提问" tooltip="chat_usage.user_id → users.id" data-kind="fk">
+          <mxCell parent="1" source="users" target="chat_usage" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#284962;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#284962;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5384615384615384;entryX=0;entryY=0.8360655737704918;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;">
+            <mxGeometry relative="1" as="geometry">
+              <mxPoint x="0" y="-18" as="offset" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
         <UserObject id="page_views" label="页面访问　page_views" data-model-id="page_views" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="页面访问 · page_views　｜　5 个字段">
           <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#9B4B21;swimlaneFillColor=#FFFFFF;strokeColor=#9B4B21;html=1;fontFamily=Microsoft YaHei;">
             <mxGeometry x="1290" y="160" width="480" height="250" as="geometry" />
@@ -3236,7 +3337,7 @@
         </mxCell>
         <UserObject id="schema_migrations" label="数据库迁移　schema_migrations" data-model-id="schema_migrations" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="数据库迁移 · schema_migrations　｜　3 个字段">
           <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#9B4B21;swimlaneFillColor=#FFFFFF;strokeColor=#9B4B21;html=1;fontFamily=Microsoft YaHei;">
-            <mxGeometry x="1290" y="530" width="480" height="170" as="geometry" />
+            <mxGeometry x="1290" y="450" width="480" height="170" as="geometry" />
           </mxCell>
         </UserObject>
         <mxCell id="schema_migrations-version" value="" vertex="1" parent="schema_migrations" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
@@ -3284,8 +3385,73 @@
         <mxCell id="schema_migrations-applied_at-3" value="TEXT" vertex="1" parent="schema_migrations-applied_at" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
         </mxCell>
+        <UserObject id="log_retention" label="日志保留　log_retention" data-model-id="log_retention" data-kind="table" data-source="backend/src/database/migrations.ts" tooltip="日志保留 · log_retention　｜　4 个字段">
+          <mxCell vertex="1" parent="1" style="shape=table;startSize=50;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=0;columnLines=0;horizontal=1;align=left;spacingLeft=14;fontStyle=1;fontSize=20;fontColor=#FFFFFF;strokeWidth=1.4;fillColor=#9B4B21;swimlaneFillColor=#FFFFFF;strokeColor=#9B4B21;html=1;fontFamily=Microsoft YaHei;">
+            <mxGeometry x="1290" y="675" width="480" height="210" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="log_retention-id" value="" vertex="1" parent="log_retention" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="50" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-id-0" value="主键" vertex="1" parent="log_retention-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#FFF0DE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-id-1" value="固定编号" vertex="1" parent="log_retention-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#9B4B21;fontStyle=1;fontSize=17;fillColor=#FFF0DE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-id-2" value="id" vertex="1" parent="log_retention-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#9B4B21;fontStyle=1;fontSize=16;fillColor=#FFF0DE;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-id-3" value="INTEGER" vertex="1" parent="log_retention-id" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=14;fillColor=#FFF0DE;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-views_days" value="" vertex="1" parent="log_retention" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="90" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-views_days-0" value="" vertex="1" parent="log_retention-views_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-views_days-1" value="访问保留天数" vertex="1" parent="log_retention-views_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-views_days-2" value="views_days" vertex="1" parent="log_retention-views_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-views_days-3" value="INTEGER" vertex="1" parent="log_retention-views_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-audit_days" value="" vertex="1" parent="log_retention" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="130" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-audit_days-0" value="" vertex="1" parent="log_retention-audit_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-audit_days-1" value="审计保留天数" vertex="1" parent="log_retention-audit_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-audit_days-2" value="audit_days" vertex="1" parent="log_retention-audit_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#FFFFFF;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-audit_days-3" value="INTEGER" vertex="1" parent="log_retention-audit_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#FFFFFF;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-chat_days" value="" vertex="1" parent="log_retention" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;strokeColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=16;html=1;fontFamily=Microsoft YaHei;">
+          <mxGeometry x="0" y="170" width="480" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-chat_days-0" value="" vertex="1" parent="log_retention-chat_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#9B4B21;fontStyle=1;fontSize=15;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="0" y="0" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-chat_days-1" value="问答保留天数" vertex="1" parent="log_retention-chat_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=17;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="70" y="0" width="130" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-chat_days-2" value="chat_days" vertex="1" parent="log_retention-chat_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=left;spacingLeft=6;fontColor=#132C46;fontStyle=0;fontSize=16;fillColor=#F3F6FA;html=1;fontFamily=Consolas;" connectable="0">
+          <mxGeometry x="200" y="0" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="log_retention-chat_days-3" value="INTEGER" vertex="1" parent="log_retention-chat_days" style="shape=partialRectangle;top=0;left=0;right=0;bottom=1;strokeColor=#D8E1EB;strokeWidth=0.8;overflow=hidden;whiteSpace=nowrap;align=center;fontColor=#4B6074;fontStyle=0;fontSize=14;fillColor=#F3F6FA;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="400" y="0" width="80" height="40" as="geometry" />
+        </mxCell>
         <UserObject id="edge-snapshot" label="模型快照" tooltip="应用维护的关联，未声明数据库外键" data-kind="hint">
-          <mxCell parent="1" source="model_config" target="chat_usage" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=none;endArrow=none;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4634146341463415;entryX=0;entryY=0.24444444444444444;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
+          <mxCell parent="1" source="model_config" target="chat_usage" edge="1" style="edgeStyle=none;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2.1;startSize=12;endSize=12;startFill=0;endFill=0;startArrow=none;endArrow=none;strokeColor=#AD5C16;fontFamily=Microsoft YaHei;fontSize=16;fontColor=#AD5C16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.4634146341463415;entryX=0;entryY=0.18032786885245902;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;">
             <mxGeometry relative="1" as="geometry">
               <Array as="points">
                 <mxPoint x="600.0" y="350" />
@@ -3295,40 +3461,31 @@
           </mxCell>
         </UserObject>
         <mxCell id="config-head" value="单模型配置" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="50" y="660" width="510" height="30" as="geometry" />
+          <mxGeometry x="50" y="755" width="510" height="30" as="geometry" />
         </mxCell>
         <mxCell id="config-0" value="固定编号为 1，整站最多启用一套配置。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="50" y="700" width="510" height="30" as="geometry" />
+          <mxGeometry x="50" y="795" width="510" height="30" as="geometry" />
         </mxCell>
         <mxCell id="config-1" value="上下文默认 131,072 Tokens。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="50" y="730" width="510" height="30" as="geometry" />
+          <mxGeometry x="50" y="825" width="510" height="30" as="geometry" />
         </mxCell>
         <mxCell id="config-2" value="单次最大输出默认 32,768 Tokens，" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="50" y="760" width="510" height="30" as="geometry" />
+          <mxGeometry x="50" y="855" width="510" height="30" as="geometry" />
         </mxCell>
         <mxCell id="config-3" value="同时受模型能力与剩余上下文限制。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="50" y="790" width="510" height="30" as="geometry" />
+          <mxGeometry x="50" y="885" width="510" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="usage-head" value="一轮问答一条记录" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="670" y="700" width="500" height="30" as="geometry" />
+        <mxCell id="usage-head" value="问答身份与用量" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="670" y="790" width="500" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="usage-0" value="模型标识取自本次调用，切换模型不改历史。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="670" y="740" width="500" height="30" as="geometry" />
+        <mxCell id="usage-0" value="每日限额为每位游客 20 次、每个账号 100 次。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="670" y="830" width="500" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="usage-1" value="用量与工具明细分别保存为 JSON。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="670" y="770" width="500" height="30" as="geometry" />
+        <mxCell id="usage-1" value="北京时间零点重置，按请求开始时间归属。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="670" y="860" width="500" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="usage-2" value="这张表不保存用户提问或模型回答的原文。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="670" y="800" width="500" height="30" as="geometry" />
-        </mxCell>
-        <mxCell id="view-note-head" value="访问与迁移" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=20;fontColor=#9B4B21;fontStyle=1;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="1290" y="760" width="490" height="30" as="geometry" />
-        </mxCell>
-        <mxCell id="view-note-0" value="访问事件按事件编号去重，访客按标识去重。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="1290" y="800" width="490" height="30" as="geometry" />
-        </mxCell>
-        <mxCell id="view-note-1" value="迁移记录按版本号去重，应用启动时补齐缺失版本。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
-          <mxGeometry x="1290" y="830" width="490" height="30" as="geometry" />
+        <mxCell id="usage-2" value="历史记录保留原用量，不补填身份。" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
+          <mxGeometry x="670" y="890" width="500" height="30" as="geometry" />
         </mxCell>
         <mxCell id="source" value="结构来源　backend/src/database/migrations.ts　　 ·　　 业务关联依据　comments.ts、overview.ts、auth.ts、models.ts 与 chat.ts" vertex="1" parent="1" style="text;strokeColor=none;fillColor=none;spacing=0;verticalAlign=middle;align=left;fontSize=17;fontColor=#4B6074;fontStyle=0;html=1;fontFamily=Microsoft YaHei;" connectable="0">
           <mxGeometry x="50" y="940" width="1720" height="40" as="geometry" />

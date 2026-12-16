@@ -9,17 +9,25 @@ import { ApiRequestError } from "../../common/api";
 import { applyTheme, theme } from "../../admin/theme";
 
 const route = useRoute(), router = useRouter(), password = ref(""), loading = ref(false), error = ref(""), showPassword = ref(false);
-const oauthConfigured = ref(true), showKey = ref(false);
+const initializing = ref(true), oauthConfigured = ref(true), showKey = ref(false);
 const oauthForm = reactive({ clientId: "", clientSecret: "", callbackUrl: "" });
 const user = computed(() => session.user), needsOAuthSetup = computed(() => session.needsSetup && !oauthConfigured.value);
 const themeOffset = computed(() => ({ light: 4, system: 36, dark: 68 }[theme.value]));
 const messages: Record<string, string> = { expired:'登录已过期，请重新登录。', forbidden: "当前 GitHub 账号已登录，但没有后台管理权限。", oauth: "GitHub 授权已失效或资料读取失败，请重新登录。", cancelled: "已取消 GitHub 授权，未创建账号或会话。" };
-onMounted(async () => {
-  await restoreSession(true);
-  try { oauthConfigured.value = (await authApi.status()).configured; } catch { oauthConfigured.value = true; }
-  if (needsOAuthSetup.value) oauthForm.callbackUrl = `${location.origin}/api/auth/github/callback`;
-  error.value = typeof route.query.reason === "string" ? messages[route.query.reason] ?? "" : "";
-});
+async function initialize() {
+  initializing.value = true;
+  try {
+    const [, status] = await Promise.all([restoreSession(), authApi.status().catch(() => null)]);
+    oauthConfigured.value = status?.configured ?? true;
+    if (needsOAuthSetup.value) oauthForm.callbackUrl = `${location.origin}/api/auth/github/callback`;
+    error.value = typeof route.query.reason === "string" ? messages[route.query.reason] ?? "" : "";
+  } catch {
+    error.value = "无法读取登录状态，请重试。";
+  } finally {
+    initializing.value = false;
+  }
+}
+onMounted(initialize);
 async function login() {
   error.value = ""; loading.value = true;
   try {
@@ -36,7 +44,9 @@ async function logout() { try { await authApi.logout(); } catch { /* 清理本�
   <main class="reference-login-page"><div class="reference-login-box"><div class="reference-login-theme"><div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="登录页主题"><div class="theme-thumb" :style="{ transform: `translateX(${themeOffset}px)` }" /><div class="theme-buttons"><button v-for="item in ['light','system','dark']" :key="item" type="button" :aria-label="item" :aria-checked="theme === item" role="radio" @click="applyTheme(item as 'light' | 'system' | 'dark')"><i class="iconfont" :class="`icon-${item === 'light' ? 'sun' : item === 'dark' ? 'moon' : 'computer'}`" /></button></div></div></div></div>
     <div class="reference-login-left" aria-hidden="true"><img src="/images/geeker-admin/login_left.png" alt="内容管理插画"></div>
     <section class="reference-login-form" aria-labelledby="login-title"><div class="reference-login-logo"><img src="/images/hanbing.jpg" alt="站长头像"><h2 id="login-title">Blog Admin</h2></div>
-      <template v-if="user?.role === 'user'"><p class="login-permission"><UserAvatar :src="user.avatarUrl"/> 已登录为 <strong>{{ user.displayName }}</strong>（@{{ user.login }}）。此账号可以使用前台身份，但没有后台管理权限。</p><div class="reference-login-buttons"><a class="btn" href="/">返回博客</a><button class="btn btn-primary" type="button" @click="logout">退出账号</button></div></template>
+      <p v-if="initializing" role="status">正在读取登录状态…</p>
+      <p v-else-if="!session.loaded" class="login-error" role="alert">{{ error }} <button class="btn" type="button" @click="initialize">重试</button></p>
+      <template v-else-if="user?.role === 'user'"><p class="login-permission"><UserAvatar :src="user.avatarUrl"/> 已登录为 <strong>{{ user.displayName }}</strong>（@{{ user.login }}）。此账号可以使用前台身份，但没有后台管理权限。</p><div class="reference-login-buttons"><a class="btn" href="/">返回博客</a><button class="btn btn-primary" type="button" @click="logout">退出账号</button></div></template>
       <form v-else id="admin-login-form" :class="{ 'login-setup': needsOAuthSetup }" @submit.prevent="login">
         <template v-if="needsOAuthSetup">
           <div class="form-group">

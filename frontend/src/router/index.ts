@@ -17,9 +17,10 @@ declare module "vue-router" {
   interface RouteMeta { page?: PageData }
 }
 
-export function createSiteRouter(state: SiteState, navigate: (path: string, settings?: SiteState['settings']) => Promise<PageData>,
-  pageTransition = createPageTransition(), refresh?: () => Promise<SiteState['settings']>) {
-  let latestNavigation = 0;
+export function createSiteRouter(state: SiteState,
+  navigate: (path: string, settings: Promise<SiteState["settings"]> | undefined, signal: AbortSignal) => Promise<PageData>,
+  pageTransition = createPageTransition(), refresh?: (signal: AbortSignal) => Promise<SiteState["settings"]>) {
+  let active: AbortController | undefined;
   const router = createRouter({ history: typeof window === "undefined" ? createMemoryHistory() : createWebHistory(),
     scrollBehavior: pageTransition.scrollBehavior,
     routes: [{ path: "/", component: SiteLayout, children: [
@@ -32,15 +33,17 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
     ] }] });
   router.beforeResolve(async (to, from) => {
     if (typeof window !== "undefined" && from.matched.length > 0) {
-      const navigation = ++latestNavigation;
+      active?.abort();
       if (to.path === "/page/1") return { path: "/", replace: true };
+      const controller = new AbortController();
+      active = controller;
+      const { signal } = controller;
       try {
-        const settings = await refresh?.().catch(() => state.settings);
-        if (navigation !== latestNavigation) return false;
-        const page = settings ? await navigate(to.fullPath,settings) : await navigate(to.fullPath);
-        if (navigation !== latestNavigation) return false;
+        const pendingSettings = refresh?.(signal).catch(() => state.settings);
+        const [settings, page] = await Promise.all([pendingSettings, navigate(to.fullPath, pendingSettings, signal)]);
+        if (signal.aborted) return false;
         if (!(await pageTransition.waitLeave())) return false;
-        if (navigation !== latestNavigation) return false;
+        if (signal.aborted) return false;
         if (settings) {
           state.settings = settings;
           const root = document.documentElement;
@@ -54,11 +57,13 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
         state.page = page;
         state.path = to.path;
       } catch (error) {
-        if (navigation === latestNavigation) {
-          pageTransition.cancelActive();
-          throw error;
-        }
-        return false;
+        if (signal.aborted) return false;
+        pageTransition.cancelActive();
+        throw error;
+      } finally {
+        // 页面加载失败时，停止同次导航尚未完成的分页查询。
+        if (!to.meta.page || to.meta.page.kind === "notfound") controller.abort();
+        if (active === controller) active = undefined;
       }
     } else {
       to.meta.page = state.page;
@@ -70,7 +75,10 @@ export function createSiteRouter(state: SiteState, navigate: (path: string, sett
   });
   router.afterEach((to, _from, failure) => {
     if (failure) {
-      if (isNavigationFailure(failure, NavigationFailureType.duplicated)) pageTransition.cancelActive();
+      if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+        active?.abort();
+        pageTransition.cancelActive();
+      }
       return;
     }
     if (typeof document !== "undefined") applyHead(headFor(state));

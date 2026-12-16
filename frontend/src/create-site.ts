@@ -13,10 +13,10 @@ export function createSiteApp(state: SiteState) {
   app.provide(SITE_STATE_KEY, state);
   app.provide(THEME_KEY, createThemeStore());
   app.provide(PAGE_TRANSITION_KEY, pageTransition);
-  const queries = createBrowserQueries();
-  const router = createSiteRouter(state, async (path, settings) => {
+  const router = createSiteRouter(state, (path, settings, signal) => {
+    const queries = createBrowserQueries(signal);
     return loadSitePage(path, queries.posts, queries.site, settings ?? state.settings);
-  }, pageTransition, async () => queries.site.getSettings());
+  }, pageTransition, async signal => createBrowserQueries(signal).site.getSettings());
   app.use(router);
   return { app, router, pageTransition };
 }

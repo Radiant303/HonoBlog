@@ -34,8 +34,8 @@ const router = createRouter({ history: createWebHistory(), routes: [
 const app = createApp(AdminApp);
 installNavigationProgress(app, router);
 router.beforeEach(async (to) => {
-  const state = await restoreSession();
   if (to.name === "login") return true;
+  const state = await restoreSession();
   if (!state.user) return { name: "login", query: { returnTo: to.fullPath } };
   if (state.user.role !== "admin") return { name: "login", query: { reason: "forbidden" } };
   return true;

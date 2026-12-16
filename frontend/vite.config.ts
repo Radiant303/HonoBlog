@@ -1,5 +1,5 @@
 import vue from "@vitejs/plugin-vue";
-import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { defaultClientConditions, loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -20,7 +20,7 @@ function siteRenderer(backendOrigin: string): Plugin {
           } else if (auth.user.role !== "admin") {
             response.statusCode = 302; response.setHeader("location", "/admin/login?reason=forbidden"); response.end(); return;
           }
-          const html = await server.transformIndexHtml(request.url!, readFileSync(resolve(import.meta.dirname, "admin.html"), "utf8"));
+          const html = await server.transformIndexHtml(request.url!, await readFile(resolve(import.meta.dirname, "admin.html"), "utf8"));
           response.statusCode = 200; response.setHeader("content-type", "text/html; charset=utf-8");
           response.setHeader("cache-control", "no-store"); response.setHeader("x-robots-tag", "noindex, nofollow"); response.end(html); return;
         }

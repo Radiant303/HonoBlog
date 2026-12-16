@@ -134,6 +134,23 @@ describe("page transition timing and scroll positions", () => {
 });
 
 describe("route page snapshots", () => {
+  it("starts page loading during settings refresh and falls back to current settings on failure", async () => {
+    const source = state();
+    let fail!: () => void;
+    const refresh = () => new Promise<SiteState["settings"]>((_, reject) => { fail = () => reject(new Error("offline")); });
+    const navigate = vi.fn(async () => about);
+    const router = createSiteRouter(source, navigate, createPageTransition(), refresh);
+    await router.push("/");
+    const navigation = router.push("/about");
+    await flushPromises();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(source.page).toBe(home);
+    fail();
+    await navigation;
+    expect(source.settings).toBe(settings);
+    expect(source.page).toBe(about);
+  });
+
   it("keeps the outgoing page on its own data when shared state changes", async () => {
     const source = reactive(state());
     const Reader = defineComponent({ setup() {
@@ -158,7 +175,7 @@ describe("route page snapshots", () => {
     const transition = createPageTransition();
     let resolveOld!: (page: PageData) => void;
     let resolveLatest!: (page: PageData) => void;
-    const navigate = vi.fn((path: string) => new Promise<PageData>((resolve) => {
+    const navigate = vi.fn((path: string, _settings: unknown, _signal: AbortSignal) => new Promise<PageData>((resolve) => {
       if (path === "/archives") resolveOld = resolve;
       else resolveLatest = resolve;
     }));
@@ -169,6 +186,8 @@ describe("route page snapshots", () => {
     await flushPromises();
     const latestNavigation = router.push("/projects");
     await flushPromises();
+    expect(navigate.mock.calls[0]![2].aborted).toBe(true);
+    expect(navigate.mock.calls[1]![2].aborted).toBe(false);
     const projects: PageData = { kind: "projects", title: "项目", description: "", items: [], totalWords: 0 };
     resolveLatest(projects);
     await flushPromises();

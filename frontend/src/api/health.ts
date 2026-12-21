@@ -5,13 +5,19 @@ import {
 } from "../common/api";
 
 function isHealthResponse(value: unknown): value is HealthResponse {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<HealthResponse>;
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+
+  const response = value as Partial<HealthResponse>;
+
+  if (response.status !== "ok" || response.database !== "ok") {
+    return false;
+  }
+
   return (
-    candidate.status === "ok" &&
-    candidate.database === "ok" &&
-    typeof candidate.migrationVersion === "number" &&
-    typeof candidate.requestId === "string"
+    typeof response.migrationVersion === "number" &&
+    typeof response.requestId === "string"
   );
 }
 

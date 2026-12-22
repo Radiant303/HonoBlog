@@ -8,27 +8,74 @@ export function calculateReadingProgress(scrollY: number, articleTop: number, ar
 }
 
 export function useReadingProgress(headings: Ref<Heading[]>, toc: Ref<HTMLElement | null>) {
-  const progress = ref(0), active = ref("");
-  let frame = 0, previous = 0;
-  function update() {
+  const progress = ref(0);
+  const active = ref("");
+  let frame = 0;
+  let previousScrollY = 0;
+
+  function update(): void {
     const article = document.getElementById("markdown-wrapper");
     if (!article) return;
-    progress.value = calculateReadingProgress(window.scrollY, article.offsetTop, article.offsetHeight, window.innerHeight);
-    const elements = headings.value.map((heading) => ({ heading, element: document.getElementById(heading.id) })).filter((item) => item.element);
-    let current = elements.find((item) => item.element!.getBoundingClientRect().top <= 80)?.heading.id ?? elements[0]?.heading.id ?? "";
-    for (const item of elements) if (item.element!.getBoundingClientRect().top <= 80) current = item.heading.id;
-    const direction = window.scrollY >= previous ? 1 : -1;
-    previous = window.scrollY;
-    active.value = current;
-    const item = toc.value?.querySelector<HTMLElement>(`[data-heading-index="${headings.value.findIndex((h) => h.id === current)}"]`);
-    if (item && toc.value) {
-      if (direction < 0 && item.offsetTop < toc.value.scrollTop) toc.value.scrollTop = item.offsetTop - toc.value.clientHeight + item.offsetHeight;
-      else if (direction > 0 && item.offsetTop + item.offsetHeight > toc.value.scrollTop + toc.value.clientHeight) toc.value.scrollTop = item.offsetTop;
+    const scrollY = window.scrollY;
+    progress.value = calculateReadingProgress(scrollY, article.offsetTop, article.offsetHeight, window.innerHeight);
+
+    let fallbackId = "";
+    let fallbackIndex = -1;
+    let currentId = "";
+    let currentIndex = -1;
+    for (let index = 0; index < headings.value.length; index++) {
+      const heading = headings.value[index];
+      if (!heading) continue;
+      const element = document.getElementById(heading.id);
+      if (!element) continue;
+      if (fallbackIndex < 0) {
+        fallbackId = heading.id;
+        fallbackIndex = index;
+      }
+      if (element.getBoundingClientRect().top <= 80) {
+        currentId = heading.id;
+        currentIndex = index;
+      }
+    }
+    if (currentIndex < 0) {
+      currentId = fallbackId;
+      currentIndex = fallbackIndex;
+    }
+
+    const direction = scrollY >= previousScrollY ? 1 : -1;
+    previousScrollY = scrollY;
+    active.value = currentId;
+
+    const tocElement = toc.value;
+    const item = tocElement?.querySelector<HTMLElement>(`[data-heading-index="${currentIndex}"]`);
+    if (item && tocElement) {
+      const itemTop = item.offsetTop;
+      if (direction < 0 && itemTop < tocElement.scrollTop) {
+        tocElement.scrollTop = itemTop - tocElement.clientHeight + item.offsetHeight;
+      } else if (direction > 0 && itemTop + item.offsetHeight > tocElement.scrollTop + tocElement.clientHeight) {
+        tocElement.scrollTop = itemTop;
+      }
     }
   }
-  function scroll() { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); }
-  watch(headings, () => { if (typeof window !== "undefined") requestAnimationFrame(update); });
-  onMounted(() => { window.addEventListener("scroll", scroll, { passive: true }); window.addEventListener("resize", scroll); update(); });
-  onBeforeUnmount(() => { cancelAnimationFrame(frame); window.removeEventListener("scroll", scroll); window.removeEventListener("resize", scroll); });
+
+  function scheduleUpdate(): void {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  }
+
+  watch(headings, () => {
+    if (typeof window !== "undefined") scheduleUpdate();
+  });
+  onMounted(() => {
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    update();
+  });
+  onBeforeUnmount(() => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    window.removeEventListener("scroll", scheduleUpdate);
+    window.removeEventListener("resize", scheduleUpdate);
+  });
   return { progress, active };
 }

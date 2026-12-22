@@ -1,6 +1,7 @@
 import type { SQLQueryBindings } from "bun:sqlite";
 import { AppError } from "../common/common";
 import type {
+  AdminPostFilters,
   PostListQuery,
   PostRecord,
   PostSearchQuery,
@@ -15,7 +16,7 @@ import type { AppDatabase } from "./connection";
 export const PUBLIC_POST_CONDITION = "p.status = 'published' AND p.deleted_at IS NULL";
 
 export function postTextFilter(text: string, scope: PostSearchQuery["scope"]) {
-  // trigram 至少需要三个码点。引号转义后按字面搜索，运算符也当普通字符。
+  // `trigram` 分词至少需要 3 个码点。引号转义后按字面搜索，运算符也当普通字符。
   if (Array.from(text).length >= 3 && !text.includes("\0")) {
     const literal = '"' + asciiLower(text).replaceAll('"', '""') + '"';
     return { sql: "p.id IN (SELECT rowid FROM posts_fts WHERE posts_fts MATCH ?)",
@@ -158,6 +159,60 @@ export class PostRepository {
         .filter((category) => category.post_id === row.id)
         .map(({ id, name, slug }) => ({ id, name, slug })),
     }));
+  }
+
+  private buildAdminListFilter(filters: AdminPostFilters): {
+    where: string;
+    params: SQLQueryBindings[];
+    timeColumn: string;
+  } {
+    const conditions = [filters.trash ? "p.deleted_at IS NOT NULL" : "p.deleted_at IS NULL"];
+    const params: SQLQueryBindings[] = [];
+    for (const field of ["title", "content"] as const) {
+      const value = filters[field];
+      if (!value) continue;
+      const match = postTextFilter(value, field);
+      conditions.push(match.sql);
+      params.push(...match.params);
+    }
+    if (filters.status) {
+      conditions.push("p.status = ?");
+      params.push(filters.status);
+    }
+    if (filters.category) {
+      conditions.push("EXISTS (SELECT 1 FROM posts_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND (c.slug = ? COLLATE NOCASE OR c.name = ? COLLATE NOCASE))");
+      params.push(filters.category, filters.category);
+    }
+    if (filters.tags) {
+      conditions.push("EXISTS (SELECT 1 FROM posts_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND instr(lower(t.name), lower(?)) > 0)");
+      params.push(filters.tags);
+    }
+    const timeColumn = filters.trash ? "p.deleted_at" : "p.updated_at";
+    if (filters.from) {
+      conditions.push(`${timeColumn} >= ?`);
+      params.push(filters.from);
+    }
+    if (filters.to) {
+      conditions.push(`${timeColumn} <= ?`);
+      params.push(filters.to);
+    }
+    return { where: conditions.join(" AND "), params, timeColumn };
+  }
+
+  listForAdmin(filters: AdminPostFilters): { items: Array<PostRecord & { ip: string | null }>; total: number } {
+    const { where, params, timeColumn } = this.buildAdminListFilter(filters);
+    const countRow = this.database.query<{ count: number }>(`SELECT COUNT(*) AS count FROM posts p WHERE ${where};`).get(...params);
+    const total = countRow?.count ?? 0;
+    const rows = this.database.query<PostRow & { ip: string | null }>(`SELECT p.*, p.last_edit_ip AS ip FROM posts p WHERE ${where}
+      ORDER BY ${timeColumn} DESC, p.id DESC LIMIT ? OFFSET ?;`).all(...params, filters.pageSize, (filters.page - 1) * filters.pageSize);
+    const items = this.attachTaxonomies(rows).map((post, index) => ({ ...post, ip: rows[index]?.ip ?? null }));
+    return { items, total };
+  }
+
+  listTaxonomyOptions(): { tags: TaxonomyRecord[]; categories: TaxonomyRecord[] } {
+    const tags = this.database.query<TaxonomyRecord>("SELECT id, name, slug FROM tags ORDER BY name;").all();
+    const categories = this.database.query<TaxonomyRecord>("SELECT id, name, slug FROM categories ORDER BY name;").all();
+    return { tags, categories };
   }
 
   getById(id: number): PostRecord | null {

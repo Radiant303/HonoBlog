@@ -1,45 +1,38 @@
-import type { SQLQueryBindings } from "bun:sqlite";
 import { AppError } from "../../common/common";
-import type { PostWriteInput } from "../../common/posts";
+import type { AdminPostFilters, PostWriteInput } from "../../common/posts";
 import type { AppDatabase } from "../../database/connection";
-import { postTextFilter, type PostRepository } from "../../database/posts";
+import type { PostRepository } from "../../database/posts";
 import { AuthRepository } from "../../database/auth";
 import { assertInteger, assertText, normalizePostSlug } from "../../utils/text";
 import { renderMarkdown } from "../markdown";
 import { PostWriteService } from "./write";
 
-export interface AdminPostFilters {
-  page: number; pageSize: number; title?: string; content?: string; tags?: string;
-  status?: "draft" | "published"; category?: string; from?: string; to?: string; trash?: boolean;
-}
+export type { AdminPostFilters } from "../../common/posts";
+
 export class AdminPostService {
   private readonly auditLog: AuthRepository;
   constructor(private readonly database: AppDatabase, private readonly posts: PostRepository,
     readonly write: PostWriteService = new PostWriteService(database, posts)) {
     this.auditLog = new AuthRepository(database);
   }
+
+  /**
+   * 分页查询管理后台文章列表，按当前筛选排序并附带标签、分类和最后编辑 IP。
+   * @param filters 已规范化的筛选和分页参数，默认按未删除文章过滤。
+   * @returns 当前页文章、分页信息和总数。
+   * @throws {Error} 数据库查询失败时抛出。
+   */
   list(filters: AdminPostFilters) {
-    const conditions = [filters.trash ? "p.deleted_at IS NOT NULL" : "p.deleted_at IS NULL"], params: SQLQueryBindings[] = [];
-    for (const field of ["title", "content"] as const) {
-      const value = filters[field];
-      if (!value) continue;
-      const match = postTextFilter(value, field);
-      conditions.push(match.sql);
-      params.push(...match.params);
-    }
-    if (filters.status) { conditions.push("p.status = ?"); params.push(filters.status); }
-    if (filters.category) { conditions.push("EXISTS (SELECT 1 FROM posts_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.post_id = p.id AND (c.slug = ? COLLATE NOCASE OR c.name = ? COLLATE NOCASE))"); params.push(filters.category, filters.category); }
-    if (filters.tags) { conditions.push("EXISTS (SELECT 1 FROM posts_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.post_id = p.id AND instr(lower(t.name), lower(?)) > 0)"); params.push(filters.tags); }
-    const timeColumn = filters.trash ? 'p.deleted_at' : 'p.updated_at';
-    if (filters.from) { conditions.push(`${timeColumn} >= ?`); params.push(filters.from); }
-    if (filters.to) { conditions.push(`${timeColumn} <= ?`); params.push(filters.to); }
-    const where = conditions.join(" AND ");
-    const total = this.database.query<{ count: number }>(`SELECT COUNT(*) AS count FROM posts p WHERE ${where};`).get(...params)!.count;
-    const rows = this.database.query<{ id: number; ip: string | null }>(`SELECT p.id, p.last_edit_ip AS ip FROM posts p WHERE ${where}
-      ORDER BY ${timeColumn} DESC, p.id DESC LIMIT ? OFFSET ?;`).all(...params, filters.pageSize, (filters.page - 1) * filters.pageSize);
-    const items = rows.map(({ id, ip }) => ({ ...this.posts.getById(id)!, ip }));
-    return { items, page: filters.page, pageSize: filters.pageSize, total, hasMore: filters.page * filters.pageSize < total };
+    const { items, total } = this.posts.listForAdmin(filters);
+    return {
+      items,
+      page: filters.page,
+      pageSize: filters.pageSize,
+      total,
+      hasMore: filters.page * filters.pageSize < total,
+    };
   }
+
   get(id: number) {
     const post = this.posts.getById(assertInteger(id, "id", 1, Number.MAX_SAFE_INTEGER));
     if (!post || post.deletedAt) throw new AppError("NOT_FOUND", "文章不存在。", 404);
@@ -64,10 +57,16 @@ export class AdminPostService {
       return { id, action };
     });
   }
+
+  /**
+   * 查询后台编辑器可用的全部标签和分类选项，按名称升序排列。
+   * @returns 标签与分类选项列表。
+   * @throws {Error} 数据库查询失败时抛出。
+   */
   taxonomies() {
-    return { tags: this.database.query("SELECT id, name, slug FROM tags ORDER BY name;").all(),
-      categories: this.database.query("SELECT id, name, slug FROM categories ORDER BY name;").all() };
+    return this.posts.listTaxonomyOptions();
   }
+
   deleteCategory(id: number, actorUserId: number) {
     assertInteger(id, "分类 ID", 1, Number.MAX_SAFE_INTEGER);
     return this.database.transaction(() => {

@@ -112,6 +112,29 @@ export interface PostListQuery {
   category?: string;
 }
 
+export interface AdminPostFilters {
+  /** 页码，从 1 开始的正整数，无默认值。 */
+  page: number;
+  /** 每页条数，正整数；管理路由将输入限制在 1～100，无默认值。 */
+  pageSize: number;
+  /** 可选标题搜索词，使用字面匹配，省略或空字符串时不过滤。 */
+  title?: string;
+  /** 可选正文搜索词，使用字面匹配，省略或空字符串时不过滤。 */
+  content?: string;
+  /** 可选标签名称搜索词，按名称子串忽略大小写匹配，省略或空字符串时不过滤。 */
+  tags?: string;
+  /** 可选发布状态筛选，只接受 draft 或 published，省略时不按状态过滤。 */
+  status?: PostStatus;
+  /** 可选分类名称或 slug，忽略大小写匹配，省略或空字符串时不过滤。 */
+  category?: string;
+  /** 可选起始时间 ISO 字符串，按更新时间或删除时间包含边界过滤。 */
+  from?: string;
+  /** 可选结束时间 ISO 字符串，按更新时间或删除时间包含边界过滤。 */
+  to?: string;
+  /** 是否查询回收站，默认 `false` 或未传时查询未删除文章。 */
+  trash?: boolean;
+}
+
 export interface TaxonomyListQuery {
   page: number;
   pageSize: number;

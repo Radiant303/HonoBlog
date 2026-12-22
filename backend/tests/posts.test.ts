@@ -6,6 +6,7 @@ import { AppError } from "../src/common/common";
 import type { PagedResult, PublicPostDetail, PublicPostItem } from "../src/common/posts";
 import { createDatabase, latestMigrationVersion } from "../src/database";
 import { renderMarkdown } from "../src/services/markdown";
+import { AdminPostService } from "../src/services/posts/admin";
 import { createTestContext, postInput, type TestContext } from "./helpers";
 
 const contexts: TestContext[] = [];
@@ -349,5 +350,57 @@ describe("public API queries", () => {
     const invalidResponse = await ctx.app.request("/api/public/posts?page=0&pageSize=51");
     expect(invalidResponse.status).toBe(400);
     expect(((await invalidResponse.json()) as { code: string }).code).toBe("INVALID_ARGUMENT");
+  });
+});
+
+describe("admin post list queries", () => {
+  test("后台列表批量加载标签和分类并保持筛选、排序、IP 与固定查询数", async () => {
+    const ctx = await context();
+    const sharedDate = "2024-05-01T00:00:00.000Z";
+    const createdIds: number[] = [];
+    for (let index = 0; index < 4; index++) {
+      const post = await ctx.write.createPublished(postInput({
+        slug: `release-${index}`,
+        title: `版本发布 ${index}`,
+        date: sharedDate,
+        tags: [{ name: "release" }, { name: "news" }],
+        categories: [{ name: "产品动态", slug: "product" }],
+      }), `203.0.113.${index + 1}`);
+      createdIds.push(post.id);
+    }
+    ctx.database.query("UPDATE posts SET updated_at = ? WHERE slug LIKE 'release-%'").run(sharedDate);
+    await ctx.write.createPublished(postInput({
+      slug: "other-note",
+      title: "其他文章",
+      tags: [{ name: "daily" }],
+      categories: [{ name: "随笔", slug: "essay" }],
+    }));
+    const adminPosts = new AdminPostService(ctx.database, ctx.repository, ctx.write);
+    const filters = { page: 1, pageSize: 20, tags: "release", category: "产品动态", status: "published" as const };
+    const expected = adminPosts.list(filters);
+    expect(expected.items.map((post) => post.id)).toEqual([...createdIds].sort((left, right) => right - left));
+    expect(expected.items[0]?.tags.map((tag) => tag.slug)).toEqual(["news", "release"]);
+    expect(expected.items[0]?.categories.map((category) => category.slug)).toEqual(["product"]);
+    expect(expected.items[3]?.ip).toBe("203.0.113.1");
+
+    const originalQuery = ctx.database.query;
+    const statements: string[] = [];
+    ctx.database.query = ((sql: string) => {
+      statements.push(sql);
+      return originalQuery.call(ctx.database, sql);
+    }) as typeof ctx.database.query;
+    let actual: ReturnType<AdminPostService["list"]>;
+    try {
+      actual = adminPosts.list(filters);
+    } finally {
+      ctx.database.query = originalQuery;
+    }
+
+    expect(actual).toEqual(expected);
+    expect(statements.length).toBeLessThanOrEqual(4);
+    expect(adminPosts.taxonomies()).toEqual({
+      tags: expect.arrayContaining([expect.objectContaining({ name: "release" })]),
+      categories: expect.arrayContaining([expect.objectContaining({ slug: "product" })]),
+    });
   });
 });

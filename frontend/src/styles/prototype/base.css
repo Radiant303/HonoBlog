@@ -551,7 +551,7 @@ main {
   position: absolute;
   margin-left: calc(-1 * var(--credit-gap));
   width: var(--credit-gap);
-  /* Only the one-line layout has room for a separator. */
+  /* 只有单行布局才有空间放置分隔符。 */
   height: max(0px, 2lh - 100%);
   overflow: hidden;
 }
@@ -1418,7 +1418,7 @@ main {
   font-family: inherit;
   background: transparent;
 }
-/* Article pages and admin previews use the same two Shiki themes. */
+/* 文章页和管理后台预览共用这两套 Shiki 主题。 */
 .markdown .shiki,
 .markdown .shiki span {
   color: var(--shiki-light, inherit);

@@ -142,7 +142,7 @@ export function useComments(path: string) {
       const raw = sessionStorage.getItem(key); sessionStorage.removeItem(key);
       const saved = raw && JSON.parse(raw);
       if (saved && typeof saved.value === 'string' && Date.now()-saved.time < 900000) { draft.value = saved.value; reply.value = saved.reply; }
-    } catch { /* Storage can be unavailable. */ }
+    } catch { /* 浏览器禁用会话存储时跳过草稿恢复。 */ }
     if (location.hash === '#comments' || !window.IntersectionObserver) { void load(); return; }
     observer = new IntersectionObserver(entries => {
       if (entries.some(e => e.isIntersecting)) { observer?.disconnect(); void load(); }

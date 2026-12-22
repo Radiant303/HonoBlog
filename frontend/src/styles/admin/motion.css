@@ -1,4 +1,4 @@
-/* Keep the shell stationary while the routed workspace enters. */
+/* 路由工作区进入时保持外壳位置不变。 */
 .admin-route {
   display: flex;
   flex: 1;

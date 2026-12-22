@@ -4,10 +4,13 @@ import SegmentedControl from './SegmentedControl.vue';
 import type { Bucket, Overview } from '../../common/overview';
 
 const props = defineProps<{ data?: Overview; usage?: boolean }>();
-const metric = ref<'requests'|'tokens'>('requests');
+const metric = ref<'requests' | 'tokens'>('requests');
 const titleId = props.usage ? 'usage-title' : 'visitors-title';
 const valueOf = (item: Bucket) => props.usage ? item[metric.value] ?? 0 : item.visitors;
-const chartLabel = computed(() => !props.usage ? '分时段独立访客数' : metric.value === 'requests' ? '分时段提问次数' : '分时段已上报 Token');
+const chartLabel = computed(() => {
+  if (!props.usage) return '分时段独立访客数';
+  return metric.value === 'requests' ? '分时段提问次数' : '分时段已上报 Token';
+});
 const tick = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 });
 const bars = defineModel<boolean>('bars', { required: true });
 const active = ref<number>();
@@ -34,17 +37,36 @@ const slot = computed(() => (width.value - 86) / Math.max(1, props.data?.series.
 const barWidth = computed(() => Math.min(46, slot.value * .34));
 const monthly = computed(() => props.data?.range === 'half' || props.data?.range === 'year');
 const stride = computed(() => Math.max(1, Math.ceil((monthly.value ? 68 : 48) / slot.value)));
+const showEmptyState = computed(() => {
+  const data = props.data;
+  if (!data) return false;
+  const total = props.usage ? data.chat.requests : data.views;
+  return total === 0 || points.value.length === 0;
+});
+
+function formatUsageDetail(item: Bucket): string {
+  let tokenText = item.tokens?.toLocaleString();
+  if (tokenText === undefined) tokenText = item.requests ? '未上报' : '0';
+  return `${item.requests} 次提问 · ${tokenText} Token`;
+}
+
 const points = computed(() => {
   if (!props.data) return [];
   const { timezone, series } = props.data;
-  const format = new Intl.DateTimeFormat('zh-CN', { timeZone: timezone, month: '2-digit', ...(monthly.value ? {year:'numeric'} : {day:'2-digit'}) });
-  return series.map((item,index) => {
-    const label = format.format(new Date(item.start)), end = format.format(new Date(Date.parse(item.end)-1));
+  const format = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: timezone,
+    month: '2-digit',
+    ...(monthly.value ? { year: 'numeric' } : { day: '2-digit' }),
+  });
+  return series.map((item, index) => {
+    const label = format.format(new Date(item.start));
+    const end = format.format(new Date(Date.parse(item.end) - 1));
     const detail = props.usage
-      ? `${item.requests} 次提问 · ${item.tokens?.toLocaleString() ?? (item.requests ? '未上报' : '0')} Token`
+      ? formatUsageDetail(item)
       : `${item.visitors} 位访客 · ${item.views} 次访问`;
-    const text = `${label}${label===end?'':' – '+end} · ${detail}`;
-    return { label, text, x: 56 + (index+.5)*slot.value, y: 300 - 66*valueOf(item)/step.value };
+    const rangeSuffix = label === end ? '' : ' – ' + end;
+    const text = `${label}${rangeSuffix} · ${detail}`;
+    return { label, text, x: 56 + (index + .5) * slot.value, y: 300 - 66 * valueOf(item) / step.value };
   });
 });
 
@@ -88,7 +110,7 @@ const line = computed(() => {
         </button>
       </SegmentedControl>
     </header>
-    <div v-if="data && (!(usage ? data.chat.requests : data.views) || !points.length)" class="empty" role="status">所选时间内暂无{{ usage ? '提问' : '访问记录' }}</div>
+    <div v-if="showEmptyState" class="empty" role="status">所选时间内暂无{{ usage ? '提问' : '访问记录' }}</div>
     <div v-else-if="usage && metric==='tokens' && data?.chat.inputTokens == null" class="empty" role="status">暂未收到模型用量数据</div>
     <div v-else class="chart-scroll" @mouseleave="active=undefined">
       <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" :aria-hidden="!data" :aria-label="chartLabel" @focusout="active=undefined" @keydown.esc="active=undefined">
@@ -122,7 +144,7 @@ const line = computed(() => {
 .traffic h2 { font-size: var(--admin-text-sm); line-height: 1.25rem; font-weight: 600; }
 .heading .skeleton-block { width: 112px; align-self: center; }
 .traffic span, text, .empty { color: rgb(var(--color-text-secondary)); font-size: var(--admin-text-xs); line-height: 1rem; fill: currentColor; }
-/* SVG 的 340 个单位分别缩放到 320px 和 240px，让刻度实际显示在 11–12px。 */
+/* SVG 的 340 个单位分别缩放到 320 px 和 240 px，让刻度实际显示为 11 px～12 px。 */
 text { font-size: 13px; font-variant-numeric: tabular-nums; }
 .segment svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chart-scroll { height: 340px; padding: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }

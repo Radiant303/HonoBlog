@@ -38,7 +38,7 @@ function close() { if (!props.busy) emit('close'); }
 .operation-dialog .admin-modal-footer .btn{min-height:36px}
 .operation-dialog.content-form .admin-modal-body { padding-block: 20px; }
 @media(max-width:639px){.operation-dialog .admin-modal-body{padding:16px}.operation-dialog .admin-modal-footer{flex-direction:column}.operation-dialog .admin-modal-footer .btn{height:40px}}
-/* 轻提示也挂在 dialog 下，只缩放面板，让提示始终相对视口定位。 */
+/* 轻提示也挂在 `dialog` 元素下，只缩放面板，让提示始终相对视口定位。 */
 @media(prefers-reduced-motion:no-preference){
   .operation-dialog[open] > .operation-dialog-panel { animation: enter-dialog .1s ease-out; }
   @keyframes enter-dialog { from { opacity: 0; transform: scale(.95); } }

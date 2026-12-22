@@ -13,13 +13,15 @@ const items = ref<Item[]>([]);
 const hovering = ref(false), focused = ref(false), hidden = ref(false);
 const swipe = ref<{ id: number; start: number; time: number; offset: number }>();
 const expanded = computed(() => hovering.value || focused.value);
-const paused = computed(() => expanded.value || hidden.value || !!swipe.value);
+const paused = computed(() => expanded.value || hidden.value || swipe.value !== undefined);
 const visible = computed(() => items.value.slice(0, 3));
 const offsets = computed(() => visible.value.map((_, i) =>
   i * 14 + (expanded.value ? visible.value.slice(0, i).reduce((sum, item) => sum + item.height, 0) : 0)));
 const height = computed(() => {
-  const last = visible.value.length - 1;
-  return last < 0 ? 0 : offsets.value[last]! + visible.value[expanded.value ? last : 0]!.height;
+  const lastIndex = visible.value.length - 1;
+  if (lastIndex < 0) return 0;
+  const heightIndex = expanded.value ? lastIndex : 0;
+  return (offsets.value[lastIndex] ?? 0) + (visible.value[heightIndex]?.height ?? 0);
 });
 let observer: ResizeObserver | undefined;
 
@@ -42,7 +44,10 @@ function dismiss(id: number) {
   const hadFocus = document.activeElement?.closest('[data-toast-id]')?.getAttribute('data-toast-id') === String(id);
   pause(items.value[index]!);
   items.value.splice(index, 1);
-  if (!items.value.length) hovering.value = focused.value = false;
+  if (items.value.length === 0) {
+    hovering.value = false;
+    focused.value = false;
+  }
   else if (hadFocus) void nextTick(() => stack.value?.querySelector<HTMLElement>('[data-toast-id]:not([inert])')?.focus());
 }
 function shortcut(event: KeyboardEvent) {
@@ -75,7 +80,7 @@ function receive(event: Event) {
 function remove(event: Event) { dismiss((event as CustomEvent<number>).detail); }
 function visibility() { hidden.value = document.hidden; }
 function updateFocus() {
-  void nextTick(() => { focused.value = !!stack.value?.contains(document.activeElement); });
+  void nextTick(() => { focused.value = stack.value?.contains(document.activeElement) === true; });
 }
 function measure(element: HTMLElement) {
   const item = visible.value.find(entry => entry.id === Number(element.dataset.contentId));
@@ -146,7 +151,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .toast-region {
-  /* A neutral surface must inherit the message hue during OKLCH mixing. */
+  /* 中性色表面在 OKLCH 混色时必须继承消息色相。 */
   --surface: oklch(1 0 none);
   --ink: oklch(.145 0 0);
   --edge: oklch(.93 0 none);

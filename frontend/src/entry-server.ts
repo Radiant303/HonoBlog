@@ -8,19 +8,42 @@ import type { SiteContentQueries, SiteQueries, SiteState } from "./common/types"
 import { escapeAttribute, headFor } from "./utils/seo";
 import themeScript from "../public/theme.js?raw";
 
-interface RenderContext { url: string; origin: string; posts: SiteQueries; site: SiteContentQueries; development?: boolean; }
-interface ManifestEntry { file: string; css?: string[]; imports?: string[]; isEntry?: boolean; }
+interface RenderContext {
+  /** 当前请求路径，可包含查询串和片段，无默认值。 */
+  url: string;
+  /** 站点源地址，用于生成规范链接，无默认值。 */
+  origin: string;
+  /** 文章查询接口，无默认值。 */
+  posts: SiteQueries;
+  /** 站点内容查询接口，无默认值。 */
+  site: SiteContentQueries;
+  /** 是否为开发模式，省略时读取生产构建的 manifest 文件。 */
+  development?: boolean;
+}
 
-// Shared components can have their CSS extracted into separate Vite chunks.
+/** Vite manifest 条目，字段名遵循第三方工具约定。 */
+interface ManifestEntry {
+  /** 构建产物文件路径。 */
+  file: string;
+  /** 该代码块关联的 CSS 文件列表，未声明时为 undefined。 */
+  css?: string[];
+  /** 静态导入的代码块键名列表，未声明时为 undefined。 */
+  imports?: string[];
+  /** 是否为入口代码块，未声明时为 false。 */
+  isEntry?: boolean;
+}
+
+// 共享组件的 CSS 可能被拆分到独立的 Vite 代码块，需要沿依赖链收集。
 export function entryStyles(manifest: Record<string, ManifestEntry>, root: string) {
-  const visited = new Set<string>(), files = new Set<string>();
-  function collect(key: string) {
+  const visited = new Set<string>();
+  const files = new Set<string>();
+  function collect(key: string): void {
     if (visited.has(key)) return;
     visited.add(key);
     const chunk = manifest[key];
     if (!chunk) return;
     chunk.imports?.forEach(collect);
-    chunk.css?.forEach(file => files.add(file));
+    chunk.css?.forEach((file) => files.add(file));
   }
   collect(root);
   return [...files];
@@ -29,17 +52,19 @@ export function entryStyles(manifest: Record<string, ManifestEntry>, root: strin
 export async function renderSitePage(context: RenderContext): Promise<{ html: string; status: number }> {
   const pendingSettings = Promise.resolve(context.site.getSettings()).then(withDefaultAvatar);
   const [settings, page, manifestSource] = await Promise.all([
-    pendingSettings, loadSitePage(context.url, context.posts, context.site, pendingSettings),
+    pendingSettings,
+    loadSitePage(context.url, context.posts, context.site, pendingSettings),
     context.development ? undefined : readFile(resolve(import.meta.dirname, "../client/.vite/manifest.json"), "utf8"),
   ]);
-  const state = reactive<SiteState>({ path: context.url.split("?")[0]!, origin: context.origin, page, settings });
+  const state = reactive<SiteState>({ path: context.url.split("?")[0] ?? "/", origin: context.origin, page, settings });
   const { app, router } = createSiteApp(state);
   await router.push(context.url);
   await router.isReady();
   const content = await renderToString(app);
   const meta = headFor(state);
   const safe = escapeAttribute;
-  let styles = "", scripts = "";
+  let styles = "";
+  let scripts = "";
   if (manifestSource === undefined) {
     scripts = '<script type="module" src="/@vite/client"></script><script type="module" src="/src/entry-client.ts"></script>';
   } else {
@@ -49,8 +74,25 @@ export async function renderSitePage(context: RenderContext): Promise<{ html: st
     styles = entryStyles(manifest, "index.html").map((file) => `<link rel="stylesheet" href="/${safe(file)}">`).join("");
     scripts = `<script type="module" src="/${safe(entry.file)}"></script>`;
   }
+
+  const status = page.kind === "notfound" ? 404 : 200;
+  const language = safe(settings.language ?? "zh-CN");
+  const accent = safe(settings.accent ?? "random");
+  const grayDays = settings.grayDays !== false;
+  const reduceMotion = Boolean(settings.reduceMotion);
+  const title = safe(meta.title);
+  const description = safe(meta.description);
+  const author = safe(meta.author);
+  const canonical = safe(meta.canonical);
+  const siteTitle = safe(settings.title);
+  const robots = meta.noindex ? "noindex" : "index,follow";
+  const openGraphType = page.kind === "post" ? "article" : "website";
+  const twitterCard = meta.image ? "summary_large_image" : "summary";
+  const feedBaseUrl = safe((settings.url ?? state.origin).replace(/\/$/, ""));
   const image = meta.image ? `<meta property="og:image" content="${safe(meta.image)}"><meta property="twitter:image" content="${safe(meta.image)}">` : "";
   const json = JSON.stringify(state).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
   // 主题要在首次绘制前生效，直接嵌入静态脚本，避免 HTML 解析等待额外的网络请求。
-  return { status: page.kind === "notfound" ? 404 : 200, html: `<!doctype html><html lang="${safe(settings.language ?? 'zh-CN')}" data-accent="${safe(settings.accent ?? 'random')}" data-gray-days="${settings.grayDays !== false}" data-reduce-motion="${!!settings.reduceMotion}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${safe(meta.title)}</title><meta name="description" content="${safe(meta.description)}"><meta name="author" content="${safe(meta.author)}"><meta name="robots" content="${meta.noindex ? "noindex" : "index,follow"}"><link rel="canonical" href="${safe(meta.canonical)}"><meta property="og:type" content="${page.kind === "post" ? "article" : "website"}"><meta property="og:site_name" content="${safe(settings.title)}"><meta property="og:title" content="${safe(meta.title)}"><meta property="og:description" content="${safe(meta.description)}"><meta property="og:url" content="${safe(meta.canonical)}"><meta property="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}"><meta property="twitter:title" content="${safe(meta.title)}"><meta property="twitter:description" content="${safe(meta.description)}">${image}<link rel="alternate" type="application/rss+xml" title="${safe(settings.title)} RSS" href="${safe((settings.url ?? state.origin).replace(/\/$/, ""))}/rss.xml"><link rel="sitemap" type="application/xml" href="${safe((settings.url ?? state.origin).replace(/\/$/, ""))}/sitemap-index.xml"><link rel="icon" type="image/jpeg" href="/images/hanbing.jpg"><script>${themeScript}</script>${styles}</head><body><div id="app">${content}</div><script id="__HONOBLOG_STATE__" type="application/json">${json}</script>${scripts}</body></html>` };
+  const html = `<!doctype html><html lang="${language}" data-accent="${accent}" data-gray-days="${grayDays}" data-reduce-motion="${reduceMotion}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${title}</title><meta name="description" content="${description}"><meta name="author" content="${author}"><meta name="robots" content="${robots}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="${openGraphType}"><meta property="og:site_name" content="${siteTitle}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="twitter:card" content="${twitterCard}"><meta property="twitter:title" content="${title}"><meta property="twitter:description" content="${description}">${image}<link rel="alternate" type="application/rss+xml" title="${siteTitle} RSS" href="${feedBaseUrl}/rss.xml"><link rel="sitemap" type="application/xml" href="${feedBaseUrl}/sitemap-index.xml"><link rel="icon" type="image/jpeg" href="/images/hanbing.jpg"><script>${themeScript}</script>${styles}</head><body><div id="app">${content}</div><script id="__HONOBLOG_STATE__" type="application/json">${json}</script>${scripts}</body></html>`;
+  return { status, html };
 }

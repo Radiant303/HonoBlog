@@ -1,6 +1,6 @@
 import { ref, watch, type CSSProperties, type Ref } from 'vue';
 
-// Popovers are teleported out of the scrollable admin panes.
+// 弹出层通过传送门挂载到后台滚动面板之外，避免被滚动容器裁剪。
 export function usePopup(submenu?: Ref<HTMLElement | undefined>) {
   const trigger = ref<HTMLButtonElement>(), popup = ref<HTMLElement>();
   const open = ref(false), above = ref(false), position = ref<CSSProperties>({});
@@ -29,7 +29,7 @@ export function usePopup(submenu?: Ref<HTMLElement | undefined>) {
       const path = event.composedPath();
       if (path.includes(trigger.value!) || path.includes(popup.value!) || (submenu?.value && path.includes(submenu.value))) return;
       if (event.type === 'scroll') {
-        // Focusing the trigger can queue a scroll event before the menu opens.
+        // 菜单打开前聚焦触发器可能已排入一次滚动事件，位置未变时不关闭菜单。
         const rect = trigger.value?.getBoundingClientRect();
         if (rect?.top === anchor.top && rect.left === anchor.left) return;
       }

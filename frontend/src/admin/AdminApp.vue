@@ -6,7 +6,7 @@ import { NAVIGATION_PROGRESS, PROGRESS_FADE } from "./navigation-progress";
 
 const progress = inject(NAVIGATION_PROGRESS)!;
 
-// Modal dialogs make the rest of the document inert, including notifications.
+// 模态对话框会使外部内容不可交互，因此轻提示挂载到对话框内部。
 const dialog = shallowRef<HTMLDialogElement>();
 provide("admin-dialog", dialog);
 </script>

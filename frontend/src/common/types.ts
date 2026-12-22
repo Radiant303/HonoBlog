@@ -54,11 +54,11 @@ export interface ApiFailure { code: string; message: string; status: number; }
 export interface PageTransitionHooks {
   /** 链接点击后立即开始淡出，与页面数据请求并行。 */
   begin(): void;
-  /** 等待淡出完成；过渡被取消时返回 false。 */
+  /** 等待淡出完成；过渡被取消时返回 `false`。 */
   waitLeave(): Promise<boolean>;
-  /** 新页面挂载后移除 is-animating 触发淡入，动画结束后返回是否应聚焦主内容。 */
+  /** 新页面挂载后移除 `is-animating` 触发淡入，动画结束后返回是否应聚焦主内容。 */
   entered(): Promise<boolean>;
-  /** 取消进行中的过渡并清除 html 上的动画类。 */
+  /** 取消进行中的过渡并清除 `html` 元素上的动画类。 */
   cancelActive(): void;
 }
 export const SITE_STATE_KEY = Symbol("site-state") as import("vue").InjectionKey<SiteState>;

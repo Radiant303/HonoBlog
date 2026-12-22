@@ -5,18 +5,34 @@ import { copyText } from '../utils/clipboard';
 import type { ManagedComment } from '../common/comments';
 import { ApiRequestError } from '../common/api';
 import { UI, toastError } from '../common/ui';
+
 export const pending = ref(0);
 let counterRequest = 0;
-export async function refreshPending() {
+
+export async function refreshPending(): Promise<void> {
   const current = ++counterRequest;
-  try { const result = await reviewApi.pending(); if (current === counterRequest) pending.value = result.pending; }
-  catch { if (current === counterRequest) pending.value = 0; }
+  try {
+    const result = await reviewApi.pending();
+    if (current === counterRequest) pending.value = result.pending;
+  } catch {
+    if (current === counterRequest) pending.value = 0;
+  }
 }
-const blank = () => ({author:'',article:'',content:'',status:'',from:'',to:''});
+
+const blank = () => ({ author: '', article: '', content: '', status: '', from: '', to: '' });
 type ReviewStatus = ManagedComment['status'] | 'deleted';
+
+function formatReviewSuccessTitle(items: ManagedComment[], status: ReviewStatus): string {
+  if (status === 'deleted') return '评论已删除';
+  if (status === 'spam') return '评论已屏蔽';
+  return items[0]?.status === 'spam' ? '评论已恢复' : '评论已通过';
+}
+
 export function useReview() {
-  const busy = ref(false), selected = ref<number[]>([]);
-  const detail = ref<ManagedComment>(), deleting = ref<ManagedComment[]>([]);
+  const busy = ref(false);
+  const selected = ref<number[]>([]);
+  const detail = ref<ManagedComment>();
+  const deleting = ref<ManagedComment[]>([]);
   const table = useAdminTable({
     blank,
     list(query, signal) {
@@ -29,16 +45,20 @@ export function useReview() {
     onLoaded(data, keepSelection) {
       pending.value = data.pending;
       counterRequest++;
-      selected.value = keepSelection ? selected.value.filter(id => data.items.some(row => row.id === id)) : [];
-      if (detail.value) detail.value = data.items.find(row => row.id === detail.value?.id);
+      selected.value = keepSelection
+        ? selected.value.filter((id) => data.items.some((row) => row.id === id))
+        : [];
+      if (detail.value) detail.value = data.items.find((row) => row.id === detail.value?.id);
     },
     errorTitle: '评论列表加载失败',
   });
   const { applied, result, loading, error } = table;
-  async function applyReview(items: ManagedComment[], status: ReviewStatus) {
-    const ids = new Set(items.map(item => item.id));
-    const remove = status === 'deleted' || (applied.value.status !== '' && applied.value.status !== status);
-    if (remove) {
+
+  async function applyReview(items: ManagedComment[], status: ReviewStatus): Promise<void> {
+    const ids = new Set(items.map((item) => item.id));
+    const shouldRemoveFromList = status === 'deleted' || (applied.value.status !== '' && applied.value.status !== status);
+
+    if (shouldRemoveFromList) {
       const total = result.total - ids.size;
       const page = Math.min(result.page, Math.max(1, Math.ceil(total / result.pageSize)));
       // 补行或退回上一页时保留现有行，避免滚动跳动或短暂显示空表。
@@ -47,51 +67,71 @@ export function useReview() {
         if (!error.value) return;
         // 补位失败也要保留服务端已确认的审核结果。
       }
-      result.items = result.items.filter(row => !ids.has(row.id));
+      result.items = result.items.filter((row) => !ids.has(row.id));
       result.total = total;
       result.hasMore = total > result.page * result.pageSize;
-      selected.value = selected.value.filter(id => !ids.has(id));
+      selected.value = selected.value.filter((id) => !ids.has(id));
       if (detail.value && ids.has(detail.value.id)) detail.value = undefined;
     }
+
     for (const row of result.items) {
       if (ids.has(row.id) && status !== 'deleted') {
         row.status = status;
         row.version++;
       }
-      if (row.parentId && ids.has(row.parentId)) {
+      if (row.parentId !== null && row.parentId !== undefined && ids.has(row.parentId)) {
         if (status === 'deleted') {
-          row.parentAuthor = row.parentExcerpt = row.parentStatus = null;
-        } else row.parentStatus = status;
+          row.parentAuthor = null;
+          row.parentExcerpt = null;
+          row.parentStatus = null;
+        } else {
+          row.parentStatus = status;
+        }
       }
     }
   }
-  async function review(items:ManagedComment[],status:ReviewStatus) {
+
+  async function review(items: ManagedComment[], status: ReviewStatus): Promise<void> {
     if (busy.value || loading.value) return;
     const source = table.signal();
-    busy.value=true; error.value='';
+    busy.value = true;
+    error.value = '';
     try {
-      const res = await reviewApi.review(items,status); pending.value=res.pending; counterRequest++;
-      deleting.value=[];
-      UI.toast(status==='deleted'?'评论已删除':status==='spam'?'评论已屏蔽':items[0]?.status==='spam'?'评论已恢复':'评论已通过', {description: res.updated>1 ? '共 '+res.updated+' 条评论' : undefined});
+      const response = await reviewApi.review(items, status);
+      pending.value = response.pending;
+      counterRequest++;
+      deleting.value = [];
+      UI.toast(formatReviewSuccessTitle(items, status), {
+        description: response.updated > 1 ? '共 ' + response.updated + ' 条评论' : undefined,
+      });
       if (table.signal()?.aborted) return;
       // 审核期间如已切换筛选或页码，不把旧页的变更套到新结果上。
       if (table.signal() === source) await applyReview(items, status);
       else if (loading.value) await table.retry();
       else await table.refresh();
-    } catch (e) {
-      toastError(status==='deleted'?'评论删除失败':'评论审核失败',e);
-      deleting.value=[];
-      if (e instanceof ApiRequestError && e.status === 409 && !source?.aborted) {
+    } catch (cause) {
+      toastError(status === 'deleted' ? '评论删除失败' : '评论审核失败', cause);
+      deleting.value = [];
+      if (cause instanceof ApiRequestError && cause.status === 409 && !source?.aborted) {
         await table.refresh();
       }
+    } finally {
+      busy.value = false;
     }
-    finally { busy.value=false; }
   }
-  async function copy(row:ManagedComment) {
+
+  async function copy(row: ManagedComment): Promise<void> {
     if (busy.value || loading.value) return;
-    busy.value=true;
-    try { await copyText(row.content); UI.toast('评论内容已复制'); } catch (cause) { toastError('评论复制失败', cause); }
-    finally { busy.value=false; }
+    busy.value = true;
+    try {
+      await copyText(row.content);
+      UI.toast('评论内容已复制');
+    } catch (cause) {
+      toastError('评论复制失败', cause);
+    } finally {
+      busy.value = false;
+    }
   }
+
   return { ...table, selected, detail, deleting, busy, copy, review };
 }

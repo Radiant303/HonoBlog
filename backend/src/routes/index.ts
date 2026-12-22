@@ -45,7 +45,7 @@ export function createApiRoutes(
         return c.json({ok:true});
       });
     }
-    routes.route("/admin", createAdminRoutes(auth, adminPosts, models, operations));
+    routes.route("/admin", createAdminRoutes({ auth, posts: adminPosts, models, operations }));
   }
 
   return routes;

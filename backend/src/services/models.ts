@@ -24,6 +24,7 @@ const reasoningLevels = new Set<ReasoningLevel>(["auto", "low", "medium", "high"
 const defaultContextLength = 131_072;
 const defaultMaxOutputTokens = 32_768;
 const defaultRequestTimeoutMs = 15_000;
+type ModelConfigRequestInput = ModelConfigInput | Record<string, unknown>;
 
 /**
  * 规范化模型服务地址。
@@ -152,7 +153,7 @@ export class ModelConfigService {
     };
   }
 
-  private credentials(input: ModelConfigInput, protocol: ModelProtocol, baseUrl: string): { key: string; encrypted: string } {
+  private credentials(input: ModelConfigRequestInput, protocol: ModelProtocol, baseUrl: string): { key: string; encrypted: string } {
     const saved = this.repository.get();
     const supplied = parseApiKey(input.apiKey);
     const key = encryptionKey(this.options.encryptionKey);
@@ -169,7 +170,7 @@ export class ModelConfigService {
    * @returns 去重后的模型列表及其上下文长度。
    * @throws {AppError} 参数或密钥无效、请求超时、网络失败、上游拒绝或分页数据无效时抛出。
    */
-  async list(input: ModelConfigInput): Promise<{ items: ModelListItem[] }> {
+  async list(input: ModelConfigRequestInput): Promise<{ items: ModelListItem[] }> {
     const protocol = parseModelProtocol(input.protocol);
     const baseUrl = normalizeBaseUrl(input.baseUrl);
     const { key } = this.credentials(input, protocol, baseUrl);
@@ -239,29 +240,31 @@ export class ModelConfigService {
    * @returns 保存后的公开配置。
    * @throws {AppError} 参数无效、缺少可用密钥或加密密钥未配置时抛出。
    */
-  save(input: ModelConfigInput, actorUserId: number): { config: PublicModelConfig } {
+  save(input: ModelConfigRequestInput, actorUserId: number): { config: PublicModelConfig } {
     const protocol = parseModelProtocol(input.protocol);
     const baseUrl = normalizeBaseUrl(input.baseUrl);
     const { encrypted } = this.credentials(input, protocol, baseUrl);
-    if (typeof input.modelId !== "string" || input.modelId.trim().length === 0 || input.modelId.trim().length > 256) {
+    const modelId = input.modelId;
+    const reasoning = input.reasoning;
+    if (typeof modelId !== "string" || modelId.trim().length === 0 || modelId.trim().length > 256) {
       throw new AppError("INVALID_ARGUMENT", "请选择一个有效模型。", 400);
     }
-    if (typeof input.reasoning !== "string" || !reasoningLevels.has(input.reasoning as ReasoningLevel)) {
+    if (typeof reasoning !== "string" || !reasoningLevels.has(reasoning as ReasoningLevel)) {
       throw new AppError("INVALID_ARGUMENT", "思考等级无效。", 400);
     }
     const contextLength = input.contextLength === undefined ? defaultContextLength : input.contextLength;
-    if (!Number.isSafeInteger(contextLength) || contextLength < 1) {
+    if (typeof contextLength !== "number" || !Number.isSafeInteger(contextLength) || contextLength < 1) {
       throw new AppError("INVALID_ARGUMENT", "上下文长度必须是正整数。", 400);
     }
     const maxOutputTokens = input.maxOutputTokens === undefined ? defaultMaxOutputTokens : input.maxOutputTokens;
-    if (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1) {
+    if (typeof maxOutputTokens !== "number" || !Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1) {
       throw new AppError("INVALID_ARGUMENT", "最大输出长度必须是正整数。", 400);
     }
     const config: StoredModelConfig = {
       protocol,
       baseUrl,
-      modelId: input.modelId.trim(),
-      reasoning: input.reasoning as ReasoningLevel,
+      modelId: modelId.trim(),
+      reasoning: reasoning as ReasoningLevel,
       contextLength,
       maxOutputTokens,
       apiKeyEncrypted: encrypted,

@@ -1,9 +1,9 @@
 import { AppError } from "../../common/common";
-import type { AdminPostFilters, PostWriteInput } from "../../common/posts";
+import type { AdminPostFilters } from "../../common/posts";
 import type { AppDatabase } from "../../database/connection";
 import type { PostRepository } from "../../database/posts";
 import { AuthRepository } from "../../database/auth";
-import { assertInteger, assertText, normalizePostSlug } from "../../utils/text";
+import { assertInteger, normalizePostSlug } from "../../utils/text";
 import { renderMarkdown } from "../markdown";
 import { PostWriteService } from "./write";
 
@@ -97,21 +97,5 @@ export class AdminPostService {
   }
   audit(actorUserId: number, action: string, id: number, version: number): void {
     this.auditLog.audit(actorUserId, action, id.toString(), new Date().toISOString(), { version });
-  }
-  postInput(body: Record<string, unknown>): PostWriteInput {
-    const post = body.post;
-    if (!post || typeof post !== "object" || Array.isArray(post)) throw new AppError("INVALID_ARGUMENT", "post 必须是文章对象。", 400);
-    return post as PostWriteInput;
-  }
-  status(body: Record<string, unknown>): "draft" | "published" {
-    if (body.status !== "draft" && body.status !== "published") throw new AppError("INVALID_ARGUMENT", "status 只能是 draft 或 published。", 400);
-    return body.status;
-  }
-  version(body: Record<string, unknown>): number {
-    if (body.version === undefined) throw new AppError("INVALID_ARGUMENT", "version 必须是正整数。", 400);
-    return assertInteger(body.version, "version", 1, Number.MAX_SAFE_INTEGER);
-  }
-  filterText(value: unknown, field: string): string | undefined {
-    return typeof value === "string" && value.trim() ? assertText(value, field, 200) : undefined;
   }
 }

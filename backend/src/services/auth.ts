@@ -7,14 +7,18 @@ import { AuthRepository, type OAuthStateRecord } from "../database/auth";
 import { OAuthConfigService, type OAuthPublicStatus } from "./oauth";
 
 export interface AuthServiceOptions {
+  /** 认证环境配置，包含会话密钥和 GitHub OAuth 配置，必填。 */
   env: AuthEnv;
+  /** OAuth 请求使用的 fetch 实现，默认使用 globalThis.fetch。 */
   fetch?: typeof fetch;
+  /** 获取当前时间的函数，默认返回当前系统时间。 */
   now?: () => Date;
+  /** 会话有效天数，默认 7 天。 */
   sessionDays?: number;
+  /** 会话 Cookie 是否附加 Secure 属性，默认 true。 */
   cookieSecure?: boolean;
 }
 interface TokenResponse { access_token?: unknown; }
-interface StateClaim extends OAuthStateRecord { token: string; }
 
 function cookies(header: string | undefined): Record<string, string> {
   const result: Record<string, string> = {};
@@ -22,7 +26,7 @@ function cookies(header: string | undefined): Record<string, string> {
     const separator = part.indexOf("=");
     if (separator < 1) continue;
     try { result[part.slice(0, separator).trim()] = decodeURIComponent(part.slice(separator + 1).trim()); }
-    catch { /* Ignore malformed cookies. */ }
+    catch { /* 忽略格式错误的 Cookie，继续解析其余字段。 */ }
   }
   return result;
 }
@@ -40,7 +44,7 @@ function safeReturnTo(value: unknown): string {
 }
 function optionalUrl(value: unknown, fallback: string | null): string | null {
   if (typeof value !== "string" || value.trim() === "") return fallback;
-  try { const parsed = new URL(value); if (parsed.protocol === "https:" && parsed.hostname === "github.com" || parsed.protocol === "https:" && parsed.hostname === "avatars.githubusercontent.com") return parsed.href.slice(0, 500); } catch { /* Invalid optional profile URL. */ }
+  try { const parsed = new URL(value); if (parsed.protocol === "https:" && parsed.hostname === "github.com" || parsed.protocol === "https:" && parsed.hostname === "avatars.githubusercontent.com") return parsed.href.slice(0, 500); } catch { /* 可选资料地址解析失败时使用回退值。 */ }
   return fallback;
 }
 
@@ -187,38 +191,86 @@ export class AuthService {
     return { githubUserId: BigInt(match[1]).toString(), login: data.login, displayName,
       avatarUrl: optionalUrl(data.avatar_url, null), profileUrl: optionalUrl(data.html_url, `https://github.com/${data.login}`) };
   }
-  async completeAuthorization(input: { state?: string; code?: string; cookieHeader?: string }): Promise<{ token: string; user: AuthUser; returnTo: string; cookies: string[] }> {
+  private storedUser(id: number): AuthUser {
+    // 用户刚在同一写事务中创建或更新，正常数据库状态下必须能读回。
+    return this.repository.getUser(id)!;
+  }
+
+  private loginUserInTransaction(profile: GithubProfile, setupAuthorized: boolean, now: string): AuthUser {
+    const count = this.repository.countUsers();
+    // 已有用户时仍先检查唯一管理员约束，避免异常状态下继续扩散账号写入。
+    if (count > 0 && this.repository.countAdmins() !== 1) {
+      throw new AppError("ADMIN_STATE_INVALID", "管理员数据异常，已停止登录，请检查数据库。", 503);
+    }
+
+    const existing = this.repository.getUserByGithubId(profile.githubUserId);
+    if (existing) {
+      this.repository.syncUser(existing.id, profile, now);
+      return this.storedUser(existing.id);
+    }
+
+    if (count === 0 && !setupAuthorized) {
+      throw new AppError("INITIALIZATION_REQUIRED", "请先验证初始化口令。", 403);
+    }
+    const userId = this.repository.createUser(profile, count === 0 ? "admin" : "user", now);
+    if (count === 0) this.repository.clearSetupVerifier();
+    return this.storedUser(userId);
+  }
+
+  private loginInTransaction(
+    profile: GithubProfile,
+    claim: OAuthStateRecord,
+    token: string,
+    now: string,
+    cookieHeader: string | undefined,
+  ): AuthUser {
+    const account = this.loginUserInTransaction(profile, claim.setupAuthorized, now);
+    const guest = this.visitor(cookieHeader);
+    // 只有复用了已有游客 Cookie 才合并点赞，新签发的游客标识尚未积累点赞记录。
+    if (!guest.cookie) mergeLikes(this.database, guest.key, account.id);
+    const sessionExpiresAt = new Date(this.now().getTime() + this.sessionDays * 86_400_000).toISOString();
+    this.repository.createSession({ tokenHash: this.hash(token), userId: account.id, expiresAt: sessionExpiresAt }, now);
+    this.repository.audit(account.id, "auth.login", account.id.toString(), now);
+    return account;
+  }
+
+  /**
+   * 消费一次性 OAuth state，换取 GitHub 资料并在单个写事务内创建用户与会话。
+   * @param input 回调中的 `state`、`code` 和浏览器 Cookie 请求头。
+   * @returns 新会话令牌、公开用户、安全回跳地址及会话和浏览器绑定 Cookie。
+   * @throws {AppError} 登录配置缺失、回调参数无效、`state` 过期或重放、GitHub 资料失败、初始化口令无效或管理员状态异常时抛出。
+   */
+  async completeAuthorization(input: { state?: string; code?: string; cookieHeader?: string }): Promise<{
+    token: string;
+    user: AuthUser;
+    returnTo: string;
+    cookies: string[];
+  }> {
     const config = this.assertConfigured();
-    if (!input.state || !input.code) throw new AppError("OAUTH_INVALID", "GitHub 授权已取消或回调不完整。", 400);
-    const browser = cookies(input.cookieHeader)[OAUTH_BROWSER_COOKIE];
+    const state = input.state;
+    const code = input.code;
+    const cookieHeader = input.cookieHeader;
+    if (!state || !code) throw new AppError("OAUTH_INVALID", "GitHub 授权已取消或回调不完整。", 400);
+    const browser = cookies(cookieHeader)[OAUTH_BROWSER_COOKIE];
     if (!browser) throw new AppError("OAUTH_INVALID", "登录流程已失效，请重新发起授权。", 400);
-    const claim = this.database.transaction(() => this.repository.claimState(this.hash(input.state!), this.hash(browser), this.time())) as StateClaim | null;
+
+    const claim = this.database.transaction(() => this.repository.claimState(this.hash(state), this.hash(browser), this.time()));
     if (!claim) throw new AppError("OAUTH_INVALID", "登录流程已过期或已使用，请重新发起授权。", 400);
-    const profile = await this.githubProfile(input.code, config);
-    const token = randomToken(), now = this.time();
-    const user = this.database.transaction(() => {
-      const count = this.repository.countUsers();
-      if (count > 0 && this.repository.countAdmins() !== 1) throw new AppError("ADMIN_STATE_INVALID", "管理员数据异常，已停止登录，请检查数据库。", 503);
-      let account = this.repository.getUserByGithubId(profile.githubUserId);
-      if (!account) {
-        if (count === 0 && !claim.setupAuthorized) throw new AppError("INITIALIZATION_REQUIRED", "请先验证初始化口令。", 403);
-        const id = this.repository.createUser(profile, count === 0 ? "admin" : "user", now);
-        if (count === 0) this.repository.clearSetupVerifier();
-        account = this.repository.getUser(id)!;
-      } else {
-        this.repository.syncUser(account.id, profile, now);
-        account = this.repository.getUser(account.id)!;
-      }
-      const guest = this.visitor(input.cookieHeader);
-      if (!guest.cookie) mergeLikes(this.database,guest.key,account.id);
-      this.repository.createSession({ tokenHash: this.hash(token), userId: account.id,
-        expiresAt: new Date(this.now().getTime() + this.sessionDays * 86_400_000).toISOString() }, now);
-      this.repository.audit(account.id, "auth.login", account.id.toString(), now);
-      return account;
-    });
+    const profile = await this.githubProfile(code, config);
+
+    const token = randomToken();
+    const now = this.time();
+    const user = this.database.transaction(() => this.loginInTransaction(profile, claim, token, now, cookieHeader));
     const returnTo = user.role === "user" && claim.returnTo.startsWith("/admin") ? "/admin/login?reason=forbidden" : claim.returnTo;
-    return { token, user, returnTo, cookies: [cookie(SESSION_COOKIE, token, this.cookieSecure, this.sessionDays * 86_400),
-      cookie(OAUTH_BROWSER_COOKIE, "", this.cookieSecure, 0)] };
+    return {
+      token,
+      user,
+      returnTo,
+      cookies: [
+        cookie(SESSION_COOKIE, token, this.cookieSecure, this.sessionDays * 86_400),
+        cookie(OAUTH_BROWSER_COOKIE, "", this.cookieSecure, 0),
+      ],
+    };
   }
   logout(cookieHeader?: string): string {
     const user = this.userFromCookies(cookieHeader), token = cookies(cookieHeader)[SESSION_COOKIE];

@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { AppError } from "../common/common";
-import { assertSameOrigin, type AuthService, jsonBody } from "../services/auth";
+import type { AuthService } from "../services/auth";
+import { readWriteJson } from "./request";
 import type { ModelConfigService } from "../services/models";
 import type { AdminPostService } from "../services/posts/admin";
 import type { ModelConfigInput } from "../common/models";
@@ -13,10 +14,7 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
     await next();
     context.header("cache-control", "no-store");
   });
-  const write = async (context: Context) => {
-    assertSameOrigin(context.req);
-    return jsonBody(context.req);
-  };
+  const write = (context: Context) => readWriteJson(context.req);
   const id = (value: string | undefined) => {
     const parsed = Number(value);
     if (!Number.isSafeInteger(parsed) || parsed < 1) throw new AppError("INVALID_ARGUMENT", "文章 ID 无效。", 400);

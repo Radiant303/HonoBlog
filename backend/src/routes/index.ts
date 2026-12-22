@@ -11,7 +11,7 @@ import type { AuthService } from "../services/auth";
 import type { AdminPostService } from "../services/posts/admin";
 import type { ModelConfigService } from "../services/models";
 
-import { assertSameOrigin, jsonBody } from '../services/auth';
+import { assertSameOrigin, jsonBody } from "./request";
 import { createCommentRoutes } from "./comments";
 import type { Operations } from "../services/operations";
 

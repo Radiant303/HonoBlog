@@ -40,7 +40,7 @@ export function resolveModel(config: InferenceConfig) {
   return { model, level };
 }
 
-// The SDK helpers can turn an omitted reasoning level into an explicit "off".
+// SDK 辅助函数可能把省略的思考等级转换为显式的 `off`。
 function keepProviderDefault(payload: unknown) {
   const body = payload as Record<string, unknown>;
   for (const field of ["reasoning", "reasoning_effort", "thinking", "enable_thinking"]) delete body[field];

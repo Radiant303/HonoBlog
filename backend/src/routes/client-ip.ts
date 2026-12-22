@@ -8,7 +8,7 @@ function address(value?: string): string | null {
   return ip;
 }
 
-// Walk from the socket peer towards the client, stopping at the first untrusted hop.
+// 从套接字对端向客户端方向逐级回溯，遇到第一个非可信代理即停止。
 export function clientIp(context: Context): string | null {
   let peer = address((context.env as { reader?: string } | undefined)?.reader);
   if (!peer) return null;

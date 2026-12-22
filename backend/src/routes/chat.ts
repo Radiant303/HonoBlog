@@ -35,12 +35,12 @@ function parseChat(input: unknown): ChatInput {
 export function createChatRoutes(service?: ChatService, auth?: AuthService) {
   const routes = new Hono();
   routes.post("/", bodyLimit({ maxSize: 320_000, onError: badRequest }), async c => {
-    // Only server-issued IDs go into the per-request usage ledger.
+    // 按请求统计的用量记录只使用服务端生成的 ID。
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
     c.header("x-request-id", requestId);
     const origin = c.req.header("origin"), site = c.req.header("sec-fetch-site");
-    // A same-origin development proxy can rewrite Host while preserving the browser's fetch metadata.
+    // 同源开发代理可能改写 Host，但会保留浏览器的 Sec-Fetch-* 请求头。
     if (site && site !== "same-origin" && site !== "none") badRequest();
     if (site !== "same-origin" && origin && origin !== new URL(c.req.url).origin) badRequest();
     if (c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") badRequest();

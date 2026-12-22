@@ -100,7 +100,7 @@ export function createApp(options: CreateAppOptions): Hono {
   if (options.frontendDist && existsSync(options.frontendDist)) {
     const staticFiles = serveStatic({ root: options.frontendDist });
     app.use("/*", async (context, next) => {
-      // The SPA shell is never a public-page response; only SSR owns HTML routes.
+      // SPA 外壳不能作为公开页面的响应，HTML 路由只由 SSR 处理。
       if (context.req.path === "/" || context.req.path.endsWith(".html")) return next();
       return staticFiles(context, next);
     });

@@ -37,15 +37,15 @@ export function createAdminRoutes(auth: AuthService, posts: AdminPostService, mo
     routes.get('/usage-logs', c => c.json(overview.usage(c.req.query())));
     routes.get('/overview/chat', c => c.json(overview.chatReaders(c.req.query())));
     for (const kind of ['friends','projects'] as const) {
-      routes.get(`/${kind}`, c => c.json(management.links(kind,c.req.query())));
+      routes.get(`/${kind}`, c => c.json(management.listLinks(kind,c.req.query())));
       routes.post(`/${kind}`, async c => c.json(management.saveLink(kind,null,await write(c),actor(c)),201));
       routes.put(`/${kind}/:id`, async c => c.json(management.saveLink(kind,Number(c.req.param('id')),await write(c),actor(c))));
-      routes.patch(`/${kind}/:id`, async c => c.json(management.change(kind,Number(c.req.param('id')),await write(c),actor(c))));
-      routes.delete(`/${kind}/:id`, async c => c.json(management.change(kind,Number(c.req.param('id')),await write(c),actor(c),true)));
+      routes.patch(`/${kind}/:id`, async c => c.json(management.changeLink(kind,Number(c.req.param('id')),await write(c),actor(c))));
+      routes.delete(`/${kind}/:id`, async c => c.json(management.changeLink(kind,Number(c.req.param('id')),await write(c),actor(c),true)));
     }
-    routes.get('/pages/about', c => c.json(management.about()));
+    routes.get('/pages/about', c => c.json(management.getAbout()));
     routes.put('/pages/about', async c => c.json(await management.saveAbout(await write(c),actor(c))));
-    routes.get('/settings', c => c.json({...management.settings(),oauth:auth.oauthStatus()}));
+    routes.get('/settings', c => c.json({...management.getSettings(),oauth:auth.oauthStatus()}));
     routes.put('/settings', async c => c.json(management.saveSettings(await write(c),actor(c))));
     routes.get('/comments', c => c.json(comments.admin(c.req.query())));
     routes.get('/comments/pending', c => c.json(comments.pending()));

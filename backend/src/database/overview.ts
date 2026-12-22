@@ -36,34 +36,38 @@ type UsageRow = ChatTotals & {
 export class OverviewRepository {
   constructor(private readonly db:AppDatabase) {}
 
-  pageKey(path:string) {
-    if (['/','/friends','/projects','/tags','/archives'].includes(path)) return path;
-    if (path==='/about') {
-      const page=this.db.query<{id:number}>("SELECT id FROM pages WHERE slug='about'").get();
+  pageKey(path: string) {
+    if (['/', '/friends', '/projects', '/tags', '/archives'].includes(path)) return path;
+    if (path === '/about') {
+      const page = this.db.query<{ id: number }>("SELECT id FROM pages WHERE slug='about'").get();
       return page ? `page:${page.id}` : '/about';
     }
-    const [,kind,slug]=path.split('/');
-    if (kind==='page' && slug && /^\d+$/.test(slug) && Number(slug)>=2 && Number(slug)<=1000) {
-      return this.db.query(`SELECT 1 FROM posts p WHERE ${PUBLIC_POST_CONDITION} LIMIT 1 OFFSET (?-1)*
-        COALESCE((SELECT json_extract(value_json,'$.pageSize') FROM public_settings WHERE key='site'),10)`).get(Number(slug)) ? path : null;
+    const [, kind, slug] = path.split('/');
+    if (kind === 'page' && slug && /^\d+$/.test(slug) && Number(slug) >= 2 && Number(slug) <= 1000) {
+      const found = this.db.query(`SELECT 1 FROM posts p WHERE ${PUBLIC_POST_CONDITION} LIMIT 1 OFFSET (?-1)*
+        COALESCE((SELECT json_extract(value_json,'$.pageSize') FROM public_settings WHERE key='site'),10)`).get(Number(slug));
+      return found ? path : null;
     }
     if (!slug) return null;
-    if (kind==='posts') {
-      const post=this.db.query<{id:number}>(`SELECT id FROM posts p WHERE ${PUBLIC_POST_CONDITION} AND slug=?`).get(slug);
+    if (kind === 'posts') {
+      const post = this.db.query<{ id: number }>(`SELECT id FROM posts p WHERE ${PUBLIC_POST_CONDITION} AND slug=?`).get(slug);
       return post ? `post:${post.id}` : null;
     }
-    if (kind==='tags' || kind==='categories') {
-      const field=kind==='tags'?'tag_id':'category_id';
-      const found=this.db.query<{id:number}>(`SELECT t.id FROM ${kind} t JOIN posts_${kind} r ON r.${field}=t.id
-        JOIN posts p ON p.id=r.post_id WHERE ${PUBLIC_POST_CONDITION} AND (t.slug=? OR t.name=? COLLATE NOCASE) LIMIT 1`).get(slug,slug);
+    if (kind === 'tags' || kind === 'categories') {
+      const field = kind === 'tags' ? 'tag_id' : 'category_id';
+      const found = this.db.query<{ id: number }>(`SELECT t.id FROM ${kind} t JOIN posts_${kind} r ON r.${field}=t.id
+        JOIN posts p ON p.id=r.post_id WHERE ${PUBLIC_POST_CONDITION} AND (t.slug=? OR t.name=? COLLATE NOCASE) LIMIT 1`).get(slug, slug);
       return found ? `${kind}:${found.id}` : null;
     }
     return null;
   }
-  record(event:string,visitor:string,key:string,now:string) {
-    const kind=key.startsWith('post:')?'post':key.startsWith('page:')?'about':'other';
+
+  record(event: string, visitor: string, key: string, now: string) {
+    let kind = 'other';
+    if (key.startsWith('post:')) kind = 'post';
+    else if (key.startsWith('page:')) kind = 'about';
     this.db.query(`INSERT INTO page_views (event_id,visitor_key,page_key,kind,created_at)
-      VALUES (?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING`).run(event,visitor,key,kind,now);
+      VALUES (?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING`).run(event, visitor, key, kind, now);
   }
   totals(start:string,end:string,today:string,yesterday:string) {
     return this.db.query<{views:number;visitors:number;reads:number;postReads:number;today:number;yesterday:number}>(`
@@ -81,34 +85,56 @@ export class OverviewRepository {
   chatTotals(start: string, end: string) {
     return this.db.query<Totals>(`SELECT ${chatFields}, ${identities} ${chatUsage}`).get(start, end)!;
   }
-  usage(f: UsageFilters) {
-    let where = "c.created_at >= ? AND c.created_at < ?";
-    const args = [f.start, f.end];
-    if (f.model) { where += " AND instr(lower(c.model_id),lower(?))"; args.push(f.model); }
-    if (f.ip) { where += " AND instr(c.client_ip,lower(?))"; args.push(f.ip); }
-    if (f.reader) {
+  usage(filters: UsageFilters) {
+    let conditions = "c.created_at >= ? AND c.created_at < ?";
+    const args = [filters.start, filters.end];
+    if (filters.model) {
+      conditions += " AND instr(lower(c.model_id),lower(?))";
+      args.push(filters.model);
+    }
+    if (filters.ip) {
+      conditions += " AND instr(c.client_ip,lower(?))";
+      args.push(filters.ip);
+    }
+    if (filters.reader) {
       // 表格中复制的提问者名称与单独的账号、游客编号都能命中。
-      where += ` AND instr(lower(CASE WHEN c.user_id IS NOT NULL THEN '@'||u.login
+      conditions += ` AND instr(lower(CASE WHEN c.user_id IS NOT NULL THEN '@'||u.login
         WHEN c.visitor_key IS NOT NULL THEN '游客 '||substr(c.visitor_key,7,10)
         ELSE '历史记录' END), lower(?))`;
-      args.push(f.reader);
+      args.push(filters.reader);
     }
-    if (f.status) { where += " AND c.status=?"; args.push(f.status); }
-    if (f.requestId) { where += " AND c.request_id=?"; args.push(f.requestId); }
-    if (f.kind === 'guest') where += " AND c.user_id IS NULL AND c.visitor_key IS NOT NULL";
-    if (f.kind === 'account') where += " AND c.user_id IS NOT NULL";
-    if (f.kind === 'legacy') where += " AND c.user_id IS NULL AND c.visitor_key IS NULL";
+    if (filters.status) {
+      conditions += " AND c.status=?";
+      args.push(filters.status);
+    }
+    if (filters.requestId) {
+      conditions += " AND c.request_id=?";
+      args.push(filters.requestId);
+    }
+    if (filters.kind === 'guest') conditions += " AND c.user_id IS NULL AND c.visitor_key IS NOT NULL";
+    if (filters.kind === 'account') conditions += " AND c.user_id IS NOT NULL";
+    if (filters.kind === 'legacy') conditions += " AND c.user_id IS NULL AND c.visitor_key IS NULL";
+
     const source = "FROM chat_usage c LEFT JOIN users u ON u.id=c.user_id";
     const summary = this.db.query<Totals>(`SELECT ${chatFields}, ${identities} ${source}
-      LEFT JOIN json_each(c.usage_json) m WHERE ${where}`).get(...args)!;
-    const total = f.grouped ? summary.accounts + summary.guests : summary.requests;
+      LEFT JOIN json_each(c.usage_json) m WHERE ${conditions}`).get(...args)!;
+    const total = filters.grouped ? summary.accounts + summary.guests : summary.requests;
+
     // 分组前先将每轮多次模型调用合并，避免重复计算耗时和调用次数。明细只展开当前页。
-    const order = "ORDER BY c.created_at DESC, c.request_id DESC";
     const paging = "LIMIT ? OFFSET ?";
-    const byUser = "AND (c.user_id IS NOT NULL OR c.visitor_key IS NOT NULL)";
+    const selectedWindow = filters.grouped
+      ? "AND (c.user_id IS NOT NULL OR c.visitor_key IS NOT NULL)"
+      : `ORDER BY c.created_at DESC, c.request_id DESC ${paging}`;
+    const detailColumns = filters.grouped
+      ? "NULL AS requestId, NULL AS model, NULL AS status, NULL AS errorCode, NULL AS ip, NULL AS protocol"
+      : "request_id AS requestId, model_id AS model, status, error_code AS errorCode, client_ip AS ip, protocol";
+    const finalOrder = filters.grouped
+      ? `GROUP BY user_id, CASE WHEN user_id IS NULL THEN visitor_key END ORDER BY requests DESC,user_id,guest ${paging}`
+      : "GROUP BY request_id ORDER BY createdAt DESC,request_id DESC";
+
     const items = this.db.query<UsageRow>(`WITH selected AS (
-      SELECT c.*, u.login FROM chat_usage c LEFT JOIN users u ON u.id=c.user_id WHERE ${where}
-      ${f.grouped ? byUser : order + " " + paging}
+      SELECT c.*, u.login FROM chat_usage c LEFT JOIN users u ON u.id=c.user_id WHERE ${conditions}
+      ${selectedWindow}
     ), per_request AS (
       SELECT c.*, ${chatFields}, SUM(json_extract(m.value,'$.cacheRead')) AS cacheRead,
         SUM(json_extract(m.value,'$.cacheWrite')) AS cacheWrite
@@ -118,13 +144,18 @@ export class OverviewRepository {
       MAX(created_at) AS createdAt, COUNT(*) AS requests, SUM(inputTokens) AS inputTokens,
       SUM(outputTokens) AS outputTokens, SUM(cacheRead) AS cacheRead, SUM(cacheWrite) AS cacheWrite,
       SUM(elapsed_ms) AS elapsedMs, SUM(model_calls) AS modelCalls, SUM(tool_calls) AS toolCalls, SUM(incomplete) AS incomplete,
-      ${f.grouped ? "NULL AS requestId, NULL AS model, NULL AS status, NULL AS errorCode, NULL AS ip, NULL AS protocol"
-        : "request_id AS requestId, model_id AS model, status, error_code AS errorCode, client_ip AS ip, protocol"}
+      ${detailColumns}
     FROM per_request
-    ${f.grouped ? "GROUP BY user_id, CASE WHEN user_id IS NULL THEN visitor_key END ORDER BY requests DESC,user_id,guest " + paging
-      : "GROUP BY request_id ORDER BY createdAt DESC,request_id DESC"}`)
-      .all(...args, f.pageSize, (f.page-1)*f.pageSize);
-    return { items, page: f.page, pageSize: f.pageSize, total, hasMore: f.page*f.pageSize < total, summary };
+    ${finalOrder}`)
+      .all(...args, filters.pageSize, (filters.page - 1) * filters.pageSize);
+    return {
+      items,
+      page: filters.page,
+      pageSize: filters.pageSize,
+      total,
+      hasMore: filters.page * filters.pageSize < total,
+      summary,
+    };
   }
   chatBuckets(intervals: { start: string; end: string }[]) {
     return this.db.query<{ requests:number; tokens:number | null }>(`

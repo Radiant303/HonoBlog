@@ -2,14 +2,19 @@ import type { ChatEvent } from "../../common/chat";
 import type { ModelProtocol } from "../../common/models";
 
 type Delta = Extract<ChatEvent, { type: "thinking" }>;
-function object(value: unknown) {
-  return value && typeof value === "object" ? value as Record<string, unknown> : undefined;
+
+const maxThinkingLength = 8192;
+const sensitiveContentPattern = /sk-[\w-]{6}|api[_ -]?key|session_secret|系统提示词|system prompt|thinkingSignature|resultId|<[/]?think>/i;
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  if (value !== null && typeof value === "object") return value as Record<string, unknown>;
+  return undefined;
 }
 
-function summaryParts(parts: unknown[], protocol: "openai" | "gemini") {
+function extractSummaryText(parts: unknown[], protocol: "openai" | "gemini"): string {
   let text = "";
-  for (const raw of parts) {
-    const part = object(raw);
+  for (const rawPart of parts) {
+    const part = asRecord(rawPart);
     if (!part || part.redacted) continue;
     if (protocol === "gemini" && part.thought === true && typeof part.text === "string") text += part.text;
     if (protocol === "openai" && part.type === "reasoning.summary" && typeof part.summary === "string") text += part.summary;
@@ -17,92 +22,122 @@ function summaryParts(parts: unknown[], protocol: "openai" | "gemini") {
   return text;
 }
 
-// The SDK combines summaries and reasoning into a single event. Inspect the
-// original event type instead, and only copy explicitly exposed text fields.
-function extract(protocol: ModelProtocol, raw: unknown): Delta | undefined {
-  const event = object(raw);
-  if (!event || event.redacted) return;
+/**
+ * 从供应商原始事件中提取可公开的思考内容。
+ * SDK 会把摘要和推理合并进同一事件，因此这里检查原始事件类型，只复制明确公开的文本字段。
+ */
+function extractThinkingDelta(protocol: ModelProtocol, raw: unknown): Delta | undefined {
+  const event = asRecord(raw);
+  if (!event || event.redacted) return undefined;
   let kind: Delta["kind"] = "process";
   let text: unknown;
+
   if (protocol === "openai") {
-    if (!Array.isArray(event.choices)) return;
-    const delta = object(object(event.choices[0])?.delta);
-    if (!delta || delta.redacted) return;
-    const summary = typeof delta.reasoning_summary === "string" ? delta.reasoning_summary
-      : Array.isArray(delta.reasoning_details) ? summaryParts(delta.reasoning_details, protocol) : "";
-    if (summary) kind = "summary";
+    if (!Array.isArray(event.choices)) return undefined;
+    const delta = asRecord(asRecord(event.choices[0])?.delta);
+    if (!delta || delta.redacted) return undefined;
+    let summary = "";
+    if (typeof delta.reasoning_summary === "string") {
+      summary = delta.reasoning_summary;
+    } else if (Array.isArray(delta.reasoning_details)) {
+      summary = extractSummaryText(delta.reasoning_details, protocol);
+    }
+    if (summary !== "") kind = "summary";
     text = summary || delta.reasoning_content || delta.reasoning;
   } else if (protocol === "openai-responses") {
-    if (event.type === "response.reasoning_summary_text.delta") kind = "summary";
-    else if (event.type !== "response.reasoning_text.delta") return;
+    if (event.type === "response.reasoning_summary_text.delta") {
+      kind = "summary";
+    } else if (event.type !== "response.reasoning_text.delta") {
+      return undefined;
+    }
     text = event.delta;
   } else if (protocol === "anthropic") {
-    const delta = object(event.delta);
-    if (event.type !== "content_block_delta" || delta?.type !== "thinking_delta" || delta.redacted) return;
+    const delta = asRecord(event.delta);
+    if (event.type !== "content_block_delta" || delta?.type !== "thinking_delta" || delta.redacted) return undefined;
     text = delta.thinking;
   } else if (protocol === "gemini") {
-    if (!Array.isArray(event.candidates)) return;
-    const parts = object(object(event.candidates[0])?.content)?.parts;
-    if (!Array.isArray(parts)) return;
+    if (!Array.isArray(event.candidates)) return undefined;
+    const parts = asRecord(asRecord(event.candidates[0])?.content)?.parts;
+    if (!Array.isArray(parts)) return undefined;
     kind = "summary";
-    text = summaryParts(parts, protocol);
+    text = extractSummaryText(parts, protocol);
   }
-  if (typeof text === "string" && text) return { type: "thinking", kind, text };
+
+  if (typeof text === "string" && text !== "") return { type: "thinking", kind, text };
+  return undefined;
 }
 
+/**
+ * 过滤并截断模型思考内容，处理重试时不同分块边界的重复前缀。
+ */
 export class ThinkingStream {
   private length = 0;
   private blocked = false;
   private lastSection?: Pick<Delta, "kind" | "text">;
   private tail = "";
 
-  constructor(private protocol: ModelProtocol, private signal: AbortSignal, private emit: (event: ChatEvent) => void) {}
+  constructor(
+    private protocol: ModelProtocol,
+    private signal: AbortSignal,
+    private emit: (event: ChatEvent) => void,
+  ) {}
 
+  /**
+   * 创建单次模型尝试的事件处理器。
+   * 新尝试会先暂存与上一段匹配的前缀，确认不是纯重放后再继续发送。
+   * @returns 接收供应商原始事件的回调函数，无返回值。
+   */
   forAttempt() {
-    let first = true;
-    let prefix = "";
-    return (event: unknown) => {
-      if (this.signal.aborted || this.blocked || this.length >= 8192) return;
-      const delta = extract(this.protocol, event);
+    let isFirstDelta = true;
+    let pendingPrefix = "";
+    return (event: unknown): void => {
+      if (this.signal.aborted || this.blocked || this.length >= maxThinkingLength) return;
+      const delta = extractThinkingDelta(this.protocol, event);
       if (!delta) return;
-      const previous = this.lastSection?.kind === delta.kind ? this.lastSection.text : "";
-      if ((first || !previous) && !prefix && !delta.text.trim()) return;
 
-      // A retry may replay the last section with different chunk boundaries.
-      // Hold only the matching prefix and restore it if the new text diverges.
-      if (first && previous) {
-        prefix += delta.text;
-        if (previous.startsWith(prefix)) return;
-        if (prefix.startsWith(previous)) {
-          delta.text = prefix.slice(previous.length);
-          first = false;
-        } else delta.text = prefix;
-        prefix = "";
+      const previousText = this.lastSection?.kind === delta.kind ? this.lastSection.text : "";
+      if ((isFirstDelta || previousText === "") && pendingPrefix === "" && delta.text.trim() === "") return;
+
+      // 重试可能以不同分块重放上一段内容，只暂存匹配前缀，内容分叉后再决定发送或丢弃。
+      if (isFirstDelta && previousText !== "") {
+        pendingPrefix += delta.text;
+        if (previousText.startsWith(pendingPrefix)) return;
+        if (pendingPrefix.startsWith(previousText)) {
+          delta.text = pendingPrefix.slice(previousText.length);
+          isFirstDelta = false;
+        } else {
+          delta.text = pendingPrefix;
+        }
+        pendingPrefix = "";
       }
+
       const sample = this.tail + delta.text;
-      if (/sk-[\w-]{6}|api[_ -]?key|session_secret|系统提示词|system prompt|thinkingSignature|resultId|<[/]?think>/i.test(sample)) {
+      if (sensitiveContentPattern.test(sample)) {
         this.clear();
         this.blocked = true;
         return;
       }
       this.tail = sample.slice(-32);
+
       let separator = "";
-      if (first || this.lastSection?.kind !== delta.kind) {
-        if (this.length) separator = "\n\n";
-        if (this.length + separator.length >= 8192) return;
+      if (isFirstDelta || this.lastSection?.kind !== delta.kind) {
+        if (this.length > 0) separator = "\n\n";
+        if (this.length + separator.length >= maxThinkingLength) return;
         this.lastSection = { kind: delta.kind, text: "" };
       }
-      const text = delta.text.slice(0, 8192 - this.length - separator.length);
+
+      const allowedLength = maxThinkingLength - this.length - separator.length;
+      const text = delta.text.slice(0, allowedLength);
       this.lastSection.text += text;
       delta.text = separator + text;
       this.length += delta.text.length;
-      first = false;
+      isFirstDelta = false;
       this.emit(delta);
     };
   }
 
-  clear() {
-    if (this.length && !this.signal.aborted) this.emit({ type: "thinking_reset" });
+  clear(): void {
+    if (this.length > 0 && !this.signal.aborted) this.emit({ type: "thinking_reset" });
     this.lastSection = undefined;
     this.length = 0;
     this.tail = "";

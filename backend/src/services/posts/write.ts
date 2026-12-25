@@ -21,13 +21,23 @@ import {
 } from "../../utils/text";
 import { renderMarkdown } from "../markdown";
 
-function optionalText(value: string | null | undefined, field: string, maximum: number): string | null {
-  if (value === null || value === undefined || value.trim() === "") return null;
+export interface NormalizedPost {
+  post: Omit<PostPersistence, "contentHtml" | "contentText" | "wordCount" | "readingMinutes">;
+  tags: TaxonomyPersistence[];
+  categories: TaxonomyPersistence[];
+}
+
+export interface PreparedPost extends NormalizedPost {
+  post: PostPersistence;
+}
+
+function optionalText(value: unknown, field: string, maximum: number): string | null {
+  if (value == null || (typeof value === "string" && value.trim() === "")) return null;
   return assertText(value, field, maximum);
 }
 
 function normalizeTaxonomies(
-  inputs: TaxonomyInput[] | undefined,
+  inputs: unknown,
   kind: TaxonomyKind,
 ): TaxonomyPersistence[] {
   if (inputs === undefined) return [];
@@ -43,6 +53,9 @@ function normalizeTaxonomies(
       throw new AppError("INVALID_ARGUMENT", `${label}条目必须是对象。`, 400);
     }
     const name = assertText(input.name, `${label}名称`, kind === "categories" ? 20 : 64);
+    if (input.slug != null && typeof input.slug !== "string") {
+      throw new AppError("INVALID_ARGUMENT", `${label} slug 必须是字符串。`, 400);
+    }
     const slug = normalizeTaxonomySlug(input.slug ?? name, label);
     const key = slug.toLowerCase();
     if (seen.has(key)) continue;
@@ -79,15 +92,11 @@ export class PostWriteService {
     }
   }
 
-  private async persistence(
-    input: PostWriteInput,
+  normalize(
+    input: PostWriteInput | Record<string, unknown>,
     status: PostStatus,
     current?: PostRecord,
-  ): Promise<{
-    post: PostPersistence;
-    tags: TaxonomyPersistence[];
-    categories: TaxonomyPersistence[];
-  }> {
+  ): NormalizedPost {
     if (!input || typeof input !== "object") {
       throw new AppError("INVALID_ARGUMENT", "文章输入必须是对象。", 400);
     }
@@ -100,7 +109,6 @@ export class PostWriteService {
       throw new AppError("INVALID_ARGUMENT", "comments 必须是布尔值。", 400);
     }
     const now = this.now();
-    const rendered = await renderMarkdown(input.contentMarkdown);
     const lastMod =
       input.lastMod === null
         ? null
@@ -117,10 +125,6 @@ export class PostWriteService {
         summary: optionalText(input.summary, "summary", 160),
         cover: optionalText(input.cover, "cover", 500),
         contentMarkdown: input.contentMarkdown.replace(/\r\n?/g, "\n"),
-        contentText: rendered.text,
-        contentHtml: rendered.html,
-        wordCount: rendered.wordCount,
-        readingMinutes: rendered.readingMinutes,
         status,
         date: normalizeDate(input.date),
         lastMod,
@@ -132,6 +136,18 @@ export class PostWriteService {
       tags: normalizeTaxonomies(input.tags, "tags"),
       categories: normalizeTaxonomies(input.categories, "categories"),
     };
+  }
+
+  async prepare(input: NormalizedPost): Promise<PreparedPost> {
+    const rendered = await renderMarkdown(input.post.contentMarkdown);
+    const post: PostPersistence = {
+      ...input.post,
+      contentText: rendered.text,
+      contentHtml: rendered.html,
+      wordCount: rendered.wordCount,
+      readingMinutes: rendered.readingMinutes,
+    };
+    return { ...input, post };
   }
 
   private mapWriteError(error: unknown): never {
@@ -146,22 +162,21 @@ export class PostWriteService {
     throw error;
   }
 
+  /** 调用方在同一事务中写入文章、标签和分类。 */
+  insertPrepared(prepared: PreparedPost, ip: string | null = null) {
+    const now = prepared.post.updatedAt;
+    const postId = this.posts.insertPost(prepared.post, now, ip);
+    for (const kind of ["tags", "categories"] as const) {
+      const ids = prepared[kind].map(item => this.posts.resolveOrCreateTaxonomy(kind, item, now));
+      this.posts.syncTaxonomies(postId, kind, ids);
+    }
+    return postId;
+  }
+
   private async create(input: PostWriteInput, status: PostStatus, ip: string | null): Promise<PostRecord> {
-    const prepared = await this.persistence(input, status);
-    const now = this.now();
+    const prepared = await this.prepare(this.normalize(input, status));
     try {
-      const id = this.database.transaction(() => {
-        const postId = this.posts.insertPost(prepared.post, now, ip);
-        const tagIds = prepared.tags.map((tag) =>
-          this.posts.resolveOrCreateTaxonomy("tags", tag, now),
-        );
-        const categoryIds = prepared.categories.map((category) =>
-          this.posts.resolveOrCreateTaxonomy("categories", category, now),
-        );
-        this.posts.syncTaxonomies(postId, "tags", tagIds);
-        this.posts.syncTaxonomies(postId, "categories", categoryIds);
-        return postId;
-      });
+      const id = this.database.transaction(() => this.insertPrepared(prepared, ip));
       return this.posts.getById(id)!;
     } catch (error) {
       this.mapWriteError(error);
@@ -179,7 +194,7 @@ export class PostWriteService {
   async editPost(id: number, input: PostWriteInput, expectedVersion?: number, status?: PostStatus, ip: string | null = null): Promise<PostRecord> {
     const current = this.requiredPost(id);
     this.checkVersion(current, expectedVersion);
-    const prepared = await this.persistence(input, status ?? current.status, current);
+    const prepared = await this.prepare(this.normalize(input, status ?? current.status, current));
 
     try {
       this.database.transaction(() => {

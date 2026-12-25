@@ -107,6 +107,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .admin-body .markdown-input { font-family: var(--font-mono); font-size: var(--admin-text-sm); line-height: 1.6; }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 .switch input:disabled + .switch-track { opacity: .55; cursor: not-allowed; }
+.settings-fields .settings-section { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); font-size: var(--admin-text-sm); }
+.settings-fields .switch-field { padding: 0; }
 .model-settings .settings-section { display: grid; gap: 16px; }
 .model-settings .settings-section h2 { margin: 0; }
 .model-settings .form-group { min-width: 0; margin: 0; }

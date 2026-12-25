@@ -18,7 +18,7 @@ const localDate = computed({
 });
 </script>
 <template>
-  <fieldset class="general" :disabled="!form || props.busy">
+  <fieldset class="general settings-fields" :disabled="!form || props.busy">
     <div v-if="section==='basic'">
       <section class="settings-section">
         <h2>站点信息</h2>
@@ -150,14 +150,12 @@ const localDate = computed({
 </template>
 <style scoped>
 .general { min-width: 0; border: 0; padding: 0; margin: 0; }
-.settings-section { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); font-size: 14px; }
 .form-group { display: grid; gap: 7px; margin: 0; min-width: 0; font-weight: 500; }
 .form-group :is(input,textarea,select) { font-weight: 400; min-width: 0; }
 .settings-section:has(.form-grid) { gap: 0; }
 .form-grid, .form-grid .form-group { margin-bottom: 18px; }
 .form-grid:last-child { margin-bottom: 0; }
 .form-grid + .form-group { margin-bottom: 34px; }
-.switch-field { padding: 0; }
 .inline { display: flex; gap: 10px; align-items: center; }
 .inline .form-group { flex: 1; }
 .avatar-preview { width: 96px; height: 96px; border-radius: 50%; margin-bottom: 20px; }

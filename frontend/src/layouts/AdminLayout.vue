@@ -28,6 +28,7 @@ const navigation = [
   { section:'维护', path:'/admin/trash', title:'回收站', detail:'恢复或彻底删除已移除的文章', icon:'trash' },
 ];
 const pages = [...navigation, { path:'/admin/posts/new', title:'新建文章', detail:'编辑 Markdown 与发布设置' },
+  { path:'/admin/settings#settings-data', title:'导入与导出', detail:'导出数据与增量导入 JSON 文件' },
   { path:'/admin/settings#settings-ai', title:'AI 模型', detail:'协议、模型、思考等级和上下文' }];
 const filteredPages = computed(()=>pages.filter(page=>`${page.title} ${page.detail}`.toLowerCase().includes(quickQuery.value.trim().toLowerCase())));
 function resize() { mobile.value=narrow.matches; drawer.value=false; }

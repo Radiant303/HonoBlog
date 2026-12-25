@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { AppError } from "../common/common";
 import type { AdminPostFilters, PostWriteInput } from "../common/posts";
 import type { AuthService } from "../services/auth";
@@ -81,7 +82,24 @@ function parseAdminPostListFilters(query: Record<string, string | undefined>): A
 }
 
 function registerOperationsRoutes(routes: Hono, auth: AuthService, operations: Operations): void {
-  const { comments, management, overview, logs } = operations;
+  const { comments, management, overview, logs, transfer } = operations;
+  const limitArchive = bodyLimit({
+    maxSize: 32 * 1024 * 1024,
+    onError: () => { throw new AppError("FILE_TOO_LARGE", "导入文件不能超过 32 MB。", 413); },
+  });
+  routes.get("/data/export", (context) => {
+    const file = transfer.exportContent(adminActor(context), context.req.query("include"));
+    context.header("content-disposition", `attachment; filename="honoblog-${file.exportedAt.slice(0, 10)}.json"`);
+    return context.json(file);
+  });
+  routes.post("/data/preview", limitArchive, async (context) => {
+    return context.json(transfer.preview(await readWriteJson(context.req)));
+  });
+  routes.post("/data/import", limitArchive, async (context) => {
+    const body = await readWriteJson(context.req);
+    return context.json(await transfer.importContent(body, adminActor(context), context.req.header("x-import-preview")));
+  });
+
   routes.get("/log-retention", (context) => context.json(logs.read()));
   routes.put("/log-retention", async (context) => {
     return context.json(await logs.save(await readWriteJson(context.req), adminActor(context)));

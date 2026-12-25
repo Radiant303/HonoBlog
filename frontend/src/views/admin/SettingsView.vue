@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import GeneralSettings from '../../components/admin/GeneralSettings.vue';
 import OAuthSettings from '../../components/admin/OAuthSettings.vue';
 import RetentionSettings from './RetentionSettings.vue';
+import DataTransfer from './DataTransfer.vue';
 import { useGeneralSettings } from '../../composables/useGeneralSettings';
 import { useModelConfig } from '../../composables/useModelConfig';
 
@@ -12,10 +13,13 @@ const route = useRoute(), router = useRouter(), model = useModelConfig();
 const { draft, oauth, oauthForm, saving, oauthSaving, error, load, save, saveOAuth } = useGeneralSettings();
 const panelFailed = ref(false);
 const retention = ref<InstanceType<typeof RetentionSettings>>();
-const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型',logs:'日志管理'};
-const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link',logs:'icon-timer'};
-const section = computed(()=>Object.keys(sections).find(id=>route.hash==='#settings-'+id) || 'basic');
-const general = computed(() => section.value !== 'ai' && section.value !== 'logs');
+const transfer = ref<InstanceType<typeof DataTransfer>>();
+const navigation = ref<HTMLElement>();
+const sections = {basic:'基础信息',hero:'首页 Hero',appearance:'外观主题',services:'外部服务',ai:'AI 模型',logs:'日志管理',data:'导入与导出'};
+const icons = {basic:'icon-text',hero:'icon-pantone',appearance:'icon-sun',services:'icon-link',logs:'icon-timer',data:'icon-archive'};
+const sectionIds = Object.keys(sections) as (keyof typeof sections)[];
+const section = computed(() => sectionIds.find(id => route.hash === '#settings-' + id) || 'basic');
+const general = computed(() => !['ai', 'logs', 'data'].includes(section.value));
 const pending = computed(() => section.value === 'ai' ? !model.ready.value : general.value && !draft.value && !error.value);
 const protocols = { openai:'OpenAI', 'openai-responses':'OpenAI Responses', anthropic:'Anthropic Messages', gemini:'Google Gemini' };
 const levels = { auto:'跟随模型默认值', low:'低', medium:'中', high:'高' };
@@ -34,23 +38,31 @@ watch(section,async()=>{
   panelFailed.value=false;
   model.showKey.value=false;
   await nextTick();
-  const nav = document.querySelector('.settings-nav');
-  if(nav?.closest('.admin-content')) nav.closest('.admin-content')!.scrollTop=0;
-  nav?.querySelector('.active')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
-});
+  const content = navigation.value?.closest('.admin-content');
+  if (content) content.scrollTop = 0;
+  // 图标字体加载后，横向导航的按钮宽度才会稳定。
+  await document.fonts?.ready;
+  navigation.value?.querySelector('.active')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+}, { immediate: true });
 </script>
 <template>
   <div class="settings-page">
     <div class="admin-page-head">
       <h1>站点设置</h1>
       <div class="admin-page-actions">
-        <button v-if="section==='logs'" class="btn btn-primary" type="submit" form="log-retention-form" :disabled="panelFailed || !retention?.canSave"><i class="iconfont icon-check" aria-hidden="true"/>{{ retention?.saving ? '正在保存…' : '保存保留期限' }}</button>
+        <button v-if="section==='data'" class="btn btn-primary" type="submit" form="data-export-form" :disabled="panelFailed || !transfer?.canExport">
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v13m-5-5 5 5 5-5M3 15v3a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-3"/>
+          </svg>
+          {{ transfer?.exporting ? '正在导出…' : '导出数据' }}
+        </button>
+        <button v-else-if="section==='logs'" class="btn btn-primary" type="submit" form="log-retention-form" :disabled="panelFailed || !retention?.canSave"><i class="iconfont icon-check" aria-hidden="true"/>{{ retention?.saving ? '正在保存…' : '保存保留期限' }}</button>
         <button v-else-if="section==='ai'" class="btn btn-primary" type="button" :disabled="panelFailed || !model.canSave.value" @click="model.save"><i class="iconfont icon-check" aria-hidden="true"/>{{ model.saving.value ? '正在保存…' : '保存模型设置' }}</button>
         <button v-else class="btn btn-primary" type="button" :disabled="panelFailed || !draft || saving" @click="save"><i class="iconfont icon-check" aria-hidden="true"/>{{ saving ? '正在保存…' : '保存全部设置' }}</button>
       </div>
     </div>
     <div class="admin-content"><div class="settings-layout">
-      <nav class="admin-card settings-nav" aria-label="设置分类">
+      <nav ref="navigation" class="admin-card settings-nav" aria-label="设置分类">
         <button v-for="(title,id) in sections" :key="id" type="button" :class="{active:section===id}" :aria-current="section===id?'page':undefined" @click="router.replace({hash:'#settings-'+id})">
           <svg v-if="id==='ai'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
             <rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>
@@ -62,10 +74,11 @@ watch(section,async()=>{
         设置面板显示失败。 <button type="button" class="btn" @click="panelFailed=false">重试</button>
       </p>
       <section v-else :id="'settings-'+section" class="admin-card settings-panel active" :aria-busy="pending"
-        :aria-label="section==='ai' ? 'AI 模型' : section==='logs' ? '日志管理' : '站点常规设置'">
+        :aria-label="general ? '站点常规设置' : sections[section]">
         <span v-if="pending" class="admin-skeleton sr-only" role="status">{{section==='ai' ? '正在读取模型…' : '正在读取设置…'}}</span>
         <KeepAlive>
           <RetentionSettings v-if="section==='logs'" ref="retention" />
+          <DataTransfer v-else-if="section==='data'" ref="transfer" />
           <GeneralSettings v-else-if="general && !error" :key="section" v-model="draft" :section="section" :busy="saving"/>
         </KeepAlive>
         <template v-if="general">

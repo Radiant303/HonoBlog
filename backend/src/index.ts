@@ -55,8 +55,12 @@ const app = createApp({ healthService: new HealthService(database), postQuerySer
 let server: ReturnType<typeof Bun.serve>;
 try {
   server = Bun.serve({ hostname, port, fetch(request, listener) {
-    const path = new URL(request.url).pathname;
-    if (path === "/api/chat" || path === "/api/admin/data/import") {
+    // 缺少有效的 Host 时，Bun 可能只提供路径。SSR 和同源校验都需要完整的请求地址。
+    const url = URL.parse(request.url);
+    if (!url || (url.protocol !== "http:" && url.protocol !== "https:")) {
+      return new Response("Bad Request", { status: 400 });
+    }
+    if (url.pathname === "/api/chat" || url.pathname === "/api/admin/data/import") {
       listener.timeout(request, 90);
     }
     return app.fetch(request, { reader: listener.requestIP(request)?.address });

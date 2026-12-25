@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { readdirSync } from "node:fs";
+import { createConnection } from "node:net";
 import { resolve } from "node:path";
 import { SESSION_COOKIE } from "../src/common/auth";
 import { createDatabase } from "../src/database/connection";
@@ -57,12 +58,27 @@ async function call(path: string, body?: unknown, method = body ? "POST" : "GET"
   return text;
 }
 
+// fetch 会自动补上 Host。直接向发布程序发送不带 Host 的请求，覆盖 Bun 仅提供路径的情况。
+async function checkMissingHost() {
+  const socket = createConnection({ host: hostname, port: Number(port) });
+  socket.setTimeout(5000, () => socket.destroy(new Error("缺少 Host 的请求超时")));
+  try {
+    socket.write("GET / HTTP/1.0\r\nConnection: close\r\n\r\n");
+    let response = "";
+    for await (const chunk of socket) response += chunk.toString();
+    assert.match(response.split("\r\n")[0]!, /^HTTP\/1\.[01] 400\b/);
+  } finally {
+    socket.destroy();
+  }
+}
+
 try {
   for (let i = 0; i < 100; i++) {
     assert.equal(server.exitCode, null, "发布程序提前退出");
     if (await fetch(origin + "/api/health").then(r => r.ok, () => false)) break;
     await Bun.sleep(100);
   }
+  await checkMissingHost();
   assert.equal(JSON.parse(await call("/api/health")).database, "ok");
   const home = await call("/");
   assert.match(home, /id="__HONOBLOG_STATE__"/);
@@ -92,9 +108,10 @@ try {
       assert.match(stream, /"type":"done"/);
     } else assert.match(stream, /"code":"TOOLS_UNSUPPORTED"/);
   }
-  console.log("发布包验证通过，已检查 SSR、静态资源、文章高亮与公式、四种 AI 协议。");
 } finally {
-  server.kill();
+  server.kill("SIGTERM");
   await server.exited;
   await provider.stop(true);
 }
+if (process.platform === "linux") assert.equal(server.exitCode, 0, "服务收到 SIGTERM 后应正常退出");
+console.log("发布包验证通过，已检查请求地址、SSR、静态资源、文章高亮与公式、四种 AI 协议。");

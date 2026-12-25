@@ -102,7 +102,23 @@ test('只新增一种内容时，标题直接展示类型和数量，不重复�
   } finally { view.unmount(); }
 });
 
-test('无新增、取消、文件无效或预览失效时不能继续提交', async () => {
+test.each([
+  { skipped: result.skipped, message: '全部跳过 1 项' },
+  { skipped: [], message: '没有可新增的内容' },
+])('无新增时只保留标题栏的关闭按钮，$message', async ({ skipped, message }) => {
+  const added = { ...result.added, published: 0, drafts: 0 };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...result, added, publicCount: 0, skipped })));
+  const view = mount(DataTransfer);
+  try {
+    await select(view.get<HTMLInputElement>('input[type=file]').element);
+    expect(view.get('dialog').text()).toContain(message);
+    expect(view.find('.admin-modal-footer').exists()).toBe(false);
+    await view.get('.admin-modal-head button[aria-label="关闭"]').trigger('click');
+    expect(view.find('dialog').exists()).toBe(false);
+  } finally { view.unmount(); }
+});
+
+test('取消、文件无效或预览失效时不能继续提交', async () => {
   const fetch = vi.fn(async () => Response.json(result));
   vi.stubGlobal('fetch', fetch);
   const view = mount(DataTransfer);
@@ -115,12 +131,8 @@ test('无新增、取消、文件无效或预览失效时不能继续提交', as
     await select(input, new File(['bad'], 'bad.json'));
     expect(view.get('[role=alert]').text()).toContain('JSON');
     expect(fetch).not.toHaveBeenCalled();
-    fetch.mockResolvedValueOnce(Response.json({ ...result, publicCount: 0, added: { ...result.added, published: 0, drafts: 0 } }));
     await select(input);
-    expect(view.text()).toContain('全部跳过 1 项');
-    expect(view.find('.admin-modal-footer .btn-primary').exists()).toBe(false);
-    await view.get('.admin-modal-footer button').trigger('click');
-    await select(input);
+    expect(view.findAll('.admin-modal-footer button').map(button => button.text())).toEqual(['取消', '确认导入']);
     await view.get('.admin-modal-footer .btn:first-child').trigger('click');
     expect(view.find('dialog').exists()).toBe(false);
     await select(input);

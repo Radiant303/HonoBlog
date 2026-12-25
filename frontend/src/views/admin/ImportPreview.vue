@@ -132,9 +132,9 @@ const visible = computed(() => matches.value.slice(0, limit.value).map(item => (
     </section>
     <p v-else-if="!total" class="empty">没有可新增的内容</p>
     <p v-if="error" class="invalid" role="alert">{{ error }}</p>
-    <template #footer>
-      <button type="button" class="btn" autofocus :disabled="busy" @click="$emit('close')">{{ total ? '取消' : '关闭' }}</button>
-      <button v-if="total" type="button" class="btn btn-primary" :disabled="busy" @click="$emit('confirm')">
+    <template v-if="total" #footer>
+      <button type="button" class="btn" autofocus :disabled="busy" @click="$emit('close')">取消</button>
+      <button type="button" class="btn btn-primary" :disabled="busy" @click="$emit('confirm')">
         {{ busy ? '正在导入…' : '确认导入' }}
       </button>
     </template>
@@ -154,6 +154,7 @@ const visible = computed(() => matches.value.slice(0, limit.value).map(item => (
 .import-preview :deep(.admin-modal-head h2) { font-weight: 600; }
 .import-preview :deep(.admin-modal-head button) { margin-right: -6px; }
 .import-preview :deep(.admin-modal-body) { padding: 2px var(--inset) 4px; overflow-y: auto; scrollbar-width: thin; }
+.import-preview :deep(.admin-modal-body:last-child) { padding-bottom: var(--inset); }
 .import-preview :deep(.admin-modal-footer) { padding: 14px var(--inset) 18px; border: 0; background: transparent; }
 .source, .heading, .additions, .additions div, summary { display: flex; align-items: center; }
 .source, dt, .reason, .iconfont, .empty { color: rgb(var(--color-text-secondary)); }

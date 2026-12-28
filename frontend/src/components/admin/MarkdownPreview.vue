@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watchPostEffect } from "vue";
+import { renderMermaidBlocks } from "../shared/mermaid";
 import MarkdownSkeleton from './MarkdownSkeleton.vue';
 
 const props = defineProps<{ html: string; loading: boolean; error: string; pending?: boolean }>();
@@ -24,6 +25,7 @@ watchPostEffect(() => {
     next.lastChild.remove();
   }
   for (let i = start; i < end; i++) previous[i]!.remove();
+  renderMermaidBlocks(next);
   container.insertBefore(next, previous[end] ?? null);
 });
 </script>

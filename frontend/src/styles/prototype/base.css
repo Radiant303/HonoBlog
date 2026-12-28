@@ -1392,6 +1392,19 @@ main {
   background: rgb(var(--color-bg-secondary));
   border-radius: 8px;
 }
+.code-block::part(mermaid) {
+  overflow-x: auto;
+  padding: 16px;
+  border-radius: inherit;
+}
+.code-block::part(mermaid):focus-visible {
+  outline: 2px solid var(--color-ring, rgb(var(--color-accent)));
+  outline-offset: 3px;
+}
+.code-block::part(diagram) {
+  display: block;
+  margin: auto;
+}
 .lang-tag {
   position: absolute;
   right: 24px;

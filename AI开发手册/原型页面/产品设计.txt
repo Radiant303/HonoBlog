@@ -395,7 +395,7 @@ RSS、文章静态页、标签/分类静态路径、站点地图和搜索索引�
 
 6. 表格
 
-表格外层包装 .table-wrapper 并允许横向滚动。th/td 的 align 转换为 text-align 样式。表格保持内容所需宽度，不强制撑满正文。
+表格外层包装 .table-wrapper 并允许横向滚动。th/td 的 align 转换为 text-align 样式。表格默认撑满正文宽度，内容超宽时在 .table-wrapper 内横向滚动。
 
 7. 数学公式
 

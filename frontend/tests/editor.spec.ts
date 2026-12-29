@@ -80,7 +80,7 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
   const original = {
     id: 7, slug: 'video-note', title: '视频笔记', summary: null, cover: null, contentMarkdown: '正文', contentText: '正文',
     contentHtml: '<p>正文</p>', wordCount: 2, readingMinutes: 1, status: 'published' as const, date: '2024-01-02T03:04:05.678Z',
-    lastMod: null, sticky: 9, comments: true, createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-01-01T00:00:00.000Z',
+    lastMod: '2024-02-01T00:00:00.000Z', sticky: 9, comments: true, createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-02-01T00:00:00.000Z',
     deletedAt: null, version: 7, tags: [{ id: 1, name: 'video', slug: 'video' }, { id: 2, name: '排版', slug: 'typography' }],
     categories: [{ id: 3, name: '教程', slug: 'guide' }],
   };
@@ -107,11 +107,13 @@ test('编辑已有文章保留分类标签 slug、置顶数值和精确日期，
   expect((wrapper.get('#post-tags').element as HTMLInputElement).value).toBe('video，排版');
   expect(wrapper.get('.markdown-preview article').text()).toBe('正文');
   expect(wrapper.get('#post-category').text()).toBe('教程');
+  expect(wrapper.get('#post-date').attributes('title')).toBe('2024-01-02 11:04:05');
   const save = wrapper.findAll('button').find((button) => button.text().includes('发布更新'))!;
   await save.trigger('click');
   await save.trigger('click');
   expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
   expect(savedBody).toMatchObject({ status: 'published', version: 7 });
+  expect(savedBody.post).not.toHaveProperty('lastMod');
   expect(savedBody.post).toMatchObject({
     date: original.date,
     sticky: 9,
@@ -176,7 +178,14 @@ test('草稿保存前校验必填项，成功后恢复原值或返回列表不�
     expect(toasts.text()).toContain('固定链接已占用');
     expect((wrapper.get('#article-markdown').element as HTMLTextAreaElement).value).toBe('正文');
     await wrapper.get('#post-slug').setValue('draft-first');
+    await wrapper.get('#post-date').trigger('click');
+    const time = document.querySelector<HTMLInputElement>('.time-range-menu input')!;
+    time.value = '2026-01-01T00:05:06';
+    time.dispatchEvent(new Event('input'));
+    document.querySelector<HTMLButtonElement>('.time-range-apply')!.click();
     await save();
+    expect(saved?.date).toBe('2025-12-31T16:05:06.000Z');
+    expect(saved).not.toHaveProperty('lastMod');
     expect(router.currentRoute.value.path).toBe('/admin/posts/5/edit');
     expect(writes).toEqual(['draft', 'draft']);
     expect(unload()).toBe(false);

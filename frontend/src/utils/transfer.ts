@@ -1,7 +1,8 @@
 import { maxArchiveBytes, type ContentArchive } from '../common/transfer';
+import { beijingDateTime } from './siteTime';
 
 function archiveFile(data: ContentArchive, suffix = '') {
-  const name = `honoblog-${data.exportedAt.slice(0, 10)}${suffix}.json`;
+  const name = `honoblog-${beijingDateTime(data.exportedAt).slice(0, 10)}${suffix}.json`;
   return new File([JSON.stringify(data)], name, { type: 'application/json' });
 }
 

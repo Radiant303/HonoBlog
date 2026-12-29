@@ -2,11 +2,12 @@
 import { computed } from "vue";
 import type { Post } from "../../common/types";
 import { shortDate } from "../../utils/format";
+import { beijingDateTime } from "../../utils/siteTime";
 const props = defineProps<{ posts: Post[] }>();
 const years = computed(() => {
   const groups = new Map<string, Post[]>();
   for (const post of props.posts) {
-    const year = post.date.slice(0, 4);
+    const year = beijingDateTime(post.date).slice(0, 4);
     if (!groups.has(year)) groups.set(year, []);
     groups.get(year)!.push(post);
   }

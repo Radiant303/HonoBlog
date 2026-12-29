@@ -4,6 +4,7 @@ import { useComments } from '../../composables/useComments';
 import CommentText from '../../components/shared/CommentText';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 import type { Order } from '../../common/comments';
+import { formatCommentDate } from '../../utils/format';
 const props = defineProps<{path:string}>();
 const { root, input, data, order, draft, preview, reply, submitting, authBusy, listAction, likingIds,
   threads, unavailable, load, login, logout, submit, like, respond } = useComments(props.path);
@@ -50,7 +51,7 @@ const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Lati
             <div class="comment-card">
               <div class="comment-byline">
                 <strong><a v-if="item.profileUrl" :href="item.profileUrl" target="_blank" rel="noopener noreferrer">{{item.author}}</a><template v-else>{{item.author}}</template></strong>
-                <time :datetime="item.createdAt">{{ new Date(item.createdAt).toLocaleString('zh-CN') }}</time>
+                <time :datetime="item.createdAt">{{ formatCommentDate(item.createdAt) }}</time>
                 <div class="comment-actions">
                   <button type="button" class="comment-action" :aria-pressed="item.liked"
                     :aria-label="`${item.liked?'取消点赞':'点赞'}：${item.author}，${item.likes} 个赞`"

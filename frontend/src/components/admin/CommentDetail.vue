@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { ManagedComment } from '../../common/comments';
-import { formatAdminDate } from '../../utils/format';
+import { formatAdminDate, formatCommentDate } from '../../utils/format';
 import { commentSummary } from '../../utils/commentMarkdown';
 import CommentText from '../shared/CommentText';
 import UserAvatar from '../shared/UserAvatar.vue';
@@ -23,7 +23,7 @@ const raw = ref(false);
           <strong>{{ comment.author }}</strong>
           <span v-if="comment.login && comment.login !== comment.author">@{{ comment.login }}</span>
         </div>
-        <time :datetime="comment.createdAt" :title="new Date(comment.createdAt).toLocaleString('zh-CN')">{{ formatAdminDate(comment.createdAt) }}</time>
+        <time :datetime="comment.createdAt" :title="formatCommentDate(comment.createdAt)">{{ formatAdminDate(comment.createdAt) }}</time>
       </div>
       <span class="badge" :class="{ 'badge-success': comment.status === 'approved', 'badge-warning': comment.status === 'pending', 'badge-danger': comment.status === 'spam' }">{{ statusLabel }}</span>
     </div>

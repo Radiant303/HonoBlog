@@ -12,10 +12,10 @@ import { postsApi } from "../../admin/api";
 import { useEditorCategories } from "../../composables/useEditorCategories";
 import type { Post, PostPayload, Taxonomy } from "../../admin/types";
 import { ApiRequestError } from "../../common/api";
+import { beijingDateTime, parseBeijingDateTime } from "../../utils/siteTime";
 
 const route = useRoute(), router = useRouter(), id = computed(() => route.name === "post-edit" ? Number(route.params.id) : null);
-const localDate = (date = new Date(), seconds = false) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, seconds ? 19 : 16);
-const form = reactive({ slug: "", title: "", summary: "", cover: "", contentMarkdown: "", date: localDate(), lastMod: null as string | null, sticky: false, comments: true, status: "draft" as "draft" | "published", tags: "", category: "" });
+const form = reactive({ slug: "", title: "", summary: "", cover: "", contentMarkdown: "", date: beijingDateTime(), sticky: false, comments: true, status: "draft" as "draft" | "published", tags: "", category: "" });
 const existing = ref<Post>(), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), ready = ref(false), saving = ref(false), error = ref(""), markdown = ref<HTMLTextAreaElement>();
 const version = computed(() => existing.value?.version ?? 0);
 const { preview, previewLoading, previewError, wordCount, retryPreview } = useMarkdownPreview(
@@ -93,10 +93,10 @@ async function load() {
     if (result) {
       const { post } = result;
       existing.value = post;
-      originalDate = post.date; originalDateInput = localDate(new Date(post.date), true);
+      originalDate = post.date; originalDateInput = beijingDateTime(post.date);
       stickyWeight.value = post.sticky > 0 ? post.sticky : 1;
       Object.assign(form, { slug: post.slug, title: post.title, summary: post.summary ?? "", cover: post.cover ?? "", contentMarkdown: post.contentMarkdown,
-        date: originalDateInput, lastMod: post.lastMod, sticky: post.sticky > 0, comments: post.comments, status: post.status,
+        date: originalDateInput, sticky: post.sticky > 0, comments: post.comments, status: post.status,
         tags: post.tags.map((tag) => tag.name).join("，"), category: post.categories[0]?.name ?? "" });
     }
     categories.value = taxonomy.categories;
@@ -121,7 +121,8 @@ function payload(): PostPayload {
     ? selected.map(({ name, slug }) => ({ name, slug }))
     : category ? [taxonomyInput(categories.value, category)] : [];
   return { slug: form.slug.trim(), title: form.title.trim(), summary: form.summary.trim() || null, cover: form.cover.trim() || null,
-    contentMarkdown: form.contentMarkdown, date: existing.value && form.date === originalDateInput ? originalDate : new Date(form.date).toISOString(), lastMod: form.lastMod,
+    contentMarkdown: form.contentMarkdown,
+    date: existing.value && form.date === originalDateInput ? originalDate : parseBeijingDateTime(form.date).toISOString(),
     sticky: form.sticky ? stickyWeight.value : 0, comments: form.comments, tags, categories: postCategories };
 }
 async function save(status: "draft" | "published") {
@@ -129,10 +130,10 @@ async function save(status: "draft" | "published") {
   error.value = ""; saving.value = true;
   try {
     const data = id.value ? await postsApi.update(id.value, payload(), status, version.value) : await postsApi.create(payload(), status);
-    existing.value = data.post; form.status = data.post.status; form.lastMod = data.post.lastMod;
+    existing.value = data.post; form.status = data.post.status;
     rememberCategories(data.post.categories);
     form.category = data.post.categories[0]?.name ?? "";
-    originalDate = data.post.date; originalDateInput = localDate(new Date(data.post.date), true); form.date = originalDateInput;
+    originalDate = data.post.date; originalDateInput = beijingDateTime(data.post.date); form.date = originalDateInput;
     if (data.post.sticky > 0) stickyWeight.value = data.post.sticky;
     form.slug = data.post.slug;
     form.title = data.post.title;

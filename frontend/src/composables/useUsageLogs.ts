@@ -2,21 +2,17 @@ import { computed, ref } from 'vue';
 import { getUsageLogs } from '../api/overview';
 import type { ChatSummary, UsageRow } from '../common/overview';
 import { useAdminTable } from './useAdminTable';
+import { beijingDateRange, beijingDateTime } from '../utils/siteTime';
 
 function defaults() {
-  const now = new Date(), start = new Date(now);
-  start.setDate(now.getDate() - 29);
-  start.setHours(0,0,0,0);
-  now.setHours(23,59,59,0);
-  const local = (date: Date) => new Date(+date - date.getTimezoneOffset()*60000).toISOString().slice(0,19);
-  return { from: local(start), to: local(now), model: '', reader: '', status: '', kind: '', ip: '', requestId: '' };
+  return { ...beijingDateRange('30 天'), model: '', reader: '', status: '', kind: '', ip: '', requestId: '' };
 }
 
 export const statuses: Record<string,string> = {
   answer: '文章问答', conversation: '普通对话', cancelled: '已停止', error: '失败', running: '进行中',
 };
 export const readerName = (row: UsageRow) => row.account ? '@' + row.account : row.guest ? '游客 ' + row.guest : '历史记录';
-export const showTime = (time: string) => new Date(time).toLocaleString('sv-SE');
+export const showTime = (time: string) => beijingDateTime(time).replace('T', ' ');
 
 export function useUsageLogs() {
   const summary = ref<ChatSummary>();

@@ -9,16 +9,12 @@ const state = inject(SITE_STATE_KEY)!;
 const page = computed(() => state.page.kind === "archives" ? state.page : null);
 const now = ref(new Date());
 const progress = computed(() => dateProgress(now.value));
-const todayProgress = computed(() => {
-  const start = new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate()).getTime();
-  return (now.value.getTime() - start) / 86400000 * 100;
-});
 const displayed = ref({ day: 0, year: 0, dayPercent: 0 });
 let timer: ReturnType<typeof setInterval> | undefined, frame = 0;
 function animate() {
   cancelAnimationFrame(frame);
   const from = { ...displayed.value }, start = performance.now();
-  const target = { day: progress.value.dayOfYear, year: Number.parseFloat(progress.value.yearProgress), dayPercent: todayProgress.value };
+  const target = { day: progress.value.dayOfYear, year: Number.parseFloat(progress.value.yearProgress), dayPercent: progress.value.dayProgress };
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || state.settings.reduceMotion) {
     displayed.value = target;
     return;

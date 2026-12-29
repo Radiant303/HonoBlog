@@ -7,7 +7,8 @@ import type { PagedResult, PublicPostDetail, PublicPostItem } from "../src/commo
 import { createDatabase, latestMigrationVersion } from "../src/database";
 import { renderMarkdown } from "../src/services/markdown";
 import { AdminPostService } from "../src/services/posts/admin";
-import { createTestContext, postInput, type TestContext } from "./helpers";
+import { PostWriteService } from "../src/services/posts/write";
+import { createTestContext, inputFromPost, postInput, type TestContext } from "./helpers";
 
 const contexts: TestContext[] = [];
 
@@ -259,6 +260,7 @@ describe("public API queries", () => {
       tags: [{ name: "video" }],
     }), published.version);
     expect(edited.version).toBe(3);
+    expect(edited.lastMod).toBe(edited.updatedAt);
     expect(appError(() => ctx.query.getPost("lifecycle-old")).code).toBe("NOT_FOUND");
     expect(ctx.query.getPost("lifecycle-new").slug).toBe("lifecycle-new");
     expect(ctx.query.searchPosts({ page: 1, pageSize: 10, query: "旧词", scope: "content" }).total).toBe(0);
@@ -273,6 +275,24 @@ describe("public API queries", () => {
     const removed = ctx.write.softDeletePost(republished.id, republished.version);
     expect(removed.deletedAt).not.toBeNull();
     expect(appError(() => ctx.query.getPost(removed.slug)).code).toBe("NOT_FOUND");
+  });
+
+  test("edits refresh both timestamps when the editor sends a null or stale lastMod", async () => {
+    const ctx = await context();
+    let now = "2026-12-28T08:38:00.000Z";
+    const write = new PostWriteService(ctx.database, ctx.repository, () => new Date(now));
+    const draft = await write.createDraft(postInput({ date: now }));
+    expect(draft.lastMod).toBeNull();
+
+    now = "2026-12-28T09:01:00.000Z";
+    const revised = await write.editPost(draft.id, inputFromPost(draft, { title: "更新标题" }), draft.version);
+    expect(revised).toMatchObject({ date: draft.date, lastMod: now, updatedAt: now });
+
+    now = "2026-12-28T16:01:00.000Z";
+    const input = inputFromPost(revised, { contentMarkdown: "更新正文。" });
+    const published = await write.editPost(revised.id, input, revised.version, "published");
+    expect(published).toMatchObject({ date: draft.date, lastMod: now, updatedAt: now });
+    expect(ctx.query.getPost(published.slug).lastMod).toBe(now);
   });
 
   test("failed relationship writes roll back content, associations and version", async () => {

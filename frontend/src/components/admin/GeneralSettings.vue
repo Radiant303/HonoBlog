@@ -5,6 +5,7 @@ import type { SiteConfiguration } from '../../common/management';
 import TimeRange from './TimeRange.vue';
 import AdminSelect from './AdminSelect.vue';
 import SignatureEditor from './SignatureEditor.vue';
+import { beijingDateTime, parseBeijingDateTime } from '../../utils/siteTime';
 const props = defineProps<{ section:string; busy:boolean }>();
 const form = defineModel<SiteConfiguration['settings']>();
 const colors = ['random','#F55555','#0396FF','#FB7287','#F072B6','#9F44D3','#32CCBC'];
@@ -12,9 +13,9 @@ const localDate = computed({
   get:()=>{
     if (!form.value) return '';
     const date = new Date(form.value.startTime);
-    return Number.isNaN(+date) ? '' : new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,19);
+    return Number.isNaN(+date) ? '' : beijingDateTime(date);
   },
-  set:(input:string)=> { if (form.value) form.value.startTime=input ? new Date(input).toISOString() : ''; },
+  set:(input:string)=> { if (form.value) form.value.startTime=input ? parseBeijingDateTime(input).toISOString() : ''; },
 });
 </script>
 <template>

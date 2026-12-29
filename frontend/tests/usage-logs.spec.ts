@@ -25,6 +25,7 @@ test('使用日志复用筛选、显隐、骨架、分页，按协议显示图�
   try {
     expect(view.findAll('.table-skeleton tr:first-child td')).toHaveLength(view.findAll('thead th').length);
     await flushPromises();
+    expect(view.get('time').text()).toBe('2026-01-01 08:00:00');
     expect(view.findAll('.stamp .badge-success').map(el => el.text())).toEqual(['文章问答', '普通对话']);
     expect(view.get('.stamp .badge-danger').text()).toBe('失败');
     expect(view.get('.stamp .badge-info').text()).toBe('进行中');

@@ -12,7 +12,7 @@ export interface Post {
 export interface PostListItem extends Post { ip: string | null }
 export interface PostPayload {
   slug: string; title: string; summary: string | null; cover: string | null;
-  contentMarkdown: string; date: string; lastMod?: string | null; sticky: number;
+  contentMarkdown: string; date: string; sticky: number;
   comments: boolean; tags: { name: string; slug?: string }[]; categories: { name: string; slug?: string }[];
 }
 export type Protocol = "openai" | "openai-responses" | "anthropic" | "gemini";

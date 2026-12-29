@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { usePopup } from './usePopup';
+import { beijingDateRange, beijingDateTime, parseBeijingDateTime } from '../../utils/siteTime';
 const props = defineProps<{ single?: boolean; label?: string; id?: string }>();
 const from = defineModel<string>('from',{required:true}), to = defineModel<string>('to',{default:''});
 const start = ref(''), end = ref(''), error = ref('');
@@ -13,21 +14,20 @@ async function toggle() {
   await nextTick(); popup.value?.querySelector("input")?.focus({preventScroll:true});
 }
 function apply() {
-  if (props.single && (!start.value || !Number.isFinite(+new Date(start.value)))) { error.value="请选择有效的日期和时间"; return; }
-  if (!props.single && start.value && end.value && new Date(start.value)>new Date(end.value)) { error.value="起始时间不能晚于结束时间"; return; }
+  if (props.single && (!start.value || !Number.isFinite(+parseBeijingDateTime(start.value)))) { error.value="请选择有效的日期和时间"; return; }
+  if (!props.single && start.value && end.value && parseBeijingDateTime(start.value) > parseBeijingDateTime(end.value)) { error.value="起始时间不能晚于结束时间"; return; }
   from.value = start.value;
   if (!props.single) to.value = end.value;
   close(true);
 }
-function format(d:Date) { return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19); }
 function preset(label:string) {
-  const a = new Date(), b = new Date(a);
-  a.setHours(0,0,0,0); b.setHours(23,59,59,0);
-  if (props.single) { start.value = format(label === '现在' ? new Date() : a); apply(); return; }
-  if (label === '本周') { a.setDate(a.getDate()-(a.getDay()+6)%7); b.setFullYear(a.getFullYear(),a.getMonth(),a.getDate()+6); }
-  if (label === '本月') { a.setDate(1); b.setMonth(b.getMonth()+1,0); }
-  if (label.endsWith('天') && label !== '今天') a.setDate(a.getDate()-parseInt(label)+1);
-  start.value=format(a); end.value=format(b); apply();
+  if (label === '现在') start.value = beijingDateTime();
+  else {
+    const range = beijingDateRange(label);
+    start.value = range.from;
+    end.value = range.to;
+  }
+  apply();
 }
 const range = computed(() => props.single ? (from.value ? (from.value.length === 16 ? from.value + ":00" : from.value).replace("T"," ") : "选择时间") : from.value || to.value
   ? [from.value || '-', to.value || '-'].join(' ~ ').replaceAll('T',' ')

@@ -74,7 +74,7 @@ test('不同管理员和本地编号之间往返，保留内容、关联及可�
   siteImport.saveSettings({ ...f.site.getSettings(), author: '旧站作者' });
   const file = await exportFile();
   expect(file.posts.map(row => row.slug)).toEqual(['source', 'hidden']);
-  expect(file.posts[0]).toMatchObject(terms);
+  expect(file.posts[0]).toMatchObject({ ...terms, lastMod: '2025-03-01T00:00:00.000Z' });
   expect(file.about).toEqual(about);
   expect(file.friends).toEqual([link]);
   expect(JSON.stringify(file)).not.toMatch(/"id"|"contentHtml"|"contentText"|192\.0\.2\.100|旧站作者|owner|oauth|apiKey|session/);

@@ -2,6 +2,7 @@ import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, shallowRea
 import { onBeforeRouteUpdate, routerKey, type LocationQuery, type LocationQueryRaw } from 'vue-router';
 import { ADMIN_PAGE_SIZES, type Paged } from '../common/types';
 import { toastError } from '../common/ui';
+import { parseBeijingDateTime } from '../utils/siteTime';
 
 type TablePage = {
   page: number;
@@ -67,10 +68,10 @@ export function useAdminTable<F extends { from: string; to: string }, D extends 
   function buildListQuery(target: TableQuery<F>): F & TablePage {
     const { page, pageSize, mode = result.mode } = target;
     const query = { page, pageSize, ...(mode ? { mode } : {}), ...target.filters };
-    if (query.from) query.from = new Date(query.from).toISOString();
+    if (query.from) query.from = parseBeijingDateTime(query.from).toISOString();
     if (query.to) {
-      const end = new Date(query.to);
-      end.setMilliseconds(999);
+      const end = parseBeijingDateTime(query.to);
+      end.setUTCMilliseconds(999);
       query.to = end.toISOString();
     }
     return query;

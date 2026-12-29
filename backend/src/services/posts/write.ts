@@ -109,14 +109,7 @@ export class PostWriteService {
       throw new AppError("INVALID_ARGUMENT", "comments 必须是布尔值。", 400);
     }
     const now = this.now();
-    const lastMod =
-      input.lastMod === null
-        ? null
-        : input.lastMod !== undefined
-          ? normalizeDate(input.lastMod, "lastMod")
-          : current
-            ? now
-            : null;
+    const suppliedLastMod = input.lastMod == null ? null : normalizeDate(input.lastMod, "lastMod");
 
     return {
       post: {
@@ -127,7 +120,8 @@ export class PostWriteService {
         contentMarkdown: input.contentMarkdown.replace(/\r\n?/g, "\n"),
         status,
         date: normalizeDate(input.date),
-        lastMod,
+        // 新建和导入可以保留历史时间。编辑时忽略旧版编辑器回传的时间。
+        lastMod: current ? now : suppliedLastMod,
         sticky: assertInteger(sticky, "sticky", 0, 1_000_000),
         comments,
         updatedAt: now,

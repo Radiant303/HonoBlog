@@ -1,34 +1,34 @@
 import type { Heading } from "../common/types";
+import { beijingDateTime, parseBeijingDateTime } from "./siteTime";
 
 export function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" }).format(new Date(value));
+  return beijingDateTime(value).slice(0, 10).replaceAll("-", "/");
 }
 
-const adminDate = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-});
-
 export function formatAdminDate(value: string): string {
-  return adminDate.format(new Date(value)).replaceAll("/", "-");
+  return beijingDateTime(value).slice(0, 16).replace("T", " ");
+}
+
+export function formatCommentDate(value: string): string {
+  return new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
 }
 
 export function formatPostDate(value: string): string {
   const date = new Date(value);
   const parts = new Intl.DateTimeFormat("zh-CN", {
-    year: "2-digit", month: "numeric", day: "numeric", weekday: "long", timeZone: "UTC",
+    year: "2-digit", month: "numeric", day: "numeric", weekday: "long", timeZone: "Asia/Shanghai",
   }).formatToParts(date);
   const findPartValue = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
   return `${findPartValue("year")} 年 ${findPartValue("month")} 月 ${findPartValue("day")} 日 ${findPartValue("weekday")}`;
 }
 
 export function formatModifiedDate(value: string): string {
-  const date = new Date(value);
-  const pad = (number: number) => String(number).padStart(2, "0");
-  return `${date.getUTCFullYear()} 年 ${pad(date.getUTCMonth() + 1)} 月 ${pad(date.getUTCDate())} 日 ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+  const date = beijingDateTime(value);
+  return `${date.slice(0, 4)} 年 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日 ${date.slice(11, 16)}`;
 }
 
 export function shortDate(value: string): string {
-  return value.slice(5, 10);
+  return beijingDateTime(value).slice(5, 10);
 }
 
 export function pagePath(page: number): string {
@@ -45,16 +45,19 @@ export function isOutdated(date: string, lastMod: string | null, now: Date): boo
   return now.getTime() - Date.parse(lastMod ?? date) > 30 * 24 * 60 * 60 * 1000;
 }
 
-export function dateProgress(now: Date): { dayOfYear: number; days: number; year: number; today: string; yearProgress: string } {
-  const start = new Date(now.getFullYear(), 0, 1).getTime();
-  const end = new Date(now.getFullYear() + 1, 0, 1).getTime();
-  const elapsedDays = Math.floor((now.getTime() - start) / 86400000);
-  const days = Math.round((end - start) / 86400000);
+export function dateProgress(now: Date) {
+  const today = beijingDateTime(now).slice(0, 10);
+  const year = Number(today.slice(0, 4));
+  const start = Date.UTC(year, 0, 1);
+  const elapsedDays = (Date.parse(today) - start) / 86400000;
+  const days = (Date.UTC(year + 1, 0, 1) - start) / 86400000;
+  const midnight = parseBeijingDateTime(today + "T00:00:00");
   return {
     dayOfYear: elapsedDays,
     days,
-    year: now.getFullYear(),
-    today: now.toLocaleDateString("zh-CN"),
+    year,
+    today: now.toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" }),
+    dayProgress: (now.getTime() - midnight.getTime()) / 86400000 * 100,
     yearProgress: `${(elapsedDays / days * 100).toFixed(5)}%`,
   };
 }

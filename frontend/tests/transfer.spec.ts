@@ -15,7 +15,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 test('大文件按 UTF-8 字节数拆分，保留顺序、格式和全部记录，关于页只导出一次', async () => {
   const data: ContentArchive = {
-    format: 'honoblog-content', version: 1, exportedAt: '2026-01-01T00:00:00.000Z',
+    format: 'honoblog-content', version: 1, exportedAt: '2025-12-31T16:05:00.000Z',
     posts: Array.from({ length: 6 }, (_, i) => ({ slug: 'post-' + i, contentMarkdown: '文字🌅'.repeat(10) })),
     friends: [{ title: '朋友' }], projects: [{ title: '项目' }], about: { title: '关于' },
   };

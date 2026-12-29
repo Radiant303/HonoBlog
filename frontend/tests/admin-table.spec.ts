@@ -30,6 +30,24 @@ function setup(kind: typeof tables[number], trash = false) {
 }
 afterEach(() => vi.unstubAllGlobals());
 
+test('文章列表按北京时间显示修改时间，搜索包含结束时间的最后一毫秒', async () => {
+  const { view, requests, finish } = setup('文章');
+  try {
+    await finish('测试文章');
+    expect(view.get('.article-updated').text()).toBe('2026-06-01 08:00');
+    await view.get('.time-range-trigger').trigger('click');
+    const fields = document.querySelectorAll<HTMLInputElement>('.time-range-menu input');
+    fields[0]!.value = '2026-06-01T00:00';
+    fields[1]!.value = '2026-06-01T23:59:59';
+    for (const field of fields) field.dispatchEvent(new Event('input'));
+    document.querySelector<HTMLButtonElement>('.time-range-apply')!.click();
+    await view.get('form[role=search]').trigger('submit');
+    const query = requests.at(-1)!.query;
+    expect(query.get('from')).toBe('2026-05-31T16:00:00.000Z');
+    expect(query.get('to')).toBe('2026-06-01T15:59:59.999Z');
+  } finally { view.unmount(); }
+});
+
 test('列表分页始终保留首尾页，按当前页省略中间页码', async () => {
   const view = mount(TableFooter, { props: { total: 587, pageSize: 10, page: 1, loading: false } });
   const pages = () => view.findAll('.page-number, .page-ellipsis').map(item => item.text());

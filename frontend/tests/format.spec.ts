@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { canonicalUrl, dateProgress, formatAdminDate, formatDate, formatModifiedDate, formatPostDate, headingsFromHtml, isGrayDay, isOutdated, pagePath, shortDate } from "../src/utils/format";
+import { canonicalUrl, dateProgress, formatAdminDate, formatDate, formatPostDate, formatPublishedDate, headingsFromHtml, isGrayDay, isOutdated, pagePath, shortDate } from "../src/utils/format";
 import { beijingDateRange, beijingDateTime, parseBeijingDateTime } from "../src/utils/siteTime";
 import { createThemeStore } from "../src/stores/theme";
 import { commentSummary } from "../src/utils/commentMarkdown";
@@ -21,7 +21,7 @@ describe("public dates, paths and themes", () => {
   it("shows publication and modification times in Beijing across a year boundary", () => {
     const timestamp = "2025-12-31T16:05:06.123Z";
     expect(formatAdminDate(timestamp)).toBe("2026-01-01 00:05");
-    expect(formatModifiedDate(timestamp)).toBe("2026 年 01 月 01 日 00:05");
+    expect(formatPublishedDate(timestamp)).toBe("2026 年 01 月 01 日 00:05:06");
     expect(formatDate(timestamp)).toBe("2026/01/01");
     expect(shortDate(timestamp)).toBe("01-01");
     expect(formatPostDate(timestamp)).toBe("26 年 1 月 1 日 星期四");

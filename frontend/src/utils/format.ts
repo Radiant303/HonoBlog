@@ -22,9 +22,9 @@ export function formatPostDate(value: string): string {
   return `${findPartValue("year")} 年 ${findPartValue("month")} 月 ${findPartValue("day")} 日 ${findPartValue("weekday")}`;
 }
 
-export function formatModifiedDate(value: string): string {
+export function formatPublishedDate(value: string): string {
   const date = beijingDateTime(value);
-  return `${date.slice(0, 4)} 年 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日 ${date.slice(11, 16)}`;
+  return `${date.slice(0, 4)} 年 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日 ${date.slice(11)}`;
 }
 
 export function shortDate(value: string): string {

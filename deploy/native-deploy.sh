@@ -213,7 +213,6 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 setup_md5="$(env_value ADMIN_PASSWORD_MD5)"
-printf 'GitHub OAuth 配置无需写入环境变量：部署后首次打开 /admin/login 按页面引导填写，将加密保存到 SQLite。\n'
 
 bundle_url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/honoblog-server.tar.gz"
 checksum_url="${bundle_url}.sha256"

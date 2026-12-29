@@ -94,7 +94,6 @@ if [ -n "$missing" ]; then
 fi
 
 setup_md5="$(env_value ADMIN_PASSWORD_MD5)"
-printf 'GitHub OAuth 配置无需写入 .env：部署后首次打开 /admin/login 按页面引导填写，将加密保存到 SQLite。\n'
 
 if [ -n "${HONOBLOG_IMAGE_TAG:-}" ]; then
   export HONOBLOG_IMAGE_TAG

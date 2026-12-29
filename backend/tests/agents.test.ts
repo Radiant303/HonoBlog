@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { ToolFailure } from "../src/services/agents";
-import { createTestContext, inputFromPost, type TestContext } from "./helpers";
+import { createTestContext, inputFromPost, postInput, type TestContext } from "./helpers";
 
 const contexts: TestContext[] = [];
 
@@ -51,6 +51,34 @@ describe("read-only agent tools", () => {
     expect(api.items.map((post: { slug: string }) => post.slug)).toEqual(
       latest.items.map((post) => post.slug),
     );
+  });
+
+  test("文章工具按北京时间返回发布日期和修改时间，公开接口保留 UTC", async () => {
+    const ctx = await context();
+    const tags = [{ name: "blog" }];
+    await ctx.write.createPublished(postInput({
+      slug: "before-midnight", title: "跨年前", tags,
+      date: "2026-12-31T15:59:59.999Z", lastMod: "2026-12-31T17:30:00.123Z",
+    }));
+    await ctx.write.createPublished(postInput({
+      slug: "midnight", title: "跨年时", tags, date: "2026-12-31T16:00:00.000Z",
+    }));
+
+    const latest = success(ctx.tools.listPosts.execute({ sort: "latest" }, ctx.runtime));
+    const byTag = success(ctx.tools.searchPostsByTag.execute({ tag: "blog" }, ctx.runtime));
+    const search = success(ctx.tools.searchPosts.execute({ query: "跨年" }, ctx.runtime));
+    for (const page of [latest, byTag, search]) {
+      expect(page.items).toMatchObject([
+        { slug: "midnight", date: "2027-01-01T00:00:00.000+08:00", lastMod: null },
+        { slug: "before-midnight", date: "2026-12-31T23:59:59.999+08:00", lastMod: "2027-01-01T01:30:00.123+08:00" },
+      ]);
+    }
+
+    const response = await ctx.app.request("/api/public/posts?sort=latest");
+    expect(await response.json()).toMatchObject({ items: [
+      { slug: "midnight", date: "2026-12-31T16:00:00.000Z", lastMod: null },
+      { slug: "before-midnight", date: "2026-12-31T15:59:59.999Z", lastMod: "2026-12-31T17:30:00.123Z" },
+    ] });
   });
 
   test("Q02: list_tags and exact VIDEO/internal filters use associations only", async () => {

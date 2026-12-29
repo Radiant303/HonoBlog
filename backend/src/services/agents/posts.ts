@@ -1,5 +1,6 @@
 import { AppError } from "../../common/common";
 import type { PublicPostItem } from "../../common/posts";
+import { formatBeijingDateTime } from "../../utils/site-time";
 import {
   assertInteger,
   assertText,
@@ -53,8 +54,8 @@ function agentItem(post: PublicPostItem): AgentPostItem {
     slug: post.slug,
     title: post.title,
     url: post.url,
-    date: post.date,
-    lastMod: post.lastMod,
+    date: formatBeijingDateTime(post.date),
+    lastMod: post.lastMod === null ? null : formatBeijingDateTime(post.lastMod),
     summary: post.summary,
     tags: post.tags,
     version: post.version,

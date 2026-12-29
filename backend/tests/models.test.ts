@@ -46,6 +46,26 @@ describe("模型列表与加密配置", () => {
     expect(seen.find(({ url }) => url.includes("googleapis"))!.headers.get("x-goog-api-key")).toBe("test-secret-key");
   });
 
+  for (const protocol of ["openai", "openai-responses"] as const) {
+    test(`${protocol} 使用 after 获取下一页模型，并在 has_more 为 false 时停止`, async () => {
+      const urls: string[] = [];
+      const fetchMock = (async (input: string | URL | Request) => {
+        urls.push(input instanceof Request ? input.url : input.toString());
+        if (urls.length === 1) {
+          return response({ data: [{ id: "gpt-one" }], has_more: true, last_id: "gpt-one" });
+        }
+        return response({ data: [{ id: "gpt-one" }, { id: "gpt-two" }], has_more: false, last_id: "gpt-two" });
+      }) as unknown as typeof fetch;
+      const { service } = await setup(fetchMock);
+      const root = "https://api.openai.com/v1";
+      const baseUrl = protocol === "openai-responses" ? `${root}/responses` : root;
+      const { items } = await service.list({ protocol, baseUrl, ...keyInput });
+
+      expect(urls).toEqual([`${root}/models`, `${root}/models?after=gpt-one`]);
+      expect(items.map((item) => item.id)).toEqual(["gpt-one", "gpt-two"]);
+    });
+  }
+
   test("上下文和最大输出长度分别默认 131072 和 32768，修改后回读和推理使用保存值", async () => {
     const { service } = await setup((async () => response({ data: [] })) as unknown as typeof fetch);
     const input = { protocol: "openai", baseUrl: "https://api.openai.com/v1", modelId: "gpt-test",

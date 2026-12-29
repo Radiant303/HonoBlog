@@ -21,6 +21,12 @@ export interface ModelServiceOptions {
 }
 
 const protocols = new Set<ModelProtocol>(["openai", "openai-responses", "anthropic", "gemini"]);
+const pageTokenParameter: Record<ModelProtocol, string> = {
+  openai: "after",
+  "openai-responses": "after",
+  anthropic: "after_id",
+  gemini: "pageToken",
+};
 const reasoningLevels = new Set<ReasoningLevel>(["auto", "low", "medium", "high"]);
 const defaultContextLength = 131_072;
 const defaultMaxOutputTokens = 32_768;
@@ -95,7 +101,7 @@ function nextPageToken(protocol: ModelProtocol, data: Record<string, unknown>): 
   let token: unknown;
   if (protocol === "gemini") {
     token = data.nextPageToken;
-  } else if (protocol === "anthropic" && data.has_more === true) {
+  } else if (data.has_more === true) {
     token = data.last_id;
   }
   if (token === undefined || token === null || token === "") return null;
@@ -232,7 +238,7 @@ export class ModelConfigService {
           throw new AppError("MODEL_LIST_INVALID", "模型列表分页无效或重复。", 503);
         }
         seenTokens.add(next);
-        url.searchParams.set(protocol === "gemini" ? "pageToken" : "after_id", next);
+        url.searchParams.set(pageTokenParameter[protocol], next);
       }
       throw new AppError("MODEL_LIST_INVALID", "模型列表分页过多，已停止获取。", 503);
     } finally {

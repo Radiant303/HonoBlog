@@ -1,7 +1,8 @@
 import { runAgentLoop, type StreamFn } from "@earendil-works/pi-agent-core";
-import { isContextOverflow, type AssistantMessage, type Message } from "@earendil-works/pi-ai";
+import { isContextOverflow, type Message } from "@earendil-works/pi-ai";
 import { ChatError, type ChatEvent, type ChatInput, type ChatMetrics, type ChatReply } from "../../common/chat";
 import type { InferenceConfig } from "../../common/models";
+import { asciiLower, normalizeLineEndings } from "../../utils/text";
 import { AnswerStream } from "./answer";
 import { checkConversationLength, PromptBudget, systemPrompt } from "./context";
 import type { PostTools } from "./posts";
@@ -22,12 +23,51 @@ interface RunOptions {
   stream?: StreamFn;
 }
 
-function modelFailure(message: AssistantMessage): ChatError {
-  const error = message.errorMessage ?? "";
-  if (/(?:tools?|function.call).*(?:unsupported|not supported|not available|不支持)|(?:不支持|unsupported|does not support).*?(?:tools?|function.call)/i.test(error)) {
-    return new ChatError("TOOLS_UNSUPPORTED");
+const beforeToolName = ["不支持", "unsupported", "does not support"];
+const afterToolName = ["不支持", "unsupported", "not supported", "not available"];
+const overflowMessages = ["超出", "超过", "超限", "已满"];
+
+function mentionsTool(text: string): boolean {
+  if (text.includes("tool")) return true;
+  // 供应商使用 function_call、function.call 等写法，两个单词间隔一个字符。
+  let index = text.indexOf("function");
+  while (index >= 0) {
+    if (text.startsWith("call", index + "function".length + 1)) return true;
+    index = text.indexOf("function", index + "function".length);
   }
-  if (/上下文(?:长度|窗口)?.{0,10}(?:超出|超过|超限|已满)/.test(error)) return new ChatError("CONTEXT_EXCEEDED");
+  return false;
+}
+
+function reportsUnsupportedTools(line: string): boolean {
+  for (const phrase of beforeToolName) {
+    const index = line.indexOf(phrase);
+    if (index >= 0 && mentionsTool(line.slice(index + phrase.length))) return true;
+  }
+  for (const phrase of afterToolName) {
+    const index = line.lastIndexOf(phrase);
+    if (index >= 0 && mentionsTool(line.slice(0, index))) return true;
+  }
+  return false;
+}
+
+function reportsContextOverflow(line: string): boolean {
+  const maxGap = 10;
+  let index = line.indexOf("上下文");
+  while (index >= 0) {
+    let start = index + "上下文".length;
+    if (line.startsWith("长度", start) || line.startsWith("窗口", start)) start += 2;
+    for (const message of overflowMessages) {
+      if (line.slice(start, start + maxGap + message.length).includes(message)) return true;
+    }
+    index = line.indexOf("上下文", start);
+  }
+  return false;
+}
+
+export function modelFailure(error: string): ChatError {
+  const lines = normalizeLineEndings(asciiLower(error)).replaceAll("\u2028", "\n").replaceAll("\u2029", "\n").split("\n");
+  if (lines.some(reportsUnsupportedTools)) return new ChatError("TOOLS_UNSUPPORTED");
+  if (lines.some(reportsContextOverflow)) return new ChatError("CONTEXT_EXCEEDED");
   return new ChatError("MODEL_UNAVAILABLE");
 }
 
@@ -73,7 +113,9 @@ export function prepareAgent(options: RunOptions) {
           if (event.type === "message_end" && event.message.role === "assistant") {
             if (isContextOverflow(event.message, model.contextWindow)) throw new ChatError("CONTEXT_EXCEEDED");
             if (event.message.stopReason === "length") throw new ChatError("BUDGET_EXCEEDED");
-            if (["aborted", "error", "pending", "deferred"].includes(event.message.stopReason)) throw modelFailure(event.message);
+            if (["aborted", "error", "pending", "deferred"].includes(event.message.stopReason)) {
+              throw modelFailure(String(event.message.errorMessage ?? ""));
+            }
           }
           round.onEvent(event);
         }, signal, stream);

@@ -5,6 +5,7 @@ import CommentText from '../../components/shared/CommentText';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 import type { Order } from '../../common/comments';
 import { formatCommentDate } from '../../utils/format';
+import { countCommentWords } from '../../utils/commentMarkdown';
 const props = defineProps<{path:string}>();
 const { root, input, data, order, draft, preview, reply, submitting, authBusy, listAction, likingIds,
   threads, unavailable, load, login, logout, submit, like, respond } = useComments(props.path);
@@ -12,7 +13,7 @@ function keepDraftFocus(event: MouseEvent) {
   if (document.activeElement === input.value) event.preventDefault();
 }
 const sorts: Record<Order,string> = {asc:'按正序',desc:'按倒序',hot:'按热度'};
-const count = computed(() => draft.value.match(/[\p{Script=Han}]|[\p{Script=Latin}\p{Script=Cyrillic}\d_]+/gu)?.length ?? 0);
+const count = computed(() => countCommentWords(draft.value));
 </script>
 <template>
   <section v-if="!unavailable" id="comments" ref="root" class="comments" :data-comment-path="path" aria-label="评论区">

@@ -33,7 +33,10 @@ test('评论提交 IP 只在管理列表中可见，直连忽略转发头，代�
   expect(rows.map((c: { ip: string }) => c.ip)).toEqual(['127.0.0.1','203.0.113.7','2001:db8::1','203.0.113.5']);
   const published = (await f.call('/api/comments?path=/friends')).data;
   expect(published.total).toBe(4);
-  expect(JSON.stringify(published)).not.toMatch(/"ip"|submit_ip|203\.0\.113|2001:db8/);
+  const publicComments = JSON.stringify(published);
+  for (const privateValue of ['"ip"', 'submit_ip', '203.0.113', '2001:db8']) {
+    expect(publicComments).not.toContain(privateValue);
+  }
 });
 
 test('文章 IP 跟随成功的写操作更新，版本冲突不覆盖，公开接口不返回地址', async () => {
@@ -53,7 +56,10 @@ test('文章 IP 跟随成功的写操作更新，版本冲突不覆盖，公开�
   for (const path of ['/api/public/posts','/api/public/posts/ip-test','/api/public/search?query=示例']) {
     const res = await f.call(path);
     expect(res.status).toBe(200);
-    expect(JSON.stringify(res.data)).not.toMatch(/"ip"|last_edit_ip|203\.0\.113/);
+    const publicData = JSON.stringify(res.data);
+    for (const privateValue of ['"ip"', 'last_edit_ip', '203.0.113']) {
+      expect(publicData).not.toContain(privateValue);
+    }
   }
   await write(url+'/'+id+'/unpublish','203.0.113.5',{version:3});
   expect(await latest()).toBe('203.0.113.5');

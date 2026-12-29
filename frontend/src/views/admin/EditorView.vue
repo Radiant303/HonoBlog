@@ -9,6 +9,7 @@ import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from "vue-router";
 import { usePostEditor } from "../../composables/usePostEditor";
+import { isPostSlug } from "@honoblog/markdown/characters";
 
 const route = useRoute();
 const router = useRouter();
@@ -28,7 +29,7 @@ const showValidation = ref(false), slugInput = ref<HTMLInputElement>(), titleInp
 const slugError = computed(() => {
   const slug = form.slug.trim().normalize("NFKC").toLowerCase();
   if (!slug) return "请填写固定链接";
-  return /^[\p{L}\p{N}][\p{L}\p{N}._~-]*$/u.test(slug) ? "" : "以字母或数字开头，可包含中文、点、短横线、下划线和波浪号";
+  return isPostSlug(slug) ? "" : "以字母或数字开头，可包含中文、点、短横线、下划线和波浪号";
 });
 const titleError = computed(() => form.title.trim() ? "" : "请填写文章标题");
 const validationMessage = computed(() => {

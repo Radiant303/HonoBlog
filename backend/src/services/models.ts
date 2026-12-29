@@ -3,6 +3,7 @@ import type { InferenceConfig, ModelConfigInput, ModelListItem, ModelProtocol, P
 import type { AppDatabase } from "../database/connection";
 import { ModelRepository, type StoredModelConfig } from "../database/models";
 import { AuthRepository } from "../database/auth";
+import { removeSuffix } from "../utils/text";
 import { decrypt, encrypt, encryptionKey } from "./secrets";
 
 export interface ModelServiceOptions {
@@ -47,8 +48,10 @@ export function normalizeBaseUrl(value: unknown): string {
   if ((url.protocol !== "https:" && !isLocalHttp) || hasCredentials || url.search !== "" || url.hash !== "") {
     throw new AppError("INVALID_BASE_URL", "Base URL 必须是不含账号、查询串或片段的 HTTPS 地址，本机可使用 HTTP。", 400);
   }
-  url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/models$/, "");
-  return url.href.replace(/\/$/, "");
+  let path = url.pathname;
+  while (path.endsWith("/")) path = path.slice(0, -1);
+  url.pathname = removeSuffix(path, "/models");
+  return removeSuffix(url.href, "/");
 }
 
 function parseModelProtocol(value: unknown): ModelProtocol {
@@ -80,7 +83,8 @@ function parseModelItem(protocol: ModelProtocol, row: unknown): ModelListItem | 
   }
   const rawId = protocol === "gemini" ? record.name : record.id;
   if (typeof rawId !== "string") return null;
-  const id = (protocol === "gemini" ? rawId.replace(/^models\//, "") : rawId).trim();
+  const hasModelPrefix = protocol === "gemini" && rawId.startsWith("models/");
+  const id = (hasModelPrefix ? rawId.slice("models/".length) : rawId).trim();
   if (id.length === 0 || id.length > 256) return null;
   const rawLimit = record.context_length ?? record.inputTokenLimit ?? record.max_input_tokens;
   const contextLength = typeof rawLimit === "number" && Number.isSafeInteger(rawLimit) && rawLimit > 0 ? rawLimit : null;
@@ -184,7 +188,7 @@ export class ModelConfigService {
     const seenTokens = new Set<string>();
 
     try {
-      const root = protocol === "openai-responses" ? baseUrl.replace(/\/responses$/, "") : baseUrl;
+      const root = protocol === "openai-responses" ? removeSuffix(baseUrl, "/responses") : baseUrl;
       const url = new URL(`${root}/models`);
       for (let page = 0; page < 100; page++) {
         let response: Response;

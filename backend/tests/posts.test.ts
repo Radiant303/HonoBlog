@@ -103,7 +103,7 @@ describe("article schema and markdown", () => {
     });
     expect(() => ctx.database.query(
       "INSERT INTO posts_tags (post_id, tag_id) VALUES (?, ?);",
-    ).run(999, 999)).toThrow(/FOREIGN KEY constraint failed/);
+    ).run(999, 999)).toThrow("FOREIGN KEY constraint failed");
 
     const post = ctx.repository.getPublicBySlug("sample-post")!;
     const tag = await ctx.write.createPublished(postInput({
@@ -113,7 +113,7 @@ describe("article schema and markdown", () => {
     const blog = ctx.repository.findTaxonomy("tags", "blog")!;
     expect(() => ctx.database.query(
       "INSERT INTO posts_tags (post_id, tag_id) VALUES (?, ?);",
-    ).run(tag.id, blog.id)).toThrow(/UNIQUE constraint failed/);
+    ).run(tag.id, blog.id)).toThrow("UNIQUE constraint failed");
     expect(post.tags).toEqual([]);
   });
 

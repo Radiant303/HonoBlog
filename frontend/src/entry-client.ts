@@ -2,6 +2,7 @@ import { reactive } from "vue";
 import { reportView } from './api/views';
 import { createSiteApp } from "./create-site";
 import type { SiteState } from "./common/types";
+import { isAdminPath } from "./utils/sitePath";
 import "./styles/main.css";
 
 const serialized = document.getElementById("__HONOBLOG_STATE__")?.textContent;
@@ -20,7 +21,7 @@ document.addEventListener("click", (event) => {
   const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
   if (!anchor || anchor.target && anchor.target !== "_self" || anchor.hasAttribute("download") || anchor.hasAttribute("data-native")) return;
   const target = new URL(anchor.href, location.href);
-  if (target.origin !== location.origin || /^\/admin(?:\/|\.html$|$)/.test(target.pathname)) return;
+  if (target.origin !== location.origin || isAdminPath(target.pathname)) return;
   if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
   event.preventDefault();
   pageTransition.begin();

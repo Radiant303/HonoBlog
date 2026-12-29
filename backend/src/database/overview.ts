@@ -1,6 +1,7 @@
 import type { AppDatabase } from './connection';
 import { PUBLIC_POST_CONDITION } from './posts';
 import { visibleComments } from './comments';
+import { isDecimalInteger } from '../utils/text';
 
 interface ChatTotals {
   requests: number;
@@ -43,7 +44,7 @@ export class OverviewRepository {
       return page ? `page:${page.id}` : '/about';
     }
     const [, kind, slug] = path.split('/');
-    if (kind === 'page' && slug && /^\d+$/.test(slug) && Number(slug) >= 2 && Number(slug) <= 1000) {
+    if (kind === 'page' && slug && isDecimalInteger(slug) && Number(slug) >= 2 && Number(slug) <= 1000) {
       const found = this.db.query(`SELECT 1 FROM posts p WHERE ${PUBLIC_POST_CONDITION} LIMIT 1 OFFSET (?-1)*
         COALESCE((SELECT json_extract(value_json,'$.pageSize') FROM public_settings WHERE key='site'),10)`).get(Number(slug));
       return found ? path : null;

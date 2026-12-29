@@ -76,7 +76,8 @@ test('仅首次加载显示骨架屏，切换时间时卡片和图表原位更�
   expect(wrapper.find('.distribution .skeleton-mark').exists()).toBe(true);
   expect(wrapper.find('.chart-scroll .skeleton-mark').exists()).toBe(true);
   expect(wrapper.get('.traffic h2').text()).toBe('访客统计');
-  expect(wrapper.text()).not.toMatch(/暂无数据|暂无访问记录/);
+  expect(wrapper.text()).not.toContain('暂无数据');
+  expect(wrapper.text()).not.toContain('暂无访问记录');
   expect(wrapper.find('.chart-scroll [tabindex]').exists()).toBe(false);
   await flushPromises();
   expect(wrapper.find('.skeleton-block, .skeleton-mark').exists()).toBe(false);

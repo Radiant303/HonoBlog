@@ -1,13 +1,42 @@
 import type { AppDatabase } from '../database/connection';
 import { OverviewRepository } from '../database/overview';
 import { invalid, isoDate, objectFields, pagination } from '../utils/validation';
-import { assertText } from '../utils/text';
+import { assertText, isHexadecimal } from '../utils/text';
 import { siteMidnight, siteOffset, dayMs } from '../utils/site-time';
 
 const intervalCounts = { week: 7, month: 30, quarter: 13, half: 6, year: 12 };
 const defaultUsageDays = 30;
 const minUsageTimeMs = Date.parse('0001-01-01T00:00:00.000Z');
 const maxUsageTimeMs = Date.parse('9999-12-31T23:59:59.999Z');
+
+function isViewEventId(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length !== 36) return false;
+  const groups = value.split('-');
+  const lengths = [8, 4, 4, 4, 12];
+  if (groups.length !== lengths.length) return false;
+  if (!groups.every((group, index) => group.length === lengths[index] && isHexadecimal(group))) return false;
+  // 浏览事件只接受 UUID v4，第三组标记版本，第四组标记变体。
+  return groups[2]!.startsWith('4') && '89abAB'.includes(groups[3]!.charAt(0));
+}
+
+function decodeViewPath(path: unknown): string {
+  if (typeof path !== 'string' || path.length > 1024 || !path.startsWith('/')) invalid('页面路径无效。');
+  if (path === '/') return path;
+  const segments = path.slice(1).split('/');
+  if (segments.length > 2 || segments.includes('')) invalid('页面路径无效。');
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return invalid('页面路径无效。');
+  }
+  // 编码后的斜杠不能改变上报页面的路径层级。
+  const hasEncodedSlash = decoded.slice(1).split('/').length !== segments.length;
+  const hasForbiddenChar = Array.from(decoded).some(char => '?#\\'.includes(char) || char.charCodeAt(0) < 32);
+  if (hasEncodedSlash || hasForbiddenChar) invalid('页面路径无效。');
+  return decoded;
+}
 
 function periods(range: string, now: Date) {
   if (!Object.hasOwn(intervalCounts, range)) invalid('未知的统计范围。');
@@ -47,20 +76,10 @@ export class OverviewService {
 
   record(input: unknown, visitor: string) {
     const { path, eventId } = objectFields(input, ['path', 'eventId']);
-    if (typeof eventId !== 'string' || !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(eventId)) {
+    if (!isViewEventId(eventId)) {
       invalid('浏览事件编号无效。');
     }
-    if (typeof path !== 'string' || path.length > 1024 || !/^\/(?:[^/?#]+(?:\/[^/?#]+)?)?$/.test(path)) {
-      invalid('页面路径无效。');
-    }
-    let decoded: string;
-    try {
-      decoded = decodeURIComponent(path);
-    } catch {
-      return invalid('页面路径无效。');
-    }
-    const hasEncodedSlash = decoded.split('/').length !== path.split('/').length;
-    if (hasEncodedSlash || /[?#\\\x00-\x1f]/.test(decoded)) invalid('页面路径无效。');
+    const decoded = decodeViewPath(path);
 
     this.db.transaction(() => {
       const key = this.repo.pageKey(decoded);

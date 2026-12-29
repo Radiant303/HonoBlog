@@ -36,7 +36,10 @@ test('使用日志按请求分页，按用户汇总并按时间、IP、身份和
   const second = (await read('pageSize=1&page=2')).data;
   expect(second.items).toMatchObject([{requestId:'c',ip:'192.0.2.5',protocol:'gemini',account:'owner',guest:null,
     inputTokens:24,outputTokens:3,cacheRead:10,cacheWrite:2,modelCalls:2,toolCalls:1,elapsedMs:123}]);
-  expect(JSON.stringify(second)).not.toMatch(/visitor_key|usage_json|tools_json|bbbbbbbbbbb/);
+  const response = JSON.stringify(second);
+  for (const value of ['visitor_key', 'usage_json', 'tools_json', 'bbbbbbbbbbb']) {
+    expect(response).not.toContain(value);
+  }
   expect((await read('kind=guest&reader=bbbb&model=GEMINI&ip=2001:DB8&status=answer')).data.items)
     .toMatchObject([{requestId:'b',guest:'bbbbbbbbbb'}]);
   expect((await read('requestId=a&kind=account')).data.total).toBe(0);
@@ -110,7 +113,8 @@ test('概览权限、公开访问去重、无效页面、空数据与五个时�
   const result=(await call(dashboard,admin)).data;
   expect(result).toMatchObject({views:5,visitors:2,reads:3,postReads:2,today:5});
   expect(result.series.at(-1)).toMatchObject({views:5,visitors:2});
-  expect(JSON.stringify(result)).not.toMatch(/guest:|blog_visitor|sample-post/);
+  const summary = JSON.stringify(result);
+  for (const value of ['guest:', 'blog_visitor', 'sample-post']) expect(summary).not.toContain(value);
 });
 
 test('北京时间跨天跨年，区间 UV 独立去重，保留 UTC 时间，排除范围外事件',()=>{

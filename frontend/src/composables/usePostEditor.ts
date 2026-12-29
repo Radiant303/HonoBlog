@@ -89,7 +89,7 @@ export function usePostEditor(id: Ref<number | null>) {
   }
 
   function payload(): PostPayload {
-    const tagNames = new Set(form.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean));
+    const tagNames = new Set(form.tags.replaceAll("，", ",").split(",").map((tag) => tag.trim()).filter(Boolean));
     return {
       slug: form.slug.trim(),
       title: form.title.trim(),

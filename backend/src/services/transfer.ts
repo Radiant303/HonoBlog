@@ -9,7 +9,7 @@ import { ManagementRepository } from '../database/management';
 import { PostRepository, type TaxonomyKind } from '../database/posts';
 import { SiteRepository } from '../database/site';
 import { TransferRepository } from '../database/transfer';
-import { asciiLower, assertInteger, assertText, codePointLength } from '../utils/text';
+import { asciiLower, assertInteger, assertText, codePointLength, normalizeLineEndings } from '../utils/text';
 import { booleanField, invalid, isoDate, objectFields } from '../utils/validation';
 import { renderMarkdown } from './markdown';
 import { PostWriteService, type NormalizedPost, type PreparedPost } from './posts/write';
@@ -84,7 +84,7 @@ function parseAbout(value: unknown): TransferAbout | null {
     title: assertText(row.title, '关于页标题', 200),
     description: row.description === null ? null : assertText(row.description, '关于页描述', 1000, 0),
     comments: booleanField(row.comments, '允许评论'),
-    contentMarkdown: row.contentMarkdown.replace(/\r\n?/g, '\n'),
+    contentMarkdown: normalizeLineEndings(row.contentMarkdown),
   };
 }
 

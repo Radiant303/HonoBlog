@@ -4,7 +4,7 @@ import { AuthRepository } from '../database/auth';
 import type { AppDatabase } from '../database/connection';
 import { ManagementRepository } from '../database/management';
 import { SiteRepository } from '../database/site';
-import { assertInteger, assertText } from '../utils/text';
+import { assertInteger, assertText, normalizeLineEndings } from '../utils/text';
 import { booleanField, conflict, objectFields, pagination, positive } from '../utils/validation';
 import { renderMarkdown } from './markdown';
 import { SiteQueryService } from './site';
@@ -125,7 +125,7 @@ export class ManagementService {
     const title = assertText(fields.title, '标题', 200);
     const description = assertText(fields.description, '描述', 1000);
     const comments = booleanField(fields.comments, '允许评论');
-    const contentMarkdown = assertText(fields.contentMarkdown, '正文', 200000).replace(/\r\n?/g, '\n');
+    const contentMarkdown = normalizeLineEndings(assertText(fields.contentMarkdown, '正文', 200000));
     const rendered = await renderMarkdown(contentMarkdown);
     return this.database.transaction(() => {
       if (fields.version !== this.getAbout().version) conflict();

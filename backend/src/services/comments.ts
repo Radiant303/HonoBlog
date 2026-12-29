@@ -5,7 +5,7 @@ import type { AppDatabase } from "../database/connection";
 import { AuthRepository } from "../database/auth";
 import { CommentRepository } from "../database/comments";
 import { SiteRepository } from "../database/site";
-import { assertText, normalizePostSlug } from "../utils/text";
+import { assertText, normalizeLineEndings, normalizePostSlug } from "../utils/text";
 import { booleanField, conflict, invalid, isoDate, objectFields, pagination, positive } from "../utils/validation";
 
 function unavailable(): never { throw new AppError("NOT_FOUND", "评论或页面不可用。", 404); }
@@ -39,7 +39,7 @@ export class CommentService {
   }
   submit(body: Record<string,unknown>, user: AuthUser | null, ip: string | null = null) {
     objectFields(body, ["path","parentId","content"]);
-    const content = assertText(body.content, "评论", 10000).replace(/\r\n?/g,"\n");
+    const content = normalizeLineEndings(assertText(body.content, "评论", 10000));
     const parent = body.parentId == null ? null : positive(body.parentId);
     return this.db.transaction(() => {
       const settings = this.site.getSettings();

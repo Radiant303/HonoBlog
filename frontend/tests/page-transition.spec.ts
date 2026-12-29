@@ -41,6 +41,15 @@ describe("page transition timing and scroll positions", () => {
     document.documentElement.classList.remove("is-changing", "is-animating", "is-leaving", "is-rendering");
   });
 
+  it("routes unknown paths with empty segments to the 404 page and keeps known paths", () => {
+    const router = createSiteRouter(state(), async () => home);
+    for (const path of ["/missing", "/missing/page", "/missing//page", "/posts//next"]) {
+      expect(router.resolve(path).name).toBe("not-found");
+    }
+    expect(router.resolve("/").name).toBe("home");
+    expect(router.resolve("/posts/hello").params).toEqual({ slug: "hello" });
+  });
+
   it("scrolls to top, hash offsets or saved browser history positions", () => {
     const transition = createPageTransition();
     expect(transition.scrollBehavior(to("/"), previous, null)).toEqual({ top: 0 });

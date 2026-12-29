@@ -2,6 +2,24 @@ import { Lexer, type Token, type Tokens } from "marked";
 import { defineComponent, h, withModifiers, type PropType, type VNodeChild } from "vue";
 import type { ChatLink } from "../../common/chat";
 
+function splitArticleTitles(text: string): string[] {
+  const parts: string[] = [];
+  let offset = 0;
+  let start = -1;
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === "《") start = index;
+    if (text[index] === "\n") start = -1;
+    if (text[index] !== "》" || start < 0) continue;
+    if (index > start + 1) {
+      parts.push(text.slice(offset, start), text.slice(start, index + 1));
+      offset = index + 1;
+    }
+    start = -1;
+  }
+  parts.push(text.slice(offset));
+  return parts;
+}
+
 export default defineComponent({
   name: "ChatMarkdown",
   props: {
@@ -17,22 +35,28 @@ export default defineComponent({
 
       function renderArticleTitles(text: string): VNodeChild {
         if (!links.size || !text.includes("《")) return text;
-        return text.split(/(《[^《》\n]+》)/g).map((part) => {
+        return splitArticleTitles(text).map((part) => {
           const href = links.get(part);
           return href ? h("a", { href, onClick }, part) : part;
         });
       }
 
       function renderProse(text: string): VNodeChild {
-        // CommonMark 在 `**《标题》**` 紧邻中文字符时可能无法解析，需要在这里补成粗体。
         if (!text.includes("**")) return renderArticleTitles(text);
-        const parts = text.split(/(\*\*(?=\S)[^*\n]+(?<!\s)\*\*)/g);
+        // CommonMark 可能跳过紧邻中文的粗体。只补齐同一行内、首尾无空白的内容。
         const rendered: VNodeChild[] = [];
-        for (let index = 0; index < parts.length; index++) {
-          const part = parts[index] ?? "";
-          if (index % 2 === 1) rendered.push(h("strong", [renderArticleTitles(part.slice(2, -2))]));
-          else rendered.push(renderArticleTitles(part));
+        let offset = 0;
+        for (let start = 0; start < text.length; start++) {
+          if (!text.startsWith("**", start)) continue;
+          const end = text.indexOf("*", start + 2);
+          if (end <= start + 2 || !text.startsWith("**", end)) continue;
+          const body = text.slice(start + 2, end);
+          if (body.trim() !== body || body.includes("\n")) continue;
+          rendered.push(renderArticleTitles(text.slice(offset, start)), h("strong", [renderArticleTitles(body)]));
+          offset = end + 2;
+          start = offset - 1;
         }
+        rendered.push(renderArticleTitles(text.slice(offset)));
         return rendered;
       }
 

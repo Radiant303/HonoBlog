@@ -40,7 +40,9 @@ describe("public dates, paths and themes", () => {
     const progress = dateProgress(new Date("2026-07-01T12:00:00+08:00"));
     expect(progress.dayProgress).toBe(50);
     expect(dateProgress(new Date("2025-12-31T16:00:00Z"))).toMatchObject({ year: 2026, dayOfYear: 0, dayProgress: 0 });
-    expect(progress.dayOfYear).toBe(181); expect(progress.days).toBe(365); expect(progress.yearProgress).toMatch(/^\d+\.\d{5}%$/);
+    expect(progress.dayOfYear).toBe(181);
+    expect(progress.days).toBe(365);
+    expect(progress.yearProgress).toBe("49.58904%");
   });
   it("extracts heading text consistently with and without the DOM", () => {
     const html = '<h2 id="intro">标题 <em>甲</em> &amp; 乙</h2><h3 id="escaped">&lt;tag&gt;</h3><h2 id="empty"></h2>';

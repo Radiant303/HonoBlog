@@ -81,11 +81,15 @@ describe("stage three Markdown", () => {
     expect(post.contentHtml).toContain('class="spoiler"');
     expect(post.contentHtml).toContain("player.bilibili.com");
     expect(post.contentHtml).toContain("youtube-nocookie.com");
-    const embeds = post.contentHtml.match(/<iframe\b[^>]*>/gi) ?? [];
-    const withReferrerPolicy = embeds.filter((tag) => /referrerpolicy=/i.test(tag));
+    const withReferrerPolicy: { src: string | null; policy: string | null }[] = [];
+    new HTMLRewriter().on("iframe[referrerpolicy]", {
+      element(tag) {
+        withReferrerPolicy.push({ src: tag.getAttribute("src"), policy: tag.getAttribute("referrerpolicy") });
+      },
+    }).transform(post.contentHtml);
     expect(withReferrerPolicy).toHaveLength(1);
-    expect(withReferrerPolicy[0]).toContain("youtube-nocookie.com");
-    expect(withReferrerPolicy[0]).toMatch(/referrerpolicy="strict-origin"/i);
+    expect(withReferrerPolicy[0]?.src).toContain("youtube-nocookie.com");
+    expect(withReferrerPolicy[0]?.policy).toBe("strict-origin");
     expect(post.contentHtml).toContain("codepen.io/example/embed/abcdef");
     expect(post.contentHtml).not.toContain("evil.example");
     expect(post.contentHtml).not.toContain("<script");

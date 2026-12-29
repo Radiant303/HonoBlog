@@ -40,16 +40,26 @@ random_hex() {
 }
 
 set_env() {
-  local key="$1" value="$2"
-  if grep -q "^${key}=" .env; then
-    sed -i "s|^${key}=.*|${key}=${value}|" .env
-  else
-    printf '%s=%s\n' "$key" "$value" >> .env
+  local key="$1" value="$2" file=.env updated
+  # 在同一目录写完临时文件再替换，写入失败时保留原配置。
+  updated="$(mktemp "${file}.XXXXXX")"
+  if ! ENV_VALUE="$value" awk -v prefix="${key}=" '
+    BEGIN { value = ENVIRON["ENV_VALUE"] }
+    index($0, prefix) == 1 { print prefix value; found = 1; next }
+    { print }
+    END { if (!found) print prefix value }
+  ' "$file" > "$updated" || ! mv -f -- "$updated" "$file"; then
+    rm -f -- "$updated"
+    return 1
   fi
 }
 
 env_value() {
-  sed -n "s/^${1}=//p" .env | tail -n 1
+  awk -v prefix="${1}=" 'index($0, prefix) == 1 { print substr($0, length(prefix) + 1) }' .env | tail -n 1
+}
+
+is_setup_digest() {
+  [[ ${#1} -eq 32 && $1 != *[!0123456789abcdef]* ]]
 }
 
 is_placeholder() {
@@ -123,7 +133,7 @@ if [ "$healthy" != "1" ]; then
 fi
 
 # 旧镜像依赖环境变量。确认新镜像已接收口令后，再清理配置及容器环境。
-if [[ "$setup_md5" =~ ^[a-f0-9]{32}$ ]] &&
+if is_setup_digest "$setup_md5" &&
    docker exec "$container_id" bun -e '
      const r = await fetch("http://127.0.0.1:15565/api/health");
      const ready = r.ok && (await r.json()).migrationVersion >= 11 && process.env.SESSION_SECRET?.length >= 32;

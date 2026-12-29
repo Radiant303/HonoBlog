@@ -38,7 +38,7 @@ describe("public first-screen HTML", () => {
   test("home pagination uses full numeric sticky ordering and removes Hero on later pages", async () => {
     const home = await page("/");
     expect(home.response.status).toBe(200);
-    expect((home.html.match(/<a class="post-card"/g) ?? []).length).toBe(10);
+    expect(home.html.split('<a class="post-card"').length - 1).toBe(10);
     expect(home.html.indexOf("分页文章 03")).toBeLessThan(home.html.indexOf("分页文章 02"));
     expect(home.html).toContain('class="hero"');
     expect(home.html).toContain('A static blog template built with Hono and Vue.');
@@ -47,7 +47,7 @@ describe("public first-screen HTML", () => {
     const second = await page("/page/2");
     expect(second.response.status).toBe(200);
     expect(second.html).not.toContain('class="hero"');
-    expect((second.html.match(/<a class="post-card"/g) ?? []).length).toBe(7);
+    expect(second.html.split('<a class="post-card"').length - 1).toBe(7);
     expect((await page("/page/999")).response.status).toBe(404);
   });
   test("all ten page types and public empty states are served from real data", async () => {
@@ -69,7 +69,8 @@ describe("public first-screen HTML", () => {
         const response = await emptyApp.request(path);
         const html = await response.text();
         expect(response.status).toBe(200);
-        expect(html).toMatch(/empty-state|暂无|没有|等待/);
+        const emptyMarkers = ["empty-state", "暂无", "没有", "等待"];
+        expect(emptyMarkers.some(marker => html.includes(marker))).toBe(true);
         if (path === "/") {
           expect(html).toContain('src="/images/hanbing.jpg"');
           expect(html).toContain('<link rel="icon" type="image/jpeg" href="/images/hanbing.jpg">');

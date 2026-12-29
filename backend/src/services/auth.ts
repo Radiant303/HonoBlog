@@ -4,6 +4,7 @@ import { OAUTH_BROWSER_COOKIE, SESSION_COOKIE, type AuthEnv, type AuthUser, type
 import type { AppDatabase } from "../database/connection";
 import { mergeLikes } from "../database/comments";
 import { AuthRepository, type OAuthStateRecord } from "../database/auth";
+import { hasLineBreakOrTab, isAsciiAlphanumeric, isAsciiDigit, isAsciiWordChar, isHexadecimal } from "../utils/text";
 import { OAuthConfigService, type OAuthPublicStatus } from "./oauth";
 
 export interface AuthServiceOptions {
@@ -36,12 +37,38 @@ function cookie(name: string, value: string, secure: boolean, maxAge: number): s
 }
 function safeReturnTo(value: unknown): string {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/admin";
-  if (value.length > 2048 || /[\r\n\t]/.test(value)) return "/admin";
+  if (value.length > 2048 || hasLineBreakOrTab(value)) return "/admin";
   const target = new URL(value, 'https://site.invalid');
-  if (/^\/admin(?:\/|$)/.test(target.pathname)) return target.pathname + target.search + target.hash;
-  if (/^\/(?:friends|about|posts\/[^/]+)$/.test(target.pathname)) return target.pathname + '#comments';
+  const path = target.pathname;
+  if (path === "/admin" || path.startsWith("/admin/")) return path + target.search + target.hash;
+  const postSlug = path.startsWith("/posts/") ? path.slice("/posts/".length) : "";
+  const isPost = postSlug !== "" && !postSlug.includes("/");
+  if (path === "/friends" || path === "/about" || isPost) return path + "#comments";
   return '/admin';
 }
+
+function isGithubLogin(value: unknown): value is string {
+  if (typeof value !== "string" || !value || value.length > 39) return false;
+  if (value.startsWith("-") || value.endsWith("-")) return false;
+  return Array.from(value).every(char => isAsciiAlphanumeric(char) || char === "-");
+}
+
+// 沿用首个数值形式的 id，不区分对象层级。直接读取原文，避免 JSON.parse 使大整数丢失精度。
+function readGithubId(raw: string): string {
+  const key = '"id"';
+  for (let index = raw.indexOf(key); index >= 0; index = raw.indexOf(key, index + 1)) {
+    let cursor = index + key.length;
+    while (raw[cursor]?.trim() === "") cursor++;
+    if (raw[cursor] !== ":") continue;
+    cursor++;
+    while (raw[cursor]?.trim() === "") cursor++;
+    const start = cursor;
+    while (isAsciiDigit(raw.charAt(cursor))) cursor++;
+    if (cursor > start) return raw.slice(start, cursor);
+  }
+  throw new AppError("GITHUB_PROFILE_FAILED", "GitHub 账号资料缺少有效数值 ID。", 403);
+}
+
 function optionalUrl(value: unknown, fallback: string | null): string | null {
   if (typeof value !== "string" || value.trim() === "") return fallback;
   try {
@@ -71,7 +98,7 @@ export class AuthService {
     this.oauth = new OAuthConfigService(database, { env: options.env, encryptionKey: options.env.MODEL_CONFIG_ENCRYPTION_KEY, now: this.now });
     // 部署完成后配置文件会清空口令。只保存绑定本站密钥的校验值，允许首次授权前重启。
     const digest = options.env.ADMIN_PASSWORD_MD5;
-    if (digest && /^[a-f0-9]{32}$/.test(digest) && this.sessionConfigured()) {
+    if (digest?.length === 32 && isHexadecimal(digest) && digest === digest.toLowerCase() && this.sessionConfigured()) {
       this.repository.saveSetupVerifier(this.setupHash(digest));
     }
   }
@@ -79,7 +106,8 @@ export class AuthService {
   visitor(header?: string) {
     const sign = (id: string) => createHmac('sha256', this.options.env.SESSION_SECRET || this.fallback).update('visitor:' + id).digest('base64url');
     const existing = cookies(header).blog_visitor ?? '', id = existing.slice(0,43);
-    const valid = /^[\w-]{43}$/.test(id) && existing === `${id}.${sign(id)}`;
+    const validId = id.length === 43 && Array.from(id).every(char => isAsciiWordChar(char) || char === "-");
+    const valid = validId && existing === `${id}.${sign(id)}`;
     const token = valid ? id : randomToken();
     return { key: 'guest:' + createHash('sha256').update(token).digest('hex'),
       cookie: valid ? null : cookie('blog_visitor', `${token}.${sign(token)}`,this.cookieSecure,31_536_000) };
@@ -188,13 +216,12 @@ export class AuthService {
       redirect: "error", signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new AppError("GITHUB_PROFILE_FAILED", "无法读取 GitHub 账号资料，请重新登录。", 403);
     const raw = await response.text();
-    const match = /"id"\s*:\s*([0-9]+)/.exec(raw);
-    if (!match?.[1]) throw new AppError("GITHUB_PROFILE_FAILED", "GitHub 账号资料缺少有效数值 ID。", 403);
+    const githubId = readGithubId(raw);
     let data: Record<string, unknown>;
     try { data = JSON.parse(raw) as Record<string, unknown>; } catch { throw new AppError("GITHUB_PROFILE_FAILED", "GitHub 返回了无效账号资料。", 403); }
-    if (typeof data.login !== "string" || !/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(data.login)) throw new AppError("GITHUB_PROFILE_FAILED", "GitHub 用户名无效。", 403);
+    if (!isGithubLogin(data.login)) throw new AppError("GITHUB_PROFILE_FAILED", "GitHub 用户名无效。", 403);
     const displayName = typeof data.name === "string" && data.name.trim() ? data.name.trim().slice(0, 200) : data.login;
-    return { githubUserId: BigInt(match[1]).toString(), login: data.login, displayName,
+    return { githubUserId: BigInt(githubId).toString(), login: data.login, displayName,
       avatarUrl: optionalUrl(data.avatar_url, null), profileUrl: optionalUrl(data.html_url, `https://github.com/${data.login}`) };
   }
   private storedUser(id: number): AuthUser {

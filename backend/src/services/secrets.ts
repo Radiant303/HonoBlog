@@ -1,9 +1,11 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { AppError } from "../common/common";
+import { isHexadecimal } from "../utils/text";
 
 export function encryptionKey(value: string | undefined): Buffer {
   if (!value) throw new AppError("MODEL_ENCRYPTION_NOT_CONFIGURED", "模型密钥加密尚未配置，请联系部署者。", 503);
-  const key = /^[a-fA-F0-9]{64}$/.test(value) ? Buffer.from(value, "hex") : Buffer.from(value, "base64");
+  const encoding = value.length === 64 && isHexadecimal(value) ? "hex" : "base64";
+  const key = Buffer.from(value, encoding);
   if (key.length !== 32) throw new AppError("MODEL_ENCRYPTION_NOT_CONFIGURED", "模型加密主密钥必须为 32 字节。", 503);
   return key;
 }

@@ -35,7 +35,8 @@ test('同一会话、资料同步、审核鉴权、筛选与搜索隔离',async 
   const page = (await call(list,cookie)).data;
   expect(page.items[0]).toMatchObject({author:'昵称-renamed',avatar:'https://avatars.githubusercontent.com/renamed'});
   expect(page.viewer.displayName).toBe('昵称-renamed');
-  expect(JSON.stringify(page)).not.toMatch(/userId|role|reviewed|actor_key/);
+  const publicPage = JSON.stringify(page);
+  for (const field of ['userId', 'role', 'reviewed', 'actor_key']) expect(publicPage).not.toContain(field);
   expect((await call(`/api/public/search?query=${word}`)).data.total).toBe(0);
   expect(tools.searchPosts.execute({query:word},runtime)).toMatchObject({total:0});
   expect((await change('spam',1)).status).toBe(409);

@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./characters": "./characters.ts",
+    "./rendered-html": "./rendered-html.ts"
+  },
   "dependencies": {
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",

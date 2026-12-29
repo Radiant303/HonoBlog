@@ -34,7 +34,7 @@ test('公开正文从高亮代码中读取 Mermaid，单个语法错误不影响
     expect(blocks).toHaveLength(4);
     await vi.waitFor(() => {
       expect(diagram(blocks[1]!)?.alt).toBe('发布流程');
-      expect(diagram(blocks[2]!)?.src).toMatch(/^data:image\/svg\+xml/);
+      expect(diagram(blocks[2]!)?.src.startsWith('data:image/svg+xml')).toBe(true);
     }, { timeout: 3000 });
     expect(decodeURIComponent(diagram(blocks[1]!)!.src)).toContain('写作');
     expect(blocks[0]!.shadowRoot).toBeNull();

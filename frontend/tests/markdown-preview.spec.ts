@@ -35,7 +35,8 @@ test('关于页面直接显示已保存的正文，输入只在本地预览，�
   expect(wrapper.get<HTMLInputElement>('input[readonly]').element.value).toBe('/about');
   expect(wrapper.findAll('.editor-pane .skeleton-prose')).toHaveLength(2);
   expect(wrapper.get('.editor-meta').text()).toContain('页面标题');
-  expect(wrapper.text()).not.toMatch(/输入 Markdown 后显示预览|0 字符/);
+  expect(wrapper.text()).not.toContain('输入 Markdown 后显示预览');
+  expect(wrapper.text()).not.toContain('0 字符');
   await wrapper.get('#about-form').trigger('submit');
   await flushPromises();
   expect(wrapper.get('.editor-split').element).toBe(split);

@@ -23,7 +23,9 @@ export function useLinks(kind: LinkKind) {
   const busy = ref(false);
   const preview = computed(() => {
     const image = editing.value?.image ?? '';
-    return /^https?:\/\/|^\/(?!\/)/i.test(image) ? image : '';
+    const url = image.toLowerCase();
+    if (url.startsWith('https://') || url.startsWith('http://')) return image;
+    return image.startsWith('/') && !image.startsWith('//') ? image : '';
   });
 
   let requestController: AbortController | undefined;

@@ -17,6 +17,7 @@ import {
   assertInteger,
   assertText,
   normalizeDate,
+  normalizeLineEndings,
   normalizePostSlug,
   normalizeTaxonomySlug,
 } from "../../utils/text";
@@ -122,7 +123,7 @@ export class PostWriteService {
         title: assertText(input.title, "title", 200),
         summary: optionalText(input.summary, "summary", 160),
         cover: optionalText(input.cover, "cover", 500),
-        contentMarkdown: input.contentMarkdown.replace(/\r\n?/g, "\n"),
+        contentMarkdown: normalizeLineEndings(input.contentMarkdown),
         status,
         date: normalizeDate(input.date),
         // 新建和导入保留传入的修改时间。编辑时仍校验该值，但保存当前时间。

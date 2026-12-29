@@ -173,6 +173,11 @@ describe("chat route stream lifecycle", () => {
     const responseRequestId = response.headers.get("x-request-id");
     expect(responseRequestId).toBe(openedRequestId);
     expect(responseRequestId).not.toBe("client-chosen-request-id");
-    expect(openedRequestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const groups = openedRequestId.split("-");
+    expect(groups.map(group => group.length)).toEqual([8, 4, 4, 4, 12]);
+    const digits = groups.join("");
+    expect([...digits].every(char => "0123456789abcdef".includes(char))).toBe(true);
+    expect(groups[2]!.startsWith("4")).toBe(true);
+    expect(["8", "9", "a", "b"]).toContain(groups[3]!.charAt(0));
   });
 });

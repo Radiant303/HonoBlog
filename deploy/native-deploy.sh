@@ -61,6 +61,7 @@ print_download_progress() {
 
 download_archive() {
   local url="$1" target="$2" header total=0 start=$SECONDS bytes
+  local length
   # curl | sudo bash 的标准输入是脚本，进度只看标准错误是否连接终端。
   if [ ! -t 2 ]; then
     curl -fsSL --retry 3 "$url" -o "$target"
@@ -74,8 +75,11 @@ download_archive() {
         if [[ ${header,,} == http/* ]]; then
           total=0
           start=$SECONDS
-        elif [[ ${header,,} =~ ^content-length:[[:space:]]*([0-9]+) ]]; then
-          total=${BASH_REMATCH[1]}
+        elif [[ ${header,,} == content-length:* ]]; then
+          length=${header#*:}
+          while [[ $length == [[:space:]]* ]]; do length=${length:1}; done
+          length=${length%%[!0-9]*}
+          if [[ -n $length ]]; then total=$length; fi
         fi
       elif (( $? > 128 )); then
         if [ -f "$target" ]; then
@@ -100,16 +104,26 @@ random_hex() {
 }
 
 set_env() {
-  local key="$1" value="$2"
-  if grep -q "^${key}=" "$ENV_FILE"; then
-    sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
-  else
-    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+  local key="$1" value="$2" file="$ENV_FILE" updated
+  # 在同一目录写完临时文件再替换，写入失败时保留原配置。
+  updated="$(mktemp "${file}.XXXXXX")"
+  if ! ENV_VALUE="$value" awk -v prefix="${key}=" '
+    BEGIN { value = ENVIRON["ENV_VALUE"] }
+    index($0, prefix) == 1 { print prefix value; found = 1; next }
+    { print }
+    END { if (!found) print prefix value }
+  ' "$file" > "$updated" || ! mv -f -- "$updated" "$file"; then
+    rm -f -- "$updated"
+    return 1
   fi
 }
 
 env_value() {
-  sed -n "s/^${1}=//p" "$ENV_FILE" | tail -n 1
+  awk -v prefix="${1}=" 'index($0, prefix) == 1 { print substr($0, length(prefix) + 1) }' "$ENV_FILE" | tail -n 1
+}
+
+is_setup_digest() {
+  [[ ${#1} -eq 32 && $1 != *[!0123456789abcdef]* ]]
 }
 
 is_placeholder() {
@@ -178,7 +192,7 @@ if [ ! -f "$ENV_FILE" ]; then
   fetch_to "deploy/native.env.example" "$tmp_dir/native.env.example"
   cp "$tmp_dir/native.env.example" "$ENV_FILE"
   chmod 600 "$ENV_FILE"
-  sed -i "s|__DATABASE_PATH__|${DATA_DIR}/honoblog.sqlite|g" "$ENV_FILE"
+  set_env DATABASE_PATH "${DATA_DIR}/honoblog.sqlite"
   set_env SESSION_SECRET "$(random_hex)"
   set_env MODEL_CONFIG_ENCRYPTION_KEY "$(random_hex)"
   printf '已生成 %s，并写入随机的 SESSION_SECRET 与 MODEL_CONFIG_ENCRYPTION_KEY。\n' "$ENV_FILE"
@@ -295,9 +309,12 @@ if [ "$healthy" != "1" ]; then
 fi
 
 # 从迁移 11 起，服务在启动监听前已接收一次性口令。旧发布包和部署期间修改过的配置保持原样。
-schema="$(printf '%s\n' "$health" | sed -nE 's/.*"migrationVersion":[[:space:]]*([0-9]+).*/\1/p')"
+schema="$(printf '%s' "$health" | "$BUN_BIN" --no-env-file --no-install -e '
+  const result = await Bun.stdin.json().catch(() => null);
+  if (Number.isSafeInteger(result?.migrationVersion)) console.log(result.migrationVersion);
+')"
 session_secret="$(env_value SESSION_SECRET)"
-if [[ "$setup_md5" =~ ^[a-f0-9]{32}$ ]] && [ "${schema:-0}" -ge 11 ] &&
+if is_setup_digest "$setup_md5" && [ "${schema:-0}" -ge 11 ] &&
    [ "${#session_secret}" -ge 32 ] && [ "$(env_value DATABASE_PATH)" != ":memory:" ] &&
    [ "$(env_value ADMIN_PASSWORD_MD5)" = "$setup_md5" ]; then
   set_env ADMIN_PASSWORD_MD5 ""

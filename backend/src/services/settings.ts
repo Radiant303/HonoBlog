@@ -1,5 +1,7 @@
 import { defaultSiteSettings, type PublicSiteSettings, type Signature, type SignaturePath, type SocialLink } from '../common/site';
-import { assertInteger, assertText } from '../utils/text';
+import {
+  asciiLower, assertInteger, assertText, isAsciiAlphanumeric, isAsciiDigit, isAsciiWordChar, isHexadecimal, removeSuffix,
+} from '../utils/text';
 import { booleanField, invalid, isoDate, objectFields } from '../utils/validation';
 
 /**
@@ -12,7 +14,7 @@ import { booleanField, invalid, isoDate, objectFields } from '../utils/validatio
  */
 export function urlField(value: unknown, label: string, allowRelative = false): string {
   const raw = assertText(value, label, 2048);
-  if (allowRelative && /^\/(?!\/)/.test(raw) && !raw.includes('\\')) return raw;
+  if (allowRelative && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) return raw;
   try {
     const url = new URL(raw);
     const isHttp = ['https:', 'http:'].includes(url.protocol);
@@ -23,10 +25,22 @@ export function urlField(value: unknown, label: string, allowRelative = false): 
   return invalid(`${label}必须是有效的 HTTP(S) 地址。`);
 }
 
+function isSignaturePath(value: unknown): value is string {
+  if (typeof value !== 'string' || (value[0] !== 'M' && value[0] !== 'm')) return false;
+  const commands = 'MmZzLlHhVvCcSsQqTtAa';
+  const numberSymbols = 'eE.,+-';
+  let hasDigit = false;
+  for (const char of value) {
+    if (isAsciiDigit(char)) hasDigit = true;
+    else if (!commands.includes(char) && !numberSymbols.includes(char) && char.trim() !== '') return false;
+  }
+  return hasDigit;
+}
+
 function validateSignaturePath(input: unknown): SignaturePath {
   const { d, width, filled, duration } = objectFields(input, ['d', 'width', 'filled', 'duration']);
-  if (typeof d !== 'string' || !/^[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,+\s-]+$/.test(d) || !/\d/.test(d) ||
-      typeof width !== 'number' || !Number.isFinite(width) || width <= 0 || width > 100) {
+  const validWidth = typeof width === 'number' && Number.isFinite(width) && width > 0 && width <= 100;
+  if (!isSignaturePath(d) || !validWidth) {
     invalid('签名路径或线宽无效。');
   }
   return {
@@ -50,18 +64,39 @@ function optionalImageUrl(value: unknown): string | null {
   return urlField(value, '图片', true);
 }
 
+function isSocialIcon(value: unknown): boolean {
+  const prefix = 'icon-';
+  if (typeof value !== 'string' || asciiLower(value.slice(0, prefix.length)) !== prefix) return false;
+  const name = value.slice(prefix.length);
+  return name.length > 0 && Array.from(name).every(char => isAsciiAlphanumeric(char) || char === '-');
+}
+
+function isIconColor(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  if (value.startsWith('#')) {
+    const digits = value.slice(1);
+    return digits.length >= 3 && digits.length <= 8 && isHexadecimal(digits);
+  }
+  if (asciiLower(value.slice(0, 4)) !== 'rgb(' || !value.endsWith(')')) return false;
+  const components = value.slice(4, -1);
+  return components.length > 0 && Array.from(components).every(char => isAsciiDigit(char) || char === ' ' || char === ',');
+}
+
+function isSocialMailLink(value: unknown): value is string {
+  const prefix = 'mailto:';
+  if (typeof value !== 'string' || asciiLower(value.slice(0, prefix.length)) !== prefix) return false;
+  const address = value.slice(prefix.length);
+  const separator = address.indexOf('@', 1);
+  if (separator < 0 || separator === address.length - 1) return false;
+  return !address.includes('?') && Array.from(address).every(char => char.trim() !== '');
+}
+
 function validateSocialLink(input: unknown): SocialLink {
   const { name, url, icon, color } = objectFields(input, ['name', 'url', 'icon', 'color']);
-  if (icon) {
-    if (typeof icon !== 'string' || !/^icon-[a-z0-9-]+$/i.test(icon)) invalid('社交图标格式无效。');
-  }
-  if (color) {
-    if (typeof color !== 'string' || !/^#[\da-f]{3,8}$|^rgb\([\d ,]+\)$/i.test(color)) invalid('图标颜色无效。');
-  }
+  if (icon && !isSocialIcon(icon)) invalid('社交图标格式无效。');
+  if (color && !isIconColor(color)) invalid('图标颜色无效。');
   const socialName = assertText(name, '社交入口', 40);
-  const link = typeof url === 'string' && /^mailto:[^\s?]+@[^\s?]+$/i.test(url)
-    ? url
-    : urlField(url, '社交链接');
+  const link = isSocialMailLink(url) ? url : urlField(url, '社交链接');
   return {
     name: socialName,
     url: link,
@@ -82,14 +117,15 @@ export function validateSettings(input: unknown): PublicSiteSettings {
   const reward = objectFields(fields.reward, ['wechat', 'alipay']);
   const language = readOptionalText('language');
   const accent = readOptionalText('accent');
-  const twitter = readOptionalText('twitter', 30).replace(/^@/, '');
+  const handle = readOptionalText('twitter', 30);
+  const twitter = handle.startsWith('@') ? handle.slice(1) : handle;
   if (!['zh-CN', 'en-US'].includes(language)) invalid('语言无效。');
   if (!['random', '#F55555', '#0396FF', '#FB7287', '#F072B6', '#9F44D3', '#32CCBC'].includes(accent)) invalid('强调色无效。');
-  if (twitter && !/^\w{1,15}$/.test(twitter)) invalid('Twitter ID 无效。');
+  if (twitter.length > 15 || !Array.from(twitter).every(isAsciiWordChar)) invalid('Twitter ID 无效。');
 
   const social = fields.social;
   if (!Array.isArray(social) || social.length > 20) invalid('社交链接最多可添加 20 个。');
-  const siteUrl = fields.url === null || fields.url === '' ? null : urlField(fields.url, '站点地址').replace(/\/$/, '');
+  const siteUrl = fields.url === null || fields.url === '' ? null : removeSuffix(urlField(fields.url, '站点地址'), '/');
   if (siteUrl && new URL(siteUrl).origin !== siteUrl) invalid('站点地址请填写站点根地址。');
 
   return {

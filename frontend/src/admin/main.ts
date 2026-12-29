@@ -14,6 +14,7 @@ import SettingsView from "../views/admin/SettingsView.vue";
 import { installNavigationProgress } from "./navigation-progress";
 import { restoreSession } from "./session";
 import { initializeTheme } from "./theme";
+import { unmatchedPath } from "../utils/sitePath";
 import "../styles/admin.css";
 
 initializeTheme();
@@ -32,7 +33,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
     { path: 'pages/about', name: 'about', component: AboutEditor },
     { path: "settings", name: "settings", component: SettingsView },
   ] },
-  { path: "/:pathMatch(.*)*", redirect: "/admin" },
+  { path: "/" + unmatchedPath, redirect: "/admin" },
 ] });
 const app = createApp(AdminApp);
 installNavigationProgress(app, router);

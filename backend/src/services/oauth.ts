@@ -2,6 +2,7 @@ import { AppError } from "../common/common";
 import type { AuthEnv } from "../common/auth";
 import type { AppDatabase } from "../database/connection";
 import { OAuthConfigRepository } from "../database/oauth";
+import { hasLineBreakOrTab, isAsciiWordChar } from "../utils/text";
 import { decrypt, encrypt, encryptionKey } from "./secrets";
 
 export interface OAuthAuthConfig {
@@ -39,14 +40,14 @@ function normalizeCallbackUrl(value: unknown): string {
 function normalizeClientId(value: unknown): string {
   if (typeof value !== "string") throw new AppError("INVALID_ARGUMENT", "GitHub Client ID 必须是字符串。", 400);
   const clientId = value.trim();
-  if (!clientId || clientId.length > 200 || !/^[A-Za-z0-9._-]+$/.test(clientId)) {
+  if (!clientId || clientId.length > 200 || !Array.from(clientId).every(char => isAsciiWordChar(char) || ".-".includes(char))) {
     throw new AppError("INVALID_ARGUMENT", "GitHub Client ID 格式无效。", 400);
   }
   return clientId;
 }
 
 function normalizeClientSecret(value: unknown): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 500 || /[\r\n\t]/.test(value)) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 500 || hasLineBreakOrTab(value)) {
     throw new AppError("INVALID_ARGUMENT", "GitHub Client Secret 格式无效。", 400);
   }
   return value;

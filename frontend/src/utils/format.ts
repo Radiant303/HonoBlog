@@ -1,4 +1,6 @@
 import type { Heading } from "../common/types";
+import { renderedHeadings, replaceHtmlTags } from "@honoblog/markdown/rendered-html";
+import { siteBaseUrl, withoutTrailingSlashes } from "./sitePath";
 import { beijingDateTime, millisecondsPerDay, parseBeijingDateTime } from "./siteTime";
 
 export function formatDate(value: string): string {
@@ -36,9 +38,9 @@ export function pagePath(page: number): string {
 }
 
 export function canonicalUrl(origin: string, path: string): string {
-  const normalized = path === "/page/1" ? "/" : path.replace(/\/+$/, "") || "/";
+  const normalized = path === "/page/1" ? "/" : withoutTrailingSlashes(path) || "/";
   const encodedPath = normalized.split("/").map((segment) => encodeURIComponent(segment)).join("/");
-  return `${origin.replace(/\/$/, "")}${encodedPath}`;
+  return `${siteBaseUrl(origin)}${encodedPath}`;
 }
 
 export function isOutdated(date: string, lastMod: string | null, now: Date): boolean {
@@ -63,7 +65,7 @@ export function dateProgress(now: Date) {
 }
 
 export function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
 const basicEntities: Array<[string, string]> = [
@@ -82,20 +84,37 @@ function decodeBasicEntities(value: string): string {
   return text;
 }
 
+export function collapseWhitespace(text: string): string {
+  let result = "";
+  let pendingSpace = false;
+  for (const character of text) {
+    if (character.trim() === "") {
+      pendingSpace = result.length > 0;
+      continue;
+    }
+    if (pendingSpace) result += " ";
+    result += character;
+    pendingSpace = false;
+  }
+  return result;
+}
+
+export function extractTextDescription(html: string): string {
+  return collapseWhitespace(replaceHtmlTags(html, " ", { keepEmptyTags: true })).slice(0, 150);
+}
+
 export function headingsFromHtml(html: string): Heading[] {
   const result: Heading[] = [];
   const holder = typeof document === "undefined" ? null : document.createElement("div");
-  for (const match of html.matchAll(/<h([1-6])\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)) {
-    const [, level, id, rawContent] = match;
-    if (!level || !id || rawContent === undefined) continue;
-    let text = rawContent.replace(/<[^>]+>/g, "");
+  for (const { depth, id, content } of renderedHeadings(html)) {
+    let text: string;
     if (holder) {
-      holder.innerHTML = rawContent;
+      holder.innerHTML = content;
       text = holder.textContent ?? "";
     } else {
-      text = decodeBasicEntities(text);
+      text = decodeBasicEntities(replaceHtmlTags(content, "", { keepEmptyTags: true }));
     }
-    result.push({ depth: Number(level), id, text });
+    result.push({ depth, id, text });
   }
   return result;
 }

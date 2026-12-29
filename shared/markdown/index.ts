@@ -1,4 +1,5 @@
 import { unified } from "unified";
+import { isAsciiWordChar, isLetterOrNumber } from "./characters";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkFrontmatter from "remark-frontmatter";
@@ -30,7 +31,8 @@ const sanitizeSchema: Schema = {
   attributes: {
     ...defaultSchema.attributes,
     "*": [...(defaultSchema.attributes?.["*"] ?? []), ["className", "spoiler"]],
-    code: [...(defaultSchema.attributes?.code ?? []), ["className", /^language-./, "math-inline", "math-display"]],
+    // 沿用清洗器的代码语言白名单，保留 language-ts，过滤空的 language-。
+    code: [...(defaultSchema.attributes?.code ?? []), ["className", "math-inline", "math-display"]],
     "safe-embed": [["dataProvider", "youtube", "bilibili", "codepen"], "dataId", "dataAuthor"],
   },
 };
@@ -44,42 +46,65 @@ type DirectiveNode = {
   data?: { hName?: string; hProperties?: Properties };
 };
 
+function isEmbedSlug(value: string): boolean {
+  if (value.length === 0) return false;
+  for (const character of value) {
+    if (!isAsciiWordChar(character) && character !== "-") return false;
+  }
+  return true;
+}
+
+function isValidEmbedId(provider: string, id: string): boolean {
+  switch (provider) {
+    case "youtube":
+      return id.length >= 6 && id.length <= 30 && isEmbedSlug(id);
+    case "bilibili":
+      return id.startsWith("BV") && id.length === 12 && !id.includes("-") && isEmbedSlug(id);
+    case "codepen":
+      return id.length <= 100 && isEmbedSlug(id);
+    default:
+      return false;
+  }
+}
+
 function createEmbedProperties(
   name: string | undefined,
   attributes: Record<string, string | null> | undefined,
 ): Properties | undefined {
   if (!name) return undefined;
   const id = attributes?.id?.trim() ?? "";
-  let validId = false;
-  if (name === "youtube") validId = /^[\w-]{6,30}$/.test(id);
-  else if (name === "bilibili") validId = /^BV[\w]{10}$/.test(id);
-  else if (name === "codepen") validId = /^[\w-]{1,100}$/.test(id);
-  if (!validId) return undefined;
+  if (!isValidEmbedId(name, id)) return undefined;
 
   const properties: Properties = { dataProvider: name, dataId: id };
   const author = attributes?.author ?? "";
-  if (name === "codepen" && /^[\w-]{1,80}$/.test(author)) properties.dataAuthor = author;
+  if (name === "codepen" && author.length <= 80 && isEmbedSlug(author)) properties.dataAuthor = author;
   return properties;
 }
 
 function createSpoilerParts(value: string): DirectiveNode[] {
   const parts: DirectiveNode[] = [];
-  const pattern = /\|\|([^|\n]+)\|\|/;
-  let tail = value;
-  while (true) {
-    const match = pattern.exec(tail);
-    if (!match) break;
-    const content = match[1] ?? "";
-    if (match.index > 0) parts.push({ type: "text", value: tail.slice(0, match.index) });
+  let cursor = 0;
+  let open = value.indexOf("||");
+  while (open !== -1) {
+    const close = value.indexOf("|", open + 2);
+    if (close === -1) break;
+    const content = value.slice(open + 2, close);
+    if (!content || content.includes("\n") || !value.startsWith("||", close)) {
+      // 连续 3 个竖线时，后 2 个仍可能是起始标记。
+      open = value.indexOf("||", open + 1);
+      continue;
+    }
+    if (open > cursor) parts.push({ type: "text", value: value.slice(cursor, open) });
     parts.push({
       type: "spoiler",
       value: content,
       children: [{ type: "text", value: content }],
       data: { hName: "span", hProperties: { className: ["spoiler"], title: "你知道的太多了" } },
     });
-    tail = tail.slice(match.index + match[0].length);
+    cursor = close + 2;
+    open = value.indexOf("||", cursor);
   }
-  if (tail !== "") parts.push({ type: "text", value: tail });
+  if (cursor < value.length) parts.push({ type: "text", value: value.slice(cursor) });
   return parts;
 }
 
@@ -116,7 +141,9 @@ function isFragmentRoot(value: unknown): value is HastRoot {
 
 function isExternalLink(element: Element): boolean {
   const href = element.properties.href;
-  return element.tagName === "a" && typeof href === "string" && /^https?:\/\//i.test(href);
+  if (element.tagName !== "a" || typeof href !== "string") return false;
+  const prefix = href.slice(0, "https://".length).toLowerCase();
+  return prefix.startsWith("http://") || prefix.startsWith("https://");
 }
 
 function addHeadingAnchor(element: Element): void {
@@ -211,8 +238,10 @@ function renderEmbed(element: Element): ElementContent {
   };
 }
 
+const headingTags = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+
 function enhanceElement(element: Element): ElementContent {
-  if (/^h[1-6]$/.test(element.tagName) && typeof element.properties.id === "string") {
+  if (headingTags.has(element.tagName) && typeof element.properties.id === "string") {
     addHeadingAnchor(element);
   }
   if (isExternalLink(element)) {
@@ -341,13 +370,19 @@ function inlineText(node: RootContent): string {
   return "";
 }
 
+function trimTrailingLineBreaks(text: string): string {
+  let end = text.length;
+  while (text[end - 1] === "\n") end--;
+  return text.slice(0, end);
+}
+
 function blockText(node: Root | RootContent): string {
   if (node.type === "html" || node.type === "yaml") return "";
   if (node.type === "code" || node.type === "math") return `${node.value}\n\n`;
   if (node.type === "paragraph" || node.type === "heading") return `${inlineText(node)}\n\n`;
   if (node.type === "list") {
     const items: string[] = [];
-    for (const item of node.children) items.push(`- ${blockText(item).replace(/\n+$/g, "")}`);
+    for (const item of node.children) items.push(`- ${trimTrailingLineBreaks(blockText(item))}`);
     return `${items.join("\n")}\n\n`;
   }
   if (node.type === "tableRow") {
@@ -364,15 +399,50 @@ function blockText(node: Root | RootContent): string {
   return inlineText(node);
 }
 
-export function markdownToText(tree: Root): string {
-  return blockText(tree).replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+function normalizeLineEndings(text: string): string {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
 }
 
+export function markdownToText(tree: Root): string {
+  const lines = normalizeLineEndings(blockText(tree)).split("\n");
+  const result: string[] = [];
+  let hasBlankLine = false;
+  for (const line of lines) {
+    if (line === "") {
+      hasBlankLine = true;
+      continue;
+    }
+    // 只在两行正文之间保留一个空行。代码行的首尾空格须保留。
+    if (hasBlankLine && result.length > 0) result.push("");
+    result.push(line);
+    hasBlankLine = false;
+  }
+  return result.join("\n");
+}
+
+// 汉字、平假名、片假名和韩文逐字计数。字符串方法无法查询 Unicode 文字系统，
+// Intl.Segmenter 按词切分时又可能把多个汉字合并。例如“文章”计 2 字，“Vue”计 1 词。
+const cjkCharacterPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const wordConnectors = new Set(["'", "’", "_", "-"]);
+
 export function countWords(text: string): number {
-  const cjkPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
-  const cjkCharacters = text.match(cjkPattern)?.length ?? 0;
-  const otherWords = text.replace(cjkPattern, " ").match(/[\p{L}\p{N}]+(?:['’_-][\p{L}\p{N}]+)*/gu)?.length;
-  return cjkCharacters + (otherWords ?? 0);
+  let count = 0;
+  let previous: "boundary" | "word" | "connector" = "boundary";
+  for (const character of text) {
+    if (cjkCharacterPattern.test(character)) {
+      count++;
+      previous = "boundary";
+    } else if (isLetterOrNumber(character)) {
+      if (previous === "boundary") count++;
+      previous = "word";
+    } else if (previous === "word" && wordConnectors.has(character)) {
+      // 两段之间只允许一个连接符。Vue-3 计 1 词，Vue--3 计 2 词。
+      previous = "connector";
+    } else {
+      previous = "boundary";
+    }
+  }
+  return count;
 }
 
 /**
@@ -383,7 +453,7 @@ export function countWords(text: string): number {
  * @throws {Error} 解析、清洗、插件加载或渲染失败时抛出原始异常。
  */
 export async function renderMarkdown(markdown: string): Promise<RenderedMarkdown> {
-  const normalized = markdown.replace(/\r\n?/g, "\n");
+  const normalized = normalizeLineEndings(markdown);
   const tree = processor.parse(normalized) as Root;
   const text = markdownToText(tree);
   const htmlTree = await processor.run(tree);

@@ -81,7 +81,7 @@ describe("公开站点对话", () => {
     await ask("然后呢？");
     const payload = String(fetcher.mock.calls[1]?.[1]?.body);
     expect(payload).toContain("你好呀。");
-    expect(payload).not.toMatch(/摘要|第一段|thinking/);
+    for (const text of ["摘要", "第一段", "thinking"]) expect(payload).not.toContain(text);
   });
 
   it("同一轮切换思考类型时，按原顺序保留所有片段", async () => {
@@ -228,7 +228,7 @@ describe("公开站点对话", () => {
     const spoken = speech.speak.mock.calls[0]![0].text;
     expect(spoken).toContain("要点");
     expect(spoken).toContain("bvid");
-    expect(spoken).not.toMatch(/[*#`|]/);
+    for (const marker of ["*", "#", "`", "|"]) expect(spoken).not.toContain(marker);
   });
 
   it("不加载模型给出的图片或链接，也不解析代码里的标签", async () => {

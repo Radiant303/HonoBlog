@@ -33,7 +33,8 @@ export function useUsageLogs() {
       if (!grouped.value) fields.push(row.ip, row.model, row.protocol, statuses[row.status!]!, row.errorCode, row.requestId);
       return fields.map(field => {
         const text = String(field ?? '').replaceAll('"','""');
-        return '"' + (/^\s*[=+@-]/.test(text) ? "'" : '') + text + '"';
+        const startsFormula = ['=', '+', '@', '-'].includes(text.trimStart().charAt(0));
+        return '"' + (startsFormula ? "'" : '') + text + '"';
       }).join(',');
     });
     const url = URL.createObjectURL(new Blob(['\uFEFF', [titles.join(','),...lines].join('\r\n')], { type:'text/csv;charset=utf-8' }));

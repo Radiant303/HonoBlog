@@ -1,16 +1,15 @@
 import type { ApiErrorPayload } from "../common/api";
 import { ChatFailure, toolLabels, type ChatEvent, type ChatInput, type ChatLink } from "../common/chat";
+import { isPostSlug } from "@honoblog/markdown/characters";
 
 function isLink(item: unknown): item is ChatLink {
   if (!item || typeof item !== "object") return false;
   const { title, url } = item as Partial<ChatLink>;
   if (typeof title !== "string" || !title.trim() || typeof url !== "string") return false;
-  const path = /^\/posts\/([^/]+)$/.exec(url);
-  const encodedSlug = path?.[1];
-  if (!encodedSlug) return false;
+  const prefix = "/posts/";
+  if (!url.startsWith(prefix)) return false;
   try {
-    const slug = decodeURIComponent(encodedSlug);
-    return /^[\p{L}\p{N}][\p{L}\p{N}._~-]*$/u.test(slug);
+    return isPostSlug(decodeURIComponent(url.slice(prefix.length)));
   } catch {
     return false;
   }

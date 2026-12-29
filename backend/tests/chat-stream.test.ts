@@ -78,7 +78,8 @@ test("provider deltas arrive before the final answer exists and never enter the 
       events.push(JSON.parse(decoder.decode(next.value)));
     }
     expect(events).toEqual([{ type: "text", text: "你好呀。" }, { type: "done", status: "conversation" }]);
-    expect(JSON.stringify(s.log(response.headers.get("x-request-id")!))).not.toMatch(/第一段|第二段|hidden/);
+    const usageLog = JSON.stringify(s.log(response.headers.get("x-request-id")!));
+    for (const text of ["第一段", "第二段", "hidden"]) expect(usageLog).not.toContain(text);
   } finally { await reader.cancel(); s.cleanup(); }
 }, 10000);
 
@@ -102,7 +103,8 @@ test("正文分段抵达浏览器，不等待下一段或结束信号，跨片�
     upstream.close();
     expect(await next()).toEqual({ type: "done", status: "conversation" });
     expect((await reader.read()).done).toBe(true);
-    expect(JSON.stringify(s.log(response.headers.get("x-request-id")!))).not.toMatch(/第一点|第二点|hidden/);
+    const usageLog = JSON.stringify(s.log(response.headers.get("x-request-id")!));
+    for (const text of ["第一点", "第二点", "hidden"]) expect(usageLog).not.toContain(text);
   } finally { await reader.cancel(); s.cleanup(); }
 }, 5000);
 

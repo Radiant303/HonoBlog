@@ -2,7 +2,7 @@ import { AppError } from "../common/common";
 import { defaultSiteSettings, type PublicSiteSettings, type PublicLink, type PublicPage, type SiteImportLink } from "../common/site";
 import type { AppDatabase } from "../database/connection";
 import { SiteRepository } from "../database/site";
-import { assertInteger, assertText, normalizePostSlug } from "../utils/text";
+import { assertInteger, assertText, normalizePostSlug, removeSuffix } from "../utils/text";
 import { renderMarkdown } from "./markdown";
 
 function externalUrl(value: string): string {
@@ -33,7 +33,7 @@ export class SiteQueryService {
       reduceMotion: value.reduceMotion === true,
       accent: value.accent ?? defaultSiteSettings.accent,
       description: String(value.description ?? ""),
-      url: typeof value.url === "string" ? externalUrl(value.url).replace(/\/$/, "") : null,
+      url: typeof value.url === "string" ? removeSuffix(externalUrl(value.url), "/") : null,
       author: String(value.author ?? ""),
       avatar: value.avatar || defaultSiteSettings.avatar,
       footer: String(value.footer ?? ""),

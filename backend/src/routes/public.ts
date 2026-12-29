@@ -3,7 +3,7 @@ import { AppError } from "../common/common";
 import type { PostSort, SearchScope } from "../common/posts";
 import type { PostQueryService } from "../services/posts/query";
 import type { SiteQueryService } from "../services/site";
-import { assertInteger, assertText } from "../utils/text";
+import { assertInteger, assertText, isDecimalInteger } from "../utils/text";
 
 interface PageQuery {
   page: number;
@@ -17,7 +17,7 @@ function parsePageInteger(
   maximum: number,
 ): number {
   if (value === undefined) return fallback;
-  if (!/^\d+$/.test(value)) throw new AppError("INVALID_ARGUMENT", `${field} 必须是整数。`, 400);
+  if (!isDecimalInteger(value)) throw new AppError("INVALID_ARGUMENT", `${field} 必须是整数。`, 400);
   return assertInteger(Number(value), field, 1, maximum);
 }
 

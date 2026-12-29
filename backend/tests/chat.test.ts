@@ -65,8 +65,9 @@ describe("Pi + SQLite + /api/chat", () => {
       { type: "done", status: "answer", links: [{ title: "我不是个好姐姐", url: "/posts/sister" }] },
     ]);
     expect(r.log).toMatchObject({ tool_calls: 1, model_calls: 2, error_code: null });
-    expect(JSON.stringify(script.requests[0]!.messages)).toContain("sister");
-    expect(JSON.stringify(script.requests[0]!.messages)).not.toMatch(/只返回以下|逐字引文|resultId/);
+    const messages = JSON.stringify(script.requests[0]!.messages);
+    expect(messages).toContain("sister");
+    for (const text of ["只返回以下", "逐字引文", "resultId"]) expect(messages).not.toContain(text);
   });
 
   test("the model writes its own lists and handles empty pages", async () => {
@@ -179,7 +180,9 @@ describe("Pi + SQLite + /api/chat", () => {
     const guessed = await s.chat(ask("隐藏的笔记呢？"));
     expect(guessed.events[0]).toEqual({ type: "tool", name: "read_post", status: "error" });
     expect(guessed.text).toBe("没找到这篇公开文章。");
-    expect(JSON.stringify(script.requests[3])).not.toMatch(/私有正文|未发布笔记/);
+    const followUp = JSON.stringify(script.requests[3]);
+    expect(followUp).not.toContain("私有正文");
+    expect(followUp).not.toContain("未发布笔记");
     const missing = await s.chat(ask("默认分辨率是多少？"));
     expect(missing.text).toBe("这篇没有说明默认分辨率。");
     expect(JSON.parse(missing.log.usage_json)[0]).toMatchObject({ source: "unavailable" });
@@ -241,8 +244,11 @@ describe("Pi + SQLite + /api/chat", () => {
     site = await setup(script.stream);
     const r = await site.chat(ask(question, "video-note"));
     expect(r.log).toMatchObject({ model_calls: 4, tool_calls: 2, status: "answer" });
-    expect(r.raw).not.toMatch(/video-note|视频笔记|bvid/);
-    expect(JSON.stringify(script.requests[2])).not.toMatch(/video-note|视频笔记|bvid/);
+    const nextRequest = JSON.stringify(script.requests[2]);
+    for (const removedContent of ["video-note", "视频笔记", "bvid"]) {
+      expect(r.raw).not.toContain(removedContent);
+      expect(nextRequest).not.toContain(removedContent);
+    }
     expect((await site.app.request("/api/public/posts/video-note")).status).toBe(404);
   });
 

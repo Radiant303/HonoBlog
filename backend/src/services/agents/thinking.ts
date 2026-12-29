@@ -1,10 +1,31 @@
 import type { ChatEvent } from "../../common/chat";
 import type { ModelProtocol } from "../../common/models";
+import { asciiLower, isAsciiWordChar } from "../../utils/text";
 
 type Delta = Extract<ChatEvent, { type: "thinking" }>;
 
 const maxThinkingLength = 8192;
-const sensitiveContentPattern = /sk-[\w-]{6}|api[_ -]?key|session_secret|系统提示词|system prompt|thinkingSignature|resultId|<[/]?think>/i;
+const sensitiveMarkers = [
+  "apikey", "api_key", "api key", "api-key", "session_secret", "系统提示词",
+  "system prompt", "thinkingsignature", "resultid", "<think>", "</think>",
+];
+const keyPrefix = "sk-";
+const minimumKeyCharacters = 6;
+
+function containsSensitiveContent(text: string): boolean {
+  const sample = asciiLower(text);
+  if (sensitiveMarkers.some(marker => sample.includes(marker))) return true;
+  let index = sample.indexOf(keyPrefix);
+  while (index >= 0) {
+    const start = index + keyPrefix.length;
+    const value = sample.slice(start, start + minimumKeyCharacters);
+    if (value.length === minimumKeyCharacters && [...value].every(char => char === "-" || isAsciiWordChar(char))) {
+      return true;
+    }
+    index = sample.indexOf(keyPrefix, start);
+  }
+  return false;
+}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   if (value !== null && typeof value === "object") return value as Record<string, unknown>;
@@ -112,7 +133,7 @@ export class ThinkingStream {
       }
 
       const sample = this.tail + delta.text;
-      if (sensitiveContentPattern.test(sample)) {
+      if (containsSensitiveContent(sample)) {
         this.clear();
         this.blocked = true;
         return;

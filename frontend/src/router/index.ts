@@ -12,6 +12,7 @@ import NotFoundView from "../views/site/NotFoundView.vue";
 import type { PageData, SiteState } from "../common/types";
 import { applyHead, headFor } from "../utils/seo";
 import { createPageTransition } from "../utils/page-transition";
+import { unmatchedPath } from "../utils/sitePath";
 
 declare module "vue-router" {
   interface RouteMeta { page?: PageData }
@@ -29,7 +30,7 @@ export function createSiteRouter(state: SiteState,
       { path: "tags/:tag", component: TaxonomyView }, { path: "categories/:category", component: TaxonomyView },
       { path: "posts/:slug", component: PostView }, { path: "projects", component: ProjectsView },
       { path: "about", component: AboutView }, { path: "friends", component: FriendsView },
-      { path: ":pathMatch(.*)*", name: "not-found", component: NotFoundView },
+      { path: unmatchedPath, name: "not-found", component: NotFoundView },
     ] }] });
   router.beforeResolve(async (to, from) => {
     if (typeof window !== "undefined" && from.matched.length > 0) {

@@ -1,4 +1,5 @@
 import { AppError } from "../common/common";
+import { isAsciiAlphanumeric } from "../utils/text";
 
 interface JsonRequest {
   header(name: string): string | undefined;
@@ -28,12 +29,13 @@ export function assertSameOrigin(request: { url: string; header(name: string): s
   const forwardedProto = rawForwardedProto?.toLowerCase();
   const forwardedHost = firstCommaValue(request.header("x-forwarded-host"));
   const isForwardedProto = forwardedProto === "http" || forwardedProto === "https";
-  const hasValidForwardedHost = typeof forwardedHost === "string" && /^[A-Za-z0-9.\-:\[\]]+$/.test(forwardedHost);
+  const hasValidForwardedHost = forwardedHost !== undefined && forwardedHost !== ""
+    && Array.from(forwardedHost).every(char => isAsciiAlphanumeric(char) || ".-:[]".includes(char));
 
   let expectedOrigin = expected;
   if (isForwardedProto || hasValidForwardedHost) {
     const protocol = isForwardedProto ? forwardedProto : new URL(expected).protocol.slice(0, -1);
-    const host = typeof forwardedHost === "string" && hasValidForwardedHost ? forwardedHost : new URL(expected).host;
+    const host = hasValidForwardedHost ? forwardedHost : new URL(expected).host;
     try {
       expectedOrigin = new URL(`${protocol}://${host}`).origin;
     } catch {

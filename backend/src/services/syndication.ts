@@ -1,14 +1,15 @@
 import type { PublicSiteSettings } from "../common/site";
+import { removeSuffix } from "../utils/text";
 import type { PostQueryService } from "./posts/query";
 import type { SiteQueryService } from "./site";
 
 function escapeXml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
 
 export function siteOrigin(settings: PublicSiteSettings, requestOrigin: string): string {
-  return (settings.url ?? requestOrigin).replace(/\/$/, "");
+  return removeSuffix(settings.url ?? requestOrigin, "/");
 }
 
 function url(origin: string, path: string): string {

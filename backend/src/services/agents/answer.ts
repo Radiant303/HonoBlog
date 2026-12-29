@@ -1,12 +1,53 @@
 import { ChatError, type ChatEvent } from "../../common/chat";
+import { asciiLower, isAsciiWordChar } from "../../utils/text";
+
+function findThinkingTag(text: string, prefix: "<think" | "</think", start = 0): number {
+  let index = text.indexOf(prefix, start);
+  while (index >= 0 && isAsciiWordChar(text.charAt(index + prefix.length))) {
+    index = text.indexOf(prefix, index + prefix.length);
+  }
+  return index;
+}
+
+// 结束标签只允许在 > 前留空白。标签或内容还没收齐时，不向客户端发送后续文本。
+function thinkingBlockEnd(text: string, opening: number): number {
+  const tagEnd = text.indexOf(">", opening);
+  if (tagEnd < 0) return text.length;
+  let closing = text.indexOf("</think", tagEnd + 1);
+  while (closing >= 0) {
+    let end = closing + "</think".length;
+    while (end < text.length && text.charAt(end).trim() === "") end++;
+    if (text[end] === ">") return end + 1;
+    closing = text.indexOf("</think", end);
+  }
+  return text.length;
+}
+
+function removePrivateThinking(raw: string): string {
+  if (!raw.includes("<")) return raw;
+  const lower = asciiLower(raw);
+  let visible = "";
+  let cursor = 0;
+  let opening = findThinkingTag(lower, "<think");
+  while (opening >= 0) {
+    visible += raw.slice(cursor, opening);
+    cursor = thinkingBlockEnd(lower, opening);
+    opening = findThinkingTag(lower, "<think", cursor);
+  }
+  visible += raw.slice(cursor);
+  // 删除私有块后，两侧文本可能拼出新的标签。此时整段都不能发送。
+  const remaining = asciiLower(visible);
+  if (findThinkingTag(remaining, "<think") >= 0 || findThinkingTag(remaining, "</think") >= 0) return "";
+  return visible;
+}
 
 /**
  * 从普通文本通道中提取可公开内容。
  * 部分兼容供应商会把私有块放进正文通道，标签、密钥或 UTF-16 代理项还可能横跨多个增量事件。
  */
 function extractVisibleText(rawText: string, apiKey: string, isFinal: boolean): string {
-  let text = rawText.replace(/<think\b[^>]*(?:>[\s\S]*?(?:<\/think\s*>|$)|$)/gi, "").trim();
-  if (/<\/?think\b/i.test(text) || (apiKey !== "" && text.includes(apiKey))) return "";
+  let text = removePrivateThinking(rawText).trim();
+  if (apiKey !== "" && text.includes(apiKey)) return "";
   if (isFinal) return text;
 
   const tagStart = text.lastIndexOf("<");
@@ -24,7 +65,9 @@ function extractVisibleText(rawText: string, apiKey: string, isFinal: boolean): 
       }
     }
   }
-  return text.replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+  const lastUnit = text.charCodeAt(text.length - 1);
+  if (lastUnit >= 0xd800 && lastUnit <= 0xdbff) text = text.slice(0, -1);
+  return text.trimEnd();
 }
 
 /**

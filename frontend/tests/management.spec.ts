@@ -188,8 +188,10 @@ test('模型回读失败、模型草稿不完整时可保存常规配置，切�
   const router=createRouter({history:createMemoryHistory(),routes:[{path:'/settings',component:SettingsView}]});
   await router.push('/settings');
   const view=mount(SettingsView,{global:{plugins:[router]}}); await flushPromises();
-  expect(view.get('#settings-basic').text()).not.toMatch(/副标题|关键词/);
-  expect(view.get('#settings-basic').text()).toContain('页脚文案');
+  const basicSettings = view.get('#settings-basic').text();
+  expect(basicSettings).not.toContain('副标题');
+  expect(basicSettings).not.toContain('关键词');
+  expect(basicSettings).toContain('页脚文案');
   await view.get('#site-title').setValue('新标题');
   await router.replace('#settings-ai'); await flushPromises();
   await view.get('#api-key').setValue('draft'); await view.get('#reveal-key').trigger('click');

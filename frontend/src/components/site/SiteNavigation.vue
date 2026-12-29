@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { siteNavigation } from "../../common/site";
+import { pathWithoutQueryOrHash, withoutTrailingSlashes } from "../../utils/sitePath";
 
 const props = withDefaults(defineProps<{ path: string; pill?: boolean }>(), { pill: true });
 const light = ref<HTMLElement | null>(null);
 function normalize(path: string) {
-  const value = path.split(/[?#]/)[0] ?? "/";
-  return value.length > 1 ? value.replace(/\/+$/, "") : value;
+  const value = pathWithoutQueryOrHash(path);
+  return value.length > 1 ? withoutTrailingSlashes(value) : value;
 }
 function active(url: string) {
   return normalize(props.path) === url;

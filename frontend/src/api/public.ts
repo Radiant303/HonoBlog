@@ -2,7 +2,9 @@ import type { ApiErrorPayload } from "../common/api";
 import type {
   PageContent, PageData, Paged, Post, PublicLink, SearchResult, SiteContentQueries, SiteQueries, SiteSettings,
 } from "../common/types";
-import { headingsFromHtml } from "../utils/format";
+import { isDecimalInteger } from "@honoblog/markdown/characters";
+import { extractTextDescription, headingsFromHtml } from "../utils/format";
+import { pathWithoutQueryOrHash, withoutTrailingSlashes } from "../utils/sitePath";
 import { defaultAvatarUrl } from "../common/site";
 
 export function withDefaultAvatar(settings: SiteSettings): SiteSettings {
@@ -158,16 +160,11 @@ function countWords(posts: Post[]): number {
   return posts.reduce((sum, post) => sum + post.wordCount, 0);
 }
 
-function extractTextDescription(html: string): string {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
-}
-
 async function loadHomePage(
-  pathname: string,
+  number: number,
   posts: SiteQueries,
   settings: SiteSettings | Promise<SiteSettings>,
 ): Promise<PageData> {
-  const number = pathname === "/" ? 1 : Number(pathname.slice(6));
   if (number < 1 || number > 1000) missing();
   const loadHomePosts = async () => {
     const { pageSize, title, description } = await settings;
@@ -244,9 +241,8 @@ export async function loadSitePage(
   };
 
   try {
-    const rawPathname = path.split(/[?#]/)[0] ?? "/";
-    const pathname = rawPathname.replace(/\/+$/, "") || "/";
-    if (pathname === "/" || /^\/page\/\d+$/.test(pathname)) return await loadHomePage(pathname, posts, settings);
+    const pathname = withoutTrailingSlashes(pathWithoutQueryOrHash(path)) || "/";
+    if (pathname === "/") return await loadHomePage(1, posts, settings);
     if (pathname === "/archives") {
       const latest = await loadAllPosts(posts);
       return { kind: "archives", title: "归档", description: "按时间回顾所有公开文章。", posts: latest, totalWords: countWords(latest) };
@@ -256,13 +252,12 @@ export async function loadSitePage(
       return { kind: "tags", title: "标签", description: "通过标签发现文章。", tags, totalWords };
     }
 
-    const taxonomyMatch = pathname.match(/^\/(tags|categories)\/([^/]+)$/);
-    if (taxonomyMatch) {
-      const kind = taxonomyMatch[1] === "tags" ? "tags" : "categories";
-      return await loadTaxonomyPage(kind, taxonomyMatch[2] ?? "", posts);
+    const [root, section, value, extra] = pathname.split("/", 4);
+    if (root === "" && value && extra === undefined) {
+      if (section === "page" && isDecimalInteger(value)) return await loadHomePage(Number(value), posts, settings);
+      if (section === "tags" || section === "categories") return await loadTaxonomyPage(section, value, posts);
+      if (section === "posts") return await loadPostPage(value, posts);
     }
-    const articleMatch = pathname.match(/^\/posts\/([^/]+)$/);
-    if (articleMatch) return await loadPostPage(articleMatch[1] ?? "", posts);
     if (pathname === "/projects") {
       const { data: items, totalWords } = await withPosts(site.listProjects());
       return { kind: "projects", title: "项目", description: "这些是我创建或参与的项目，如果你感兴趣不妨去给个 Star。", items, totalWords };

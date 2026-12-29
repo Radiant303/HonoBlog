@@ -66,7 +66,9 @@ async function checkMissingHost() {
     socket.write("GET / HTTP/1.0\r\nConnection: close\r\n\r\n");
     let response = "";
     for await (const chunk of socket) response += chunk.toString();
-    assert.match(response.split("\r\n")[0]!, /^HTTP\/1\.[01] 400\b/);
+    const [protocol, status] = response.split("\r\n", 1)[0]!.split(" ");
+    assert(protocol === "HTTP/1.0" || protocol === "HTTP/1.1");
+    assert.equal(status, "400");
   } finally {
     socket.destroy();
   }
@@ -81,18 +83,25 @@ try {
   await checkMissingHost();
   assert.equal(JSON.parse(await call("/api/health")).database, "ok");
   const home = await call("/");
-  assert.match(home, /id="__HONOBLOG_STATE__"/);
-  const script = home.match(/<script type="module" src="(\/assets\/[^"]+\.js)"/)?.[1];
+  assert(home.includes('id="__HONOBLOG_STATE__"'));
+  const scripts: string[] = [];
+  new HTMLRewriter().on('script[type="module"][src]', {
+    element(tag) {
+      const src = tag.getAttribute("src");
+      if (src) scripts.push(src);
+    },
+  }).transform(home);
+  const script = scripts.find(path => path.startsWith("/assets/") && path.endsWith(".js") && path.length > "/assets/.js".length);
   assert(script && (await call(script)).length > 0, "首页缺少客户端入口");
-  assert.match(await call("/admin/login"), /id="admin"/);
+  assert((await call("/admin/login")).includes('id="admin"'));
 
   await call("/api/admin/posts", { status: "published", post: {
     slug: "smoke", title: "发布测试", date: new Date().toISOString(), tags: [], categories: [],
     contentMarkdown: "```ts\nconst value = 1;\n```\n\n```math\nx^2\n```",
   } });
   const article = (await call("/posts/smoke")).split('<script id="__HONOBLOG_STATE__"')[0]!;
-  assert.match(article, /--shiki-dark/);
-  assert.match(article, /katex-display/);
+  assert(article.includes("--shiki-dark"));
+  assert(article.includes("katex-display"));
 
   // 四种协议均须真正加载 SDK 并发出请求。用本地模拟服务验证流式成功及错误响应。
   for (const [protocol, path] of [
@@ -104,9 +113,9 @@ try {
     const stream = await call("/api/chat", { messages: [{ role: "user", content: "你好" }] });
     assert.deepEqual(requests.splice(0), [path], `${protocol} 请求异常 ${stream}`);
     if (protocol === "openai") {
-      assert.match(stream, /"text":"你好"/);
-      assert.match(stream, /"type":"done"/);
-    } else assert.match(stream, /"code":"TOOLS_UNSUPPORTED"/);
+      assert(stream.includes('"text":"你好"'));
+      assert(stream.includes('"type":"done"'));
+    } else assert(stream.includes('"code":"TOOLS_UNSUPPORTED"'));
   }
 } finally {
   server.kill("SIGTERM");

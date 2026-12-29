@@ -1,5 +1,22 @@
 import type { ObjectDirective } from "vue";
 
+function diagramTitle(source: string): string {
+  const lines = source.replaceAll("\r", "\n").replaceAll("\u2028", "\n").replaceAll("\u2029", "\n")
+    .split("\n").map(line => line.trimStart()).filter(Boolean);
+  const keyword = "accTitle";
+  for (const [index, line] of lines.entries()) {
+    if (line.slice(0, keyword.length).toLowerCase() !== keyword.toLowerCase()) continue;
+    // 声明中的冒号和标题均可在后续行，沿用原来的跨行空白处理。
+    const suffix = line.slice(keyword.length).trimStart();
+    const colonLine = suffix ? index : index + 1;
+    const declaration = suffix || lines[colonLine];
+    if (!declaration?.startsWith(":")) continue;
+    const title = declaration.slice(1).trimStart() || lines[colonLine + 1];
+    if (title) return title;
+  }
+  return "Mermaid 图表";
+}
+
 async function renderDiagram(block: HTMLElement, source: string) {
   try {
     const { render } = await import("mermaid");
@@ -17,7 +34,7 @@ async function renderDiagram(block: HTMLElement, source: string) {
 
     // SVG 作为独立图片显示，图内的样式和链接不会进入正文。
     const image = new Image(width, height);
-    image.alt = source.match(/^\s*accTitle\s*:\s*(.+)$/im)?.[1] ?? "Mermaid 图表";
+    image.alt = diagramTitle(source);
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     await image.decode();
     if (!block.isConnected) return;

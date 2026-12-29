@@ -1,4 +1,25 @@
+import { isDecimalInteger, isLetterOrNumber, isPostSlug } from "@honoblog/markdown/characters";
 import { AppError } from "../common/common";
+export { isAsciiDigit, isAsciiAlphanumeric, isAsciiWordChar, isDecimalInteger } from "@honoblog/markdown/characters";
+
+export function isHexadecimal(value: string): boolean {
+  for (const char of value) {
+    if (!"0123456789abcdefABCDEF".includes(char)) return false;
+  }
+  return value.length > 0;
+}
+
+export function removeSuffix(value: string, suffix: string): string {
+  return value.endsWith(suffix) ? value.slice(0, value.length - suffix.length) : value;
+}
+
+export function normalizeLineEndings(text: string): string {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+
+export function hasLineBreakOrTab(text: string): boolean {
+  return text.includes("\r") || text.includes("\n") || text.includes("\t");
+}
 
 export function codePointLength(value: string): number {
   return Array.from(value).length;
@@ -13,7 +34,16 @@ export function truncateCodePoints(value: string, maximum: number): string {
 }
 
 export function asciiLower(value: string): string {
-  return value.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  // 搜索偏移量以原文为准。对整段文本调用 toLowerCase 可能改变非 ASCII 字符的长度。
+  let result = "";
+  let start = 0;
+  for (let index = 0; index < value.length; index++) {
+    const char = value.charAt(index);
+    if (char < "A" || char > "Z") continue;
+    result += value.slice(start, index) + char.toLowerCase();
+    start = index + 1;
+  }
+  return result + value.slice(start);
 }
 
 export function literalOffset(value: string, query: string): number {
@@ -45,7 +75,7 @@ export function assertText(
 
 export function normalizePostSlug(value: unknown): string {
   const slug = assertText(value, "slug", 128).normalize("NFKC").toLowerCase();
-  if (!/^[\p{L}\p{N}][\p{L}\p{N}._~-]*$/u.test(slug)) {
+  if (!isPostSlug(slug)) {
     throw new AppError(
       "INVALID_ARGUMENT",
       "slug 必须是单个路径段，不能包含路径分隔符、查询串或片段。",
@@ -56,14 +86,21 @@ export function normalizePostSlug(value: unknown): string {
 }
 
 export function slugifyTaxonomy(value: string): string {
-  return value
-    .normalize("NFKC")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/gu, "-")
-    .replace(/[^\p{L}\p{N}_-]/gu, "")
-    .replace(/-+/g, "-")
-    .replace(/^[-_]+|[-_]+$/g, "");
+  let slug = "";
+  let separators = "";
+  for (const char of value.normalize("NFKC").trim().toLowerCase()) {
+    if (isLetterOrNumber(char)) {
+      // 只在两个字母或数字之间保留分隔符，省去首尾的连字符和下划线。
+      if (slug) slug += separators;
+      slug += char;
+      separators = "";
+    } else if (char === "_") {
+      separators += char;
+    } else if ((char === "-" || char.trim() === "") && !separators.endsWith("-")) {
+      separators += "-";
+    }
+  }
+  return slug;
 }
 
 export function normalizeTaxonomySlug(value: string, kind: "标签" | "分类"): string {
@@ -74,17 +111,40 @@ export function normalizeTaxonomySlug(value: string, kind: "标签" | "分类"):
   return slug;
 }
 
+function isTwoDigits(value: string | undefined): boolean {
+  return value?.length === 2 && isDecimalInteger(value);
+}
+
+function hasIsoDateFormat(date: string): boolean {
+  const [year, month, day, extra] = date.split("-", 4);
+  return year?.length === 4 && isDecimalInteger(year) && isTwoDigits(month) && isTwoDigits(day) && extra === undefined;
+}
+
+function hasZonedTimeFormat(time: string): boolean {
+  // 只接受 Z 或 ±HH:MM，具体日期和时间范围由 Date.parse 校验。
+  const zone = time.endsWith("Z") ? "Z" : time.slice(-6);
+  if (zone !== "Z") {
+    if (zone[0] !== "+" && zone[0] !== "-") return false;
+    const [hours, minutes] = zone.slice(1).split(":");
+    if (!isTwoDigits(hours) || !isTwoDigits(minutes)) return false;
+  }
+  const [hour, minute, seconds, extra] = time.slice(0, -zone.length).split(":", 4);
+  if (!isTwoDigits(hour) || !isTwoDigits(minute) || extra !== undefined) return false;
+  if (seconds === undefined) return true;
+  const [whole, fraction, remainder] = seconds.split(".", 3);
+  if (!isTwoDigits(whole) || remainder !== undefined) return false;
+  return fraction === undefined || (fraction.length <= 3 && isDecimalInteger(fraction));
+}
+
 export function normalizeDate(value: unknown, field = "date"): string {
   if (typeof value !== "string") {
     throw new AppError("INVALID_ARGUMENT", `${field} 必须是 ISO 日期字符串。`, 400);
   }
   const input = value.trim();
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input);
-  const withTimezone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(
-    input,
-  );
-
-  if (!dateOnly && !withTimezone) {
+  const separator = input.indexOf("T");
+  const dateOnly = separator === -1;
+  const date = dateOnly ? input : input.slice(0, separator);
+  if (!hasIsoDateFormat(date) || (!dateOnly && !hasZonedTimeFormat(input.slice(separator + 1)))) {
     throw new AppError(
       "INVALID_ARGUMENT",
       `${field} 必须是日期或带时区的 ISO 8601 时间。`,

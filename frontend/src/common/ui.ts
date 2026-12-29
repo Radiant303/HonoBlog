@@ -35,7 +35,7 @@ export const UI = { toast, dismissToast };
 
 export function toastError(title: string, cause?: unknown) {
   const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
-  const description = detail.split(/\r?\n/)[0]?.trim() || '请稍后重试';
+  const description = detail.split('\n', 1)[0]?.trim() || '请稍后重试';
   return UI.toast(title, { type: 'error', description });
 }
 

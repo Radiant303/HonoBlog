@@ -52,7 +52,9 @@ test('按选择的范围导出，关闭草稿时不包含私有正文和关联�
   expect(file.posts).toHaveLength(1);
   expect(file.friends).toEqual([link]);
   expect(file.about).toBeNull();
-  expect(JSON.stringify(file)).not.toMatch(/未发表|私人标签/);
+  const exported = JSON.stringify(file);
+  expect(exported).not.toContain('未发表');
+  expect(exported).not.toContain('私人标签');
   expect((await selected('drafts')).data.posts).toMatchObject([{ slug: 'draft' }]);
   expect((await selected('about')).data.posts).toEqual([]);
   expect((await selected('users')).status).toBe(400);
@@ -77,7 +79,9 @@ test('不同管理员和本地编号之间往返，保留内容、关联及可�
   expect(file.posts[0]).toMatchObject({ ...terms, lastMod: '2025-03-01T00:00:00.000Z' });
   expect(file.about).toEqual(about);
   expect(file.friends).toEqual([link]);
-  expect(JSON.stringify(file)).not.toMatch(/"id"|"contentHtml"|"contentText"|192\.0\.2\.100|旧站作者|owner|oauth|apiKey|session/);
+  const exported = JSON.stringify(file);
+  const excludedValues = ['"id"', '"contentHtml"', '"contentText"', '192.0.2.100', '旧站作者', 'owner', 'oauth', 'apiKey', 'session'];
+  for (const value of excludedValues) expect(exported).not.toContain(value);
   expect(database.query("SELECT action FROM audit_logs WHERE action = 'data.export'").all()).toHaveLength(1);
 
   const target = await createTestContext(false, true);
@@ -247,7 +251,7 @@ test('拒绝未知版本、越界字段、非法内容和失效预览，任何�
   expect(stale.status).toBe(409);
   // 无效的审计账号会在最后一步触发外键约束。
   const current = f.operations.transfer.preview(file);
-  await expect(f.operations.transfer.importContent(file, 999, current.previewId)).rejects.toThrow(/FOREIGN KEY/);
+  await expect(f.operations.transfer.importContent(file, 999, current.previewId)).rejects.toThrow('FOREIGN KEY');
   expect(f.repository.getPublicBySlug('new')).toBeNull();
   expect(f.repository.listTaxonomyOptions().tags).toHaveLength(0);
   expect(f.database.query("SELECT action FROM audit_logs WHERE action = 'data.import'").all()).toHaveLength(0);

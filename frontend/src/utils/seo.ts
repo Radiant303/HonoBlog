@@ -16,7 +16,7 @@ export function headFor(state: SiteState): HeadMeta {
 }
 
 export function escapeAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 function upsertMeta(selector: string, attributes: Record<string, string>, content: string): HTMLMetaElement {

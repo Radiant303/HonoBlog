@@ -6,6 +6,11 @@ import { ANTHROPIC_MODELS } from "@earendil-works/pi-ai/providers/anthropic.mode
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { InferenceConfig } from "../../common/models";
 import { ChatError } from "../../common/chat";
+import { asciiLower, removeSuffix } from "../../utils/text";
+
+const nonChatModelPrefixes = [
+  "text-embedding", "embedding-", "embed-", "whisper-", "tts-", "dall-e-", "gpt-image-", "omni-moderation",
+];
 
 const adapters = {
   openai: ["openai-completions", "openai", OPENAI_MODELS],
@@ -20,13 +25,14 @@ export function resolveModel(config: InferenceConfig) {
   const deepseek = new URL(config.baseUrl).hostname === "api.deepseek.com";
   const candidates: Record<string, Model<Api>> = deepseek ? DEEPSEEK_MODELS : catalog;
   const known = Object.hasOwn(candidates, id) ? candidates[id] : undefined;
-  if (/^(?:text-embedding|embedding-|embed-|whisper-|tts-|dall-e-|gpt-image-|omni-moderation)/i.test(id)) {
+  const modelName = asciiLower(id);
+  if (nonChatModelPrefixes.some(prefix => modelName.startsWith(prefix))) {
     throw new ChatError("TOOLS_UNSUPPORTED");
   }
   let baseUrl = config.baseUrl;
-  if (protocol === "anthropic") baseUrl = baseUrl.replace(/\/v1$/, "");
-  if (protocol === "openai-responses") baseUrl = baseUrl.replace(/\/responses$/, "");
-  if (protocol === "openai") baseUrl = baseUrl.replace(/\/chat\/completions$/, "");
+  if (protocol === "anthropic") baseUrl = removeSuffix(baseUrl, "/v1");
+  if (protocol === "openai-responses") baseUrl = removeSuffix(baseUrl, "/responses");
+  if (protocol === "openai") baseUrl = removeSuffix(baseUrl, "/chat/completions");
   const contextWindow = Math.min(config.contextLength, known?.contextWindow ?? Infinity);
   const model: Model<Api> = {
     api, id, baseUrl, provider: deepseek ? "deepseek" : vendor, name: id, input: ["text"],

@@ -70,7 +70,7 @@ test('右键分类仅打开菜单，选择、清除和取消均不删除，删�
     await open();
     expect(wrapper.findAll('[role=option]').map(el => el.text())).toEqual(['青春']);
     await trigger.trigger('click');
-    await wrapper.findAll('button').find(el => el.text() === '保存草稿')!.trigger('click');
+    await wrapper.findAll('button').find(el => el.text() === '保存为草稿')!.trigger('click');
     await flushPromises();
     expect(saved).toMatchObject({ version: 5, post: { contentMarkdown: '还没保存的正文', categories: [] } });
   } finally { wrapper.unmount(); }
@@ -152,7 +152,7 @@ test('草稿保存前校验必填项，成功后恢复原值或返回列表不�
     { attachTo: document.body, global: { plugins: [router] } });
   const toasts = mount(ToastHost);
   const save = async () => {
-    await wrapper.findAll('button').find(el => el.text() === '保存草稿')!.trigger('click');
+    await wrapper.findAll('button').find(el => el.text() === '保存为草稿')!.trigger('click');
     await flushPromises();
   };
   const unload = () => {

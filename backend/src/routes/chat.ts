@@ -62,6 +62,43 @@ function assertChatRequestSource(request: { url: string; header(name: string): s
   }
 }
 
+function createChatStream(run: ReturnType<ChatService["open"]>, signal: AbortSignal, connection: AbortController) {
+  const encoder = new TextEncoder();
+
+  async function sendEvents(controller: ReadableStreamDefaultController<Uint8Array>) {
+    function enqueue(event: ChatEvent) {
+      controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+    }
+
+    // 请求中止后停止推送正文。只有读取端取消时，才跳过流的收尾。
+    try {
+      await run((event) => {
+        if (!signal.aborted) enqueue(event);
+      });
+      if (!connection.signal.aborted) controller.close();
+    } catch {
+      if (connection.signal.aborted) return;
+      try {
+        const { code, message, retryable } = new ChatError("MODEL_UNAVAILABLE");
+        enqueue({ type: "error", code, message, retryable });
+        controller.close();
+      } catch {
+        // 读取端可能已关闭响应流，无法再发送错误事件。
+      }
+    }
+  }
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      // 立即启动任务，让读取端在任务结束前就能收到增量事件。
+      void sendEvents(controller);
+    },
+    cancel() {
+      connection.abort();
+    },
+  });
+}
+
 export function createChatRoutes(service?: ChatService, auth?: AuthService) {
   const routes = new Hono();
   routes.post("/", bodyLimit({ maxSize: maxBodyBytes, onError: badRequest }), async (context) => {
@@ -88,38 +125,7 @@ export function createChatRoutes(service?: ChatService, auth?: AuthService) {
     const run = service.open(input, requestId, { visitorKey: visitor.key, userId, ip }, signal, newGuestIp);
     if (visitor.cookie) context.header("set-cookie", visitor.cookie);
 
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        // 同步启动任务，不等待 run 完成，确保模型增量到达时立即推送给浏览器。
-        void (async () => {
-          try {
-            await run((event) => {
-              if (!signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-            });
-            if (!connection.signal.aborted) controller.close();
-          } catch {
-            if (connection.signal.aborted) return;
-            try {
-              const failure = new ChatError("MODEL_UNAVAILABLE");
-              const event: ChatEvent = {
-                type: "error",
-                code: failure.code,
-                message: failure.message,
-                retryable: failure.retryable,
-              };
-              controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-              controller.close();
-            } catch {
-              // 流已被消费端取消或关闭时不再重复写入或关闭。
-            }
-          }
-        })();
-      },
-      cancel() {
-        connection.abort();
-      },
-    });
+    const stream = createChatStream(run, signal, connection);
     return context.newResponse(stream, {
       headers: {
         "content-type": "application/x-ndjson; charset=utf-8",

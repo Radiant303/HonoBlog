@@ -33,6 +33,21 @@ test('大文件按 UTF-8 字节数拆分，保留顺序、格式和全部记录�
   }
 });
 
+test('分卷时只在同一数组的相邻记录间计入逗号，刚好达到上限时保留整卷', async () => {
+  const post = { title: '记录🌅' };
+  const data: ContentArchive = {
+    format: 'honoblog-content', version: 1, exportedAt: '2026-01-01T00:00:00.000Z',
+    posts: [post, post], friends: [], projects: [], about: null,
+  };
+  const limit = new TextEncoder().encode(JSON.stringify(data)).length;
+  const files = archiveFiles({ ...data, posts: [post, post, post, post] }, limit);
+  expect(files.map(file => file.size)).toEqual([limit, limit]);
+  for (const file of files) expect(JSON.parse(await file.text())).toEqual(data);
+  expect(archiveFiles(data, limit - 1)).toHaveLength(2);
+  expect(() => archiveFiles({ ...data, posts: [{ title: '字'.repeat(limit) }] }, limit))
+    .toThrow('单条内容超过导入上限');
+});
+
 async function select(input: HTMLInputElement, file = new File([body], 'content.json')) {
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });
   input.dispatchEvent(new Event('change'));

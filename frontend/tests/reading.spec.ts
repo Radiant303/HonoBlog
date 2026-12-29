@@ -2,7 +2,8 @@ import { mount } from "@vue/test-utils";
 import { defineComponent, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateReadingProgress, useReadingProgress } from "../src/composables/useReadingProgress";
-import type { Heading } from "../src/common/types";
+import { SITE_STATE_KEY, type Heading } from "../src/common/types";
+import AboutView from "../src/views/site/AboutView.vue";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -61,9 +62,9 @@ function mountReadingProgress() {
     const element = requiredElement<HTMLElement>(`#${id}`);
     return vi.spyOn(element, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, tops[id] ?? 0, 100, 20));
   });
-  for (const [index, id] of ["a", "b", "c"].entries()) {
+  for (const [index, top] of [0, 100, 200].entries()) {
     const item = requiredElement<HTMLElement>(`[data-heading-index="${index}"]`);
-    setNumberProperty(item, "offsetTop", [0, 100, 200][index] ?? 0);
+    setNumberProperty(item, "offsetTop", top);
     setNumberProperty(item, "offsetHeight", 20);
   }
 
@@ -88,6 +89,43 @@ function mountReadingProgress() {
 }
 
 describe("reading progress boundaries", () => {
+  it("关于页滚动时，目录同步当前标题和阅读进度", async () => {
+    const frames = installAnimationFrames();
+    const page = {
+      kind: "about", title: "关于", description: "",
+      headings: [{ id: "one", text: "第一节", depth: 2 }, { id: "two", text: "第二节", depth: 2 }],
+      page: { contentHtml: '<h2 id="one">第一节</h2><h2 id="two">第二节</h2>', comments: false },
+    };
+    setNumberProperty(window, "scrollY", 0);
+    const wrapper = mount(AboutView, { attachTo: document.body, global: { provide: { [SITE_STATE_KEY]: { page } } } });
+    try {
+      const article = requiredElement("#markdown-wrapper");
+      const toc = requiredElement(".toc");
+      const item = requiredElement('[data-target="two"]');
+      vi.spyOn(requiredElement("#two"), "getBoundingClientRect")
+        .mockImplementation(() => new DOMRect(0, 500 - window.scrollY, 100, 20));
+      setNumberProperty(article, "offsetHeight", window.innerHeight + 1000);
+      setNumberProperty(toc, "clientHeight", 80);
+      setNumberProperty(item, "offsetTop", 100);
+      setNumberProperty(item, "offsetHeight", 20);
+      window.dispatchEvent(new Event("resize"));
+      frames.flush();
+      await nextTick();
+      expect(wrapper.get(".toc .active a").attributes("href")).toBe("#one");
+
+      setNumberProperty(window, "scrollY", 500);
+      window.dispatchEvent(new Event("scroll"));
+      frames.flush();
+      await nextTick();
+      expect(wrapper.get(".reading-progress span").text()).toBe("50");
+      expect(wrapper.get(".toc .active a").attributes("href")).toBe("#two");
+      expect(toc.scrollTop).toBe(100);
+      expect(wrapper.find(".action-aside").exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it("uses the article footprint, floors percentages and clamps short pages", () => {
     expect(calculateReadingProgress(0, 400, 2000, 800)).toBe(0);
     expect(calculateReadingProgress(800, 400, 2000, 800)).toBe(50);

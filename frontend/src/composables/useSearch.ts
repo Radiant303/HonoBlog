@@ -1,8 +1,9 @@
-import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from "vue";
-import { HttpError, queryString } from "../api/public";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { searchPublicPosts } from "../api/public";
 import type { SearchResult } from "../common/types";
 
-export function useSearch(open: Ref<boolean>, input: Ref<HTMLInputElement | null>, close: () => void) {
+export function useSearch() {
+  const open = ref(false);
   const query = ref("");
   const results = ref<SearchResult[]>([]);
   const error = ref("");
@@ -37,12 +38,9 @@ export function useSearch(open: Ref<boolean>, input: Ref<HTMLInputElement | null
     error.value = "";
 
     try {
-      const url = `/api/public/search?${queryString({ query: term, page: 1, pageSize: 10, scope: "all" })}`;
-      const response = await fetch(url, { signal: request.signal, headers: { accept: "application/json" } });
-      const data = await response.json() as { items?: SearchResult[]; message?: string };
+      const items = await searchPublicPosts(term, request.signal);
       if (current !== sequence) return;
-      if (!response.ok) throw new HttpError(response.status, "SEARCH_FAILED", data.message ?? "搜索暂时失败。");
-      results.value = data.items ?? [];
+      results.value = items;
     } catch (cause) {
       if (current !== sequence || (cause instanceof DOMException && cause.name === "AbortError")) return;
       results.value = [];
@@ -78,24 +76,23 @@ export function useSearch(open: Ref<boolean>, input: Ref<HTMLInputElement | null
     }, 350);
   });
 
-  watch(open, async (visible) => {
-    if (visible) {
-      await nextTick();
-      input.value?.focus();
-    } else {
-      cancel();
-      query.value = "";
-      results.value = [];
-      error.value = "";
-    }
+  watch(open, (visible) => {
+    if (visible) return;
+    cancel();
+    query.value = "";
+    results.value = [];
+    error.value = "";
   });
+
+  function show() {
+    open.value = true;
+  }
 
   function shortcut(event: KeyboardEvent): void {
     if (event.isComposing || event.keyCode === 229 || event.repeat) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
-      if (open.value) close();
-      else open.value = true;
+      open.value = !open.value;
     }
   }
 
@@ -107,11 +104,15 @@ export function useSearch(open: Ref<boolean>, input: Ref<HTMLInputElement | null
     void search(term, currentSequence);
   }
 
-  if (typeof window !== "undefined") window.addEventListener("keydown", shortcut);
+  onMounted(() => {
+    window.addEventListener("keydown", shortcut);
+    window.addEventListener("site-search-open", show);
+  });
   onBeforeUnmount(() => {
     cancel();
     window.removeEventListener("keydown", shortcut);
+    window.removeEventListener("site-search-open", show);
   });
 
-  return { query, results, loading, debouncing, error, empty, length, retry };
+  return { open, query, results, loading, debouncing, error, empty, length, retry };
 }

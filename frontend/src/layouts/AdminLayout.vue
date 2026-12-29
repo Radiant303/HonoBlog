@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { toastError } from "../common/ui";
+import { defaultAvatarUrl } from "../common/site";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useFocusTrap } from '../composables/useFocusTrap';
-import { authApi } from '../admin/api';
 import { pending, refreshPending } from '../composables/useReview';
-import { clearSession, session } from '../admin/session';
+import { clearSession, logoutSession, session } from '../admin/session';
 import { applyTheme, theme } from '../admin/theme';
+import ThemeSwitch from '../components/shared/ThemeSwitch.vue';
 import UserAvatar from '../components/shared/UserAvatar.vue';
 import TableActionIcon from '../components/admin/TableActionIcon.vue';
 
@@ -15,7 +16,6 @@ const quickInput = ref<HTMLInputElement|null>(null), quick = ref<HTMLElement|nul
 const narrow = matchMedia('(max-width: 1023px)'), mobile = ref(narrow.matches);
 try { collapsed.value = localStorage.getItem('blog-admin-sidebar') === 'collapsed'; } catch { /* 默认展开 */ }
 const user = computed(()=>session.user);
-const themeOffset = computed(() => ({ light: 4, system: 36, dark: 68 }[theme.value]));
 const navigation = [
   { section:'管理', path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-pantone' },
   { path:'/admin/posts', title:'文章管理', detail:'筛选、复制、删除和发布文章', icon:'icon-file-list' },
@@ -62,7 +62,7 @@ function goFirst(event: KeyboardEvent) {
   if(page) {quickOpen.value=false; void router.push(page.path);}
 }
 async function logout() {
-  try { await authApi.logout(); clearSession(); await router.push('/admin/login'); }
+  try { await logoutSession(); await router.push('/admin/login'); }
   catch (cause) { toastError('退出登录失败',cause); }
 }
 watch(()=>router.currentRoute.value.path,()=>{ drawer.value=false; quickOpen.value=false; });
@@ -95,13 +95,11 @@ onBeforeUnmount(()=>{
       <div class="admin-sidebar-bottom">
         <a class="back-blog" href="/" target="_blank" rel="noopener" aria-label="返回博客"><i class="iconfont icon-arrow-left-up"/><span>返回博客</span><i class="iconfont icon-external-link"/></a>
         <button class="back-blog admin-logout" type="button" aria-label="退出登录" @click="logout"><i class="iconfont icon-close"/><span>退出登录</span></button>
-        <div class="theme-wrap"><div class="theme-switch" role="radiogroup" aria-label="后台主题"><div class="theme-thumb" :style="{ transform: `translateX(${themeOffset}px)` }" /><div class="theme-buttons">
-          <button v-for="item in ['light','system','dark']" :key="item" type="button" :aria-label="item" :aria-checked="theme===item" role="radio" @click="applyTheme(item as 'light' | 'system' | 'dark')"><i class="iconfont" :class="`icon-${item==='light'?'sun':item==='dark'?'moon':'computer'}`"/></button>
-        </div></div></div>
+        <div class="theme-wrap"><ThemeSwitch label="后台主题" :preference="theme" @change="applyTheme" /></div>
       </div>
     </aside>
     <header class="admin-topbar" :inert="drawer||quickOpen">
-      <div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起或展开后台导航" :aria-expanded="mobile?drawer:!collapsed" @click="toggleSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><RouterLink class="admin-topbar-brand" to="/admin"><img src="/images/hanbing.jpg" alt="HonoBlog"><strong>Blog Admin</strong></RouterLink></div>
+      <div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起或展开后台导航" :aria-expanded="mobile?drawer:!collapsed" @click="toggleSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><RouterLink class="admin-topbar-brand" to="/admin"><img :src="defaultAvatarUrl" alt="HonoBlog"><strong>Blog Admin</strong></RouterLink></div>
       <div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能（Ctrl K）" @click="openQuick"><i class="iconfont icon-search"/></button><RouterLink class="admin-avatar-link" to="/admin/settings" :aria-label="`${user?.displayName || user?.login || '管理员'}的设置`"><UserAvatar class="admin-avatar" :src="user?.avatarUrl ?? null"/><span class="admin-user-name">{{user?.displayName || user?.login}}</span></RouterLink></div>
     </header>
     <main class="admin-main" id="admin-main" :inert="drawer||quickOpen">

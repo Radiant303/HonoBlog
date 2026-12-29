@@ -3,7 +3,7 @@ import MarkdownPreview from "../../components/admin/MarkdownPreview.vue";
 import MarkdownSkeleton from '../../components/admin/MarkdownSkeleton.vue';
 import { ref } from 'vue';
 import { useAbout } from '../../composables/useAbout';
-const { draft,preview,previewError,previewLoading,retryPreview,error,busy,persist } = useAbout();
+const { draft, preview, previewError, previewLoading, retryPreview, error, busy, loadAbout, saveAbout } = useAbout();
 const source=ref<HTMLTextAreaElement>();
 function insert(left:string,right='') {
   const area=source.value!;
@@ -15,8 +15,8 @@ function insert(left:string,right='') {
 </script>
 <template>
   <header class="admin-page-head"><h1>关于内容</h1><div class="admin-page-actions"><a class="btn" href="/about" target="_blank" rel="noopener noreferrer"><i class="iconfont icon-external-link"/>查看前台</a><button form="about-form" class="btn btn-primary" :disabled="busy || !draft"><i class="iconfont icon-check"/>保存内容</button></div></header>
-  <form id="about-form" class="admin-content" @submit.prevent="persist(true)">
-    <p class="admin-error" role="alert" v-if="error">{{error}} <button v-if="!draft" type="button" @click="persist()">重试</button></p>
+  <form id="about-form" class="admin-content" @submit.prevent="saveAbout">
+    <p class="admin-error" role="alert" v-if="error">{{error}} <button v-if="!draft" type="button" @click="loadAbout">重试</button></p>
     <span v-if="!draft && !error" class="sr-only admin-skeleton" role="status">正在加载关于内容…</span>
     <fieldset v-if="!error" class="editor-layout" :disabled="busy || !draft" :aria-busy="!draft">
       <aside class="editor-meta"><section class="admin-card"><div class="admin-card-head"><h2>页面设置</h2></div><div class="admin-card-body">

@@ -1,37 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { fetchHealth } from "../api/health";
-import { ApiRequestError, type HealthResponse } from "../common/api";
+import { computed } from "vue";
+import type { ApiRequestError, HealthResponse } from "../common/api";
 
-type CheckState = "loading" | "success" | "error";
+const props = defineProps<{ health: HealthResponse | null; error: ApiRequestError | null }>();
+const emit = defineEmits<{ retry: [] }>();
 
-const state = ref<CheckState>("loading");
-const health = ref<HealthResponse | null>(null);
-const error = ref<ApiRequestError | null>(null);
-let controller: AbortController | null = null;
-
-async function checkHealth(): Promise<void> {
-  controller?.abort();
-  controller = new AbortController();
-  state.value = "loading";
-  error.value = null;
-
-  try {
-    health.value = await fetchHealth(controller.signal);
-    state.value = "success";
-  } catch (caught) {
-    if (caught instanceof DOMException && caught.name === "AbortError") return;
-    error.value =
-      caught instanceof ApiRequestError
-        ? caught
-        : new ApiRequestError("UNKNOWN_ERROR", "健康检查发生未知错误。");
-    health.value = null;
-    state.value = "error";
-  }
-}
-
-onMounted(checkHealth);
-onBeforeUnmount(() => controller?.abort());
+const state = computed(() => {
+  if (props.health) return "success";
+  if (props.error) return "error";
+  return "loading";
+});
 </script>
 
 <template>
@@ -82,7 +60,7 @@ onBeforeUnmount(() => controller?.abort());
       </template>
     </div>
 
-    <button class="retry-button" type="button" :disabled="state === 'loading'" @click="checkHealth">
+    <button class="retry-button" type="button" :disabled="state === 'loading'" @click="emit('retry')">
       {{ state === "loading" ? "检查中…" : "重新检查" }}
     </button>
   </section>

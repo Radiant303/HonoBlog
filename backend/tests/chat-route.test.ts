@@ -6,10 +6,10 @@ import { createChatRoutes } from "../src/routes/chat";
 
 type StreamRunner = (emit: (event: ChatEvent) => void) => Promise<void>;
 
-function routeWithRunner(runner: StreamRunner, onOpen?: (requestId: string) => void) {
+function routeWithRunner(runner: StreamRunner, onOpen?: (requestId: string, signal: AbortSignal) => void) {
   const service = {
-    open: (_input: unknown, requestId: string) => {
-      onOpen?.(requestId);
+    open: (_input: unknown, requestId: string, _identity: unknown, signal: AbortSignal) => {
+      onOpen?.(requestId, signal);
       return runner;
     },
   } as unknown as ChatService;
@@ -54,7 +54,7 @@ describe("chat route stream lifecycle", () => {
     process.on("unhandledRejection", onUnhandled);
     const app = routeWithRunner(async (emit) => {
       emit({ type: "text", text: "先到的片段" });
-      throw new ChatError("MODEL_UNAVAILABLE");
+      throw new ChatError("TIMEOUT");
     });
 
     try {
@@ -122,6 +122,43 @@ describe("chat route stream lifecycle", () => {
     } finally {
       gate.resolve();
     }
+  });
+
+  test("读取端取消后中止后台任务，并忽略迟到的正文和错误", async () => {
+    const cancelled = Promise.withResolvers<void>();
+    const lateEventSent = Promise.withResolvers<void>();
+    const app = routeWithRunner(async (emit) => {
+      emit({ type: "text", text: "取消前" });
+      await cancelled.promise;
+      emit({ type: "text", text: "取消后" });
+      lateEventSent.resolve();
+      throw new Error("后台任务已中止。");
+    }, (_requestId, signal) => {
+      signal.addEventListener("abort", () => cancelled.resolve(), { once: true });
+    });
+
+    const response = await app.request("/", chatRequest());
+    const reader = bodyOf(response).getReader();
+    try {
+      expect((await withTimeout(reader.read())).done).toBe(false);
+      await withTimeout(reader.cancel());
+      await withTimeout(lateEventSent.promise);
+      expect((await withTimeout(reader.read())).done).toBe(true);
+    } finally {
+      reader.releaseLock();
+    }
+  });
+
+  test("请求中止后停止推送正文，仍正常关闭响应流", async () => {
+    const client = new AbortController();
+    const app = routeWithRunner(async (emit) => {
+      emit({ type: "text", text: "中止前" });
+      client.abort();
+      emit({ type: "text", text: "中止后" });
+    });
+
+    const response = await app.request("/", { ...chatRequest(), signal: client.signal });
+    expect(await withTimeout(response.text())).toBe('{"type":"text","text":"中止前"}\n');
   });
 
   test("用量记录使用服务端新生成的请求 ID 并忽略客户端传入的同名请求头", async () => {

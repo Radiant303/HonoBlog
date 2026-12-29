@@ -15,7 +15,7 @@ export interface ModelServiceOptions {
   fetch?: typeof fetch;
   /** 获取当前时间的函数，默认返回当前系统时间，测试可注入固定时间。 */
   now?: () => Date;
-  /** 模型列表请求超时时间，单位为毫秒，默认 15000；超时后终止全部未完成分页请求。 */
+  /** 获取模型列表的总超时时间，默认 15,000 毫秒。超时后取消未完成的请求。 */
   requestTimeoutMs?: number;
 }
 
@@ -88,9 +88,12 @@ function parseModelItem(protocol: ModelProtocol, row: unknown): ModelListItem | 
 }
 
 function nextPageToken(protocol: ModelProtocol, data: Record<string, unknown>): string | null {
-  const token = protocol === "gemini"
-    ? data.nextPageToken
-    : protocol === "anthropic" && data.has_more === true ? data.last_id : null;
+  let token: unknown;
+  if (protocol === "gemini") {
+    token = data.nextPageToken;
+  } else if (protocol === "anthropic" && data.has_more === true) {
+    token = data.last_id;
+  }
   if (token === undefined || token === null || token === "") return null;
   if (typeof token !== "string") {
     throw new AppError("MODEL_LIST_INVALID", "模型列表分页无效或重复。", 503);

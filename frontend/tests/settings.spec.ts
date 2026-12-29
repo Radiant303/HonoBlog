@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
 import HomeHero from "../src/components/site/HomeHero.vue";
+import HomeView from "../src/views/site/HomeView.vue";
 import { withDefaultAvatar } from "../src/api/public";
-import type { SiteSettings } from "../src/common/types";
+import { SITE_STATE_KEY, type SiteSettings, type SiteState } from "../src/common/types";
 
 function settings(avatar: string | null): SiteSettings {
   return { title: "HonoBlog", description: "", url: null, author: "Hanbing", avatar,
@@ -30,5 +31,67 @@ describe("public site avatar", () => {
     expect(withDefaultAvatar(settings("")).avatar).toBe("/images/hanbing.jpg");
     expect(withDefaultAvatar(settings("/images/custom.webp")).avatar).toBe("/images/custom.webp");
     expect(empty.avatar).toBeNull();
+  });
+});
+
+describe("首页一言", () => {
+  function mountHome(site: SiteSettings, pageNumber = 1) {
+    const state: SiteState = {
+      settings: site,
+      path: pageNumber === 1 ? "/" : "/page/2",
+      origin: "https://blog.example",
+      page: {
+        kind: "home", number: pageNumber, title: site.title, description: "", totalWords: 0,
+        tags: [], categories: [], posts: { page: pageNumber, pageSize: 10, items: [], total: 0, hasMore: false },
+      },
+    };
+    return mount(HomeView, { global: { provide: { [SITE_STATE_KEY as symbol]: state } } });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("设置固定引言、关闭一言或进入后续页时跳过请求", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const fixed = mountHome({ ...settings(null), heroQuote: "固定引言" });
+    expect(fixed.get(".hero-quote p").text()).toBe("固定引言");
+    fixed.unmount();
+    const disabled = mountHome({ ...settings(null), hitokoto: false });
+    expect(disabled.get(".hero-quote p").text()).toContain("当第一颗卫星");
+    disabled.unmount();
+    const second = mountHome(settings(null), 2);
+    expect(second.find(".hero").exists()).toBe(false);
+    second.unmount();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("仅请求一次，收到一言后显示正文和出处", async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ hitokoto: "远山", from: "作者" }));
+    vi.stubGlobal("fetch", fetch);
+    const view = mountHome(settings(null));
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(view.get(".hero-quote p").text()).toBe("远山——作者");
+    view.unmount();
+  });
+
+  it("超时或页面卸载时取消请求，保留本地引言", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const fetch = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_, reject) => {
+      options.signal?.addEventListener("abort", () => reject(new Error("取消请求")));
+    }));
+    vi.stubGlobal("fetch", fetch);
+    const view = mountHome(settings(null));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(fetch.mock.calls[0]![1].signal?.aborted).toBe(true);
+    expect(view.get(".hero-quote p").text()).toContain("当第一颗卫星");
+    view.unmount();
+    const next = mountHome(settings(null));
+    next.unmount();
+    expect(fetch.mock.calls[1]![1].signal?.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

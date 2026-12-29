@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { canonicalUrl, dateProgress, formatAdminDate, formatDate, formatPostDate, formatPublishedDate, headingsFromHtml, isGrayDay, isOutdated, pagePath, shortDate } from "../src/utils/format";
+import { canonicalUrl, dateProgress, formatAdminDate, formatDate, formatPostDate, formatPublishedDate, headingsFromHtml, isOutdated, pagePath, shortDate } from "../src/utils/format";
 import { beijingDateRange, beijingDateTime, parseBeijingDateTime } from "../src/utils/siteTime";
 import { createThemeStore } from "../src/stores/theme";
 import { commentSummary } from "../src/utils/commentMarkdown";
@@ -12,11 +12,10 @@ describe("public dates, paths and themes", () => {
     expect(isOutdated("2026-11-12T23:59:59.999Z", null, now)).toBe(true);
     expect(isOutdated("2020-01-01T00:00:00.000Z", now.toISOString(), now)).toBe(false);
   });
-  it("creates canonical page URLs and local memorial dates", () => {
+  it("creates canonical page URLs", () => {
     expect(pagePath(1)).toBe("/"); expect(pagePath(2)).toBe("/page/2");
     expect(canonicalUrl("https://blog.example", "/page/1")).toBe("https://blog.example/");
     expect(canonicalUrl("https://blog.example", "/tags/中文")).toBe("https://blog.example/tags/%E4%B8%AD%E6%96%87");
-    expect(isGrayDay(new Date(2026, 11, 13))).toBe(true); expect(isGrayDay(new Date(2026, 11, 14))).toBe(false);
   });
   it("shows publication and modification times in Beijing across a year boundary", () => {
     const timestamp = "2025-12-31T16:05:06.123Z";

@@ -3,9 +3,13 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { defaultClientConditions, loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import siteDefaults from "../shared/site-defaults.json" with { type: "json" };
 
 function siteRenderer(backendOrigin: string): Plugin {
-  return { name: "honoblog-public-ssr", configureServer(server) {
+  return { name: "honoblog-public-ssr", transformIndexHtml: {
+    order: "pre",
+    handler: html => html.replace("__DEFAULT_AVATAR_URL__", siteDefaults.avatar),
+  }, configureServer(server) {
     server.middlewares.use(async (request, response, next) => {
       if (request.method !== "GET" || !request.headers.accept?.includes("text/html") || request.url?.startsWith("/api/")) return next();
       try {

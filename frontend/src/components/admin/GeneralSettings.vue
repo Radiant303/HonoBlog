@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import AdminImage from './AdminImage.vue';
 import type { SiteConfiguration } from '../../common/management';
+import { defaultAvatarUrl, heroDefaults } from '../../common/site';
 import TimeRange from './TimeRange.vue';
 import AdminSelect from './AdminSelect.vue';
 import SignatureEditor from './SignatureEditor.vue';
@@ -61,10 +62,10 @@ const localDate = computed({
           </label>
         </div>
         <label class="form-group">作者头像 URL
-          <input v-if="form" v-model.lazy="form.avatar" class="form-control" placeholder="/images/hanbing.jpg">
+          <input v-if="form" v-model.lazy="form.avatar" class="form-control" :placeholder="defaultAvatarUrl">
           <span v-else class="skeleton-block control" />
         </label>
-        <AdminImage class="avatar-preview" :src="form ? form.avatar || null : undefined" fallback="/images/hanbing.jpg" alt="作者头像预览" />
+        <AdminImage class="avatar-preview" :src="form ? form.avatar || null : undefined" :fallback="defaultAvatarUrl" alt="作者头像预览" />
         <h2>作者签名</h2>
         <SignatureEditor v-if="form" v-model="form.signature" :author="form.author" />
         <div v-else class="signature-editor" aria-hidden="true">
@@ -84,7 +85,7 @@ const localDate = computed({
     <section v-else-if="section==='hero'" class="settings-section">
       <h2>首页 Hero</h2>
       <label class="form-group">首页昵称
-        <input v-if="form" id="hero-name" v-model="form.heroName" class="form-control" maxlength="80" placeholder="Hanbing">
+        <input v-if="form" id="hero-name" v-model="form.heroName" class="form-control" maxlength="80" :placeholder="heroDefaults.name">
         <span v-else class="skeleton-block control" />
       </label>
       <label class="form-group">个人简介

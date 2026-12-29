@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { AppError } from "../src/common/common";
-import type { PagedResult, PublicPostDetail, PublicPostItem } from "../src/common/posts";
+import type { PagedResult, PublicPostItem } from "../src/common/posts";
 import { createDatabase, latestMigrationVersion } from "../src/database";
 import { renderMarkdown } from "../src/services/markdown";
 import { AdminPostService } from "../src/services/posts/admin";

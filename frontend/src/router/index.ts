@@ -73,7 +73,7 @@ export function createSiteRouter(state: SiteState,
     }
     return true;
   });
-  router.afterEach((to, _from, failure) => {
+  router.afterEach((_to, _from, failure) => {
     if (failure) {
       if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
         active?.abort();

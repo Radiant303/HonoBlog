@@ -1,8 +1,8 @@
 import { ref } from "vue";
+import type { ThemePreference } from "../common/site";
 
-export type Theme = "light" | "dark" | "system";
-export const theme = ref<Theme>("system");
-export function applyTheme(value: Theme) {
+export const theme = ref<ThemePreference>("system");
+export function applyTheme(value: ThemePreference) {
   theme.value = value;
   const dark = value === "dark" || value === "system" && matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = dark ? "dark" : "light";

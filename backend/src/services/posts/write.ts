@@ -6,6 +6,7 @@ import type {
   TaxonomyInput,
 } from "../../common/posts";
 import type { AppDatabase } from "../../database";
+import { AuthRepository } from "../../database/auth";
 import {
   PostRepository,
   type PostPersistence,
@@ -66,11 +67,15 @@ function normalizeTaxonomies(
 }
 
 export class PostWriteService {
+  private readonly auditLog: AuthRepository;
+
   constructor(
     private readonly database: AppDatabase,
     private readonly posts: PostRepository,
     private readonly clock: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.auditLog = new AuthRepository(database);
+  }
 
   private now(): string {
     return this.clock().toISOString();
@@ -120,7 +125,7 @@ export class PostWriteService {
         contentMarkdown: input.contentMarkdown.replace(/\r\n?/g, "\n"),
         status,
         date: normalizeDate(input.date),
-        // 新建和导入可以保留历史时间。编辑时忽略旧版编辑器回传的时间。
+        // 新建和导入保留传入的修改时间。编辑时仍校验该值，但保存当前时间。
         lastMod: current ? now : suppliedLastMod,
         sticky: assertInteger(sticky, "sticky", 0, 1_000_000),
         comments,
@@ -167,83 +172,104 @@ export class PostWriteService {
     return postId;
   }
 
-  private async create(input: PostWriteInput, status: PostStatus, ip: string | null): Promise<PostRecord> {
+  // Markdown 渲染在事务外完成。批量操作由外层事务统一写审计记录。
+  private commitPost(actorUserId: number | undefined, action: string, write: () => number): PostRecord {
+    return this.database.transaction(() => {
+      let id: number;
+      try {
+        id = write();
+      } catch (error) {
+        this.mapWriteError(error);
+      }
+      const post = this.posts.getById(id)!;
+      if (actorUserId !== undefined) {
+        this.auditLog.audit(actorUserId, action, String(id), this.now(), { version: post.version });
+      }
+      return post;
+    });
+  }
+
+  async createPost(
+    input: PostWriteInput,
+    status: PostStatus,
+    ip: string | null,
+    actorUserId?: number,
+  ): Promise<PostRecord> {
     const prepared = await this.prepare(this.normalize(input, status));
-    try {
-      const id = this.database.transaction(() => this.insertPrepared(prepared, ip));
-      return this.posts.getById(id)!;
-    } catch (error) {
-      this.mapWriteError(error);
-    }
+    const action = status === "draft" ? "posts.create_draft" : "posts.publish";
+    return this.commitPost(actorUserId, action, () => this.insertPrepared(prepared, ip));
   }
 
   createDraft(input: PostWriteInput, ip: string | null = null): Promise<PostRecord> {
-    return this.create(input, "draft", ip);
+    return this.createPost(input, "draft", ip);
   }
 
   createPublished(input: PostWriteInput, ip: string | null = null): Promise<PostRecord> {
-    return this.create(input, "published", ip);
+    return this.createPost(input, "published", ip);
   }
 
-  async editPost(id: number, input: PostWriteInput, expectedVersion?: number, status?: PostStatus, ip: string | null = null): Promise<PostRecord> {
+  async editPost(
+    id: number,
+    input: PostWriteInput,
+    expectedVersion?: number,
+    status?: PostStatus,
+    ip: string | null = null,
+    actorUserId?: number,
+  ): Promise<PostRecord> {
     const current = this.requiredPost(id);
     this.checkVersion(current, expectedVersion);
     const prepared = await this.prepare(this.normalize(input, status ?? current.status, current));
 
-    try {
-      this.database.transaction(() => {
-        const latest = this.requiredPost(id);
-        if (latest.version !== current.version) {
-          throw new AppError("VERSION_CONFLICT", "文章版本已变化，请重新读取后再保存。", 409);
-        }
-        this.posts.updatePost(id, prepared.post, ip);
-        const tagIds = prepared.tags.map((tag) =>
-          this.posts.resolveOrCreateTaxonomy("tags", tag, prepared.post.updatedAt),
-        );
-        const categoryIds = prepared.categories.map((category) =>
-          this.posts.resolveOrCreateTaxonomy("categories", category, prepared.post.updatedAt),
-        );
-        this.posts.syncTaxonomies(id, "tags", tagIds);
-        this.posts.syncTaxonomies(id, "categories", categoryIds);
-      });
-      return this.posts.getById(id)!;
-    } catch (error) {
-      this.mapWriteError(error);
-    }
-  }
-
-  publishPost(id: number, expectedVersion?: number, ip: string | null = null): PostRecord {
-    const post = this.requiredPost(id);
-    this.checkVersion(post, expectedVersion);
-    if (post.status === "published") return post;
-    this.database.transaction(() => {
-      this.posts.setStatus(id, "published", this.now(), post.version + 1, ip);
+    const action = prepared.post.status === "draft" ? "posts.save_draft" : "posts.update";
+    return this.commitPost(actorUserId, action, () => {
+      this.checkVersion(this.requiredPost(id), current.version);
+      this.posts.updatePost(id, prepared.post, ip);
+      const tagIds = prepared.tags.map((tag) =>
+        this.posts.resolveOrCreateTaxonomy("tags", tag, prepared.post.updatedAt),
+      );
+      const categoryIds = prepared.categories.map((category) =>
+        this.posts.resolveOrCreateTaxonomy("categories", category, prepared.post.updatedAt),
+      );
+      this.posts.syncTaxonomies(id, "tags", tagIds);
+      this.posts.syncTaxonomies(id, "categories", categoryIds);
+      return id;
     });
-    return this.posts.getById(id)!;
   }
 
-  unpublishPost(id: number, expectedVersion?: number, ip: string | null = null): PostRecord {
-    const post = this.requiredPost(id);
-    this.checkVersion(post, expectedVersion);
-    if (post.status === "draft") return post;
-    this.database.transaction(() => {
-      this.posts.setStatus(id, "draft", this.now(), post.version + 1, ip);
-    });
-    return this.posts.getById(id)!;
-  }
-
-  softDeletePost(id: number, expectedVersion?: number): PostRecord {
-    const post = this.requiredPost(id);
-    this.checkVersion(post, expectedVersion);
-    this.database.transaction(() => {
-      const latest = this.requiredPost(id);
-      if (latest.version !== post.version) {
-        throw new AppError("VERSION_CONFLICT", "文章版本已变化，请重新读取后再删除。", 409);
+  private changeStatus(
+    id: number,
+    status: PostStatus,
+    expectedVersion: number | undefined,
+    ip: string | null,
+    actorUserId?: number,
+  ): PostRecord {
+    const action = status === "published" ? "posts.publish" : "posts.unpublish";
+    return this.commitPost(actorUserId, action, () => {
+      const post = this.requiredPost(id);
+      this.checkVersion(post, expectedVersion);
+      if (post.status !== status) {
+        this.posts.setStatus(id, status, this.now(), post.version + 1, ip);
       }
+      return id;
+    });
+  }
+
+  publishPost(id: number, expectedVersion?: number, ip: string | null = null, actorUserId?: number): PostRecord {
+    return this.changeStatus(id, "published", expectedVersion, ip, actorUserId);
+  }
+
+  unpublishPost(id: number, expectedVersion?: number, ip: string | null = null, actorUserId?: number): PostRecord {
+    return this.changeStatus(id, "draft", expectedVersion, ip, actorUserId);
+  }
+
+  softDeletePost(id: number, expectedVersion?: number, actorUserId?: number): PostRecord {
+    return this.commitPost(actorUserId, "posts.delete", () => {
+      const post = this.requiredPost(id);
+      this.checkVersion(post, expectedVersion);
       const now = this.now();
       this.posts.setDeleted(id, now, now, post.version + 1);
+      return id;
     });
-    return this.posts.getById(id)!;
   }
 
   renameTaxonomy(

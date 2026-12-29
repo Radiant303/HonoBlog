@@ -84,12 +84,19 @@ export class OAuthConfigService {
   publicStatus(): OAuthPublicStatus {
     try {
       const config = this.authConfig();
-      return config ? { configured: true, clientId: config.clientId, callbackUrl: config.callbackUrl,
-        hasClientSecret: true, source: config.source } : { configured: false, clientId: null, callbackUrl: null,
-        hasClientSecret: false, source: null };
+      if (config) {
+        return {
+          configured: true,
+          clientId: config.clientId,
+          callbackUrl: config.callbackUrl,
+          hasClientSecret: true,
+          source: config.source,
+        };
+      }
     } catch {
-      return { configured: false, clientId: null, callbackUrl: null, hasClientSecret: false, source: null };
+      // 公开状态不暴露配置读取或密钥解密失败的细节。
     }
+    return { configured: false, clientId: null, callbackUrl: null, hasClientSecret: false, source: null };
   }
 
   save(input: unknown): OAuthPublicStatus {

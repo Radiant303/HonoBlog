@@ -7,11 +7,10 @@ import type { MeResponse } from "../src/admin/types";
 import LoginView from "../src/views/admin/LoginView.vue";
 
 vi.mock("/images/geeker-admin/login_left.png", () => ({ default: "/images/geeker-admin/login_left.png" }));
-vi.mock("/images/hanbing.jpg", () => ({ default: "/images/hanbing.jpg" }));
 
-async function mountLogin() {
+async function mountLogin(query: Record<string, string> = {}) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/admin/login", component: LoginView }] });
-  await router.push("/admin/login");
+  await router.push({ path: "/admin/login", query });
   return mount(LoginView, { global: { plugins: [router] } });
 }
 
@@ -60,4 +59,41 @@ test("会话查询失败后可以重试，失败不会被缓存为已加载", as
   expect(me).toHaveBeenCalledTimes(2);
   expect(view.find("form").exists()).toBe(true);
   view.unmount();
+});
+
+test("会话到期后显示原因，并将原页面地址传给 GitHub 登录接口", async () => {
+  const returnTo = "/admin/posts?page=2#posts";
+  vi.spyOn(authApi, "me").mockResolvedValue({ user: null, needsSetup: false });
+  vi.spyOn(authApi, "status").mockResolvedValue({ configured: true, needsSetup: false });
+  const login = vi.spyOn(authApi, "login").mockResolvedValue({ authorizationUrl: "https://github.example/authorize" });
+  const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+  const view = await mountLogin({ reason: "expired", returnTo });
+  try {
+    await flushPromises();
+    expect(view.get('[role="alert"]').text()).toBe("登录已过期，请重新登录。");
+    await view.get("form").trigger("submit");
+    await flushPromises();
+    expect(login).toHaveBeenCalledWith(returnTo, undefined, undefined);
+    expect(assign).toHaveBeenCalledWith("https://github.example/authorize");
+  } finally {
+    view.unmount();
+  }
+});
+
+test("普通用户在登录页退出失败时，重新向服务器确认会话", async () => {
+  const user = { id: 2, role: "user" as const, login: "reader", displayName: "读者", avatarUrl: null, profileUrl: null };
+  const me = vi.spyOn(authApi, "me").mockResolvedValue({ user, needsSetup: false });
+  vi.spyOn(authApi, "status").mockResolvedValue({ configured: true, needsSetup: false });
+  vi.spyOn(authApi, "logout").mockRejectedValue(new Error("offline"));
+  const view = await mountLogin();
+  try {
+    await flushPromises();
+    await view.get(".reference-login-buttons button").trigger("click");
+    await flushPromises();
+    expect(me).toHaveBeenCalledTimes(2);
+    expect(session.user).toEqual(user);
+    expect(view.text()).toContain("没有后台管理权限");
+  } finally {
+    view.unmount();
+  }
 });

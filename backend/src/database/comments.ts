@@ -10,7 +10,7 @@ const pages = `SELECT cp.id AS page_id, '/posts/' || p.slug AS path, p.title AS 
   UNION ALL SELECT cp.id, '/about', a.title, a.comments
     FROM comment_pages cp JOIN pages a ON a.id=cp.page_id WHERE a.slug='about'`;
 
-// 根评论决定整条评论链的可见性，包括楼中楼的回复。
+// 页面开放评论且从根评论到当前评论均已通过审核时，当前评论才可见。
 export const visibleComments = `WITH RECURSIVE pages_for_comments AS (${pages}),
   visible(id,page_id,root) AS (
     SELECT c.id,c.page_id,c.id FROM comments c JOIN pages_for_comments p ON p.page_id=c.page_id

@@ -2,9 +2,10 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { PAGE_TRANSITION_KEY, SITE_STATE_KEY } from "../common/types";
+import { defaultSiteStartTime, siteNavigation } from "../common/site";
 import { THEME_KEY } from "../stores/theme";
-import { beijingDateTime } from "../utils/siteTime";
-import ThemeSwitch from "../components/site/ThemeSwitch.vue";
+import { beijingDateTime, millisecondsPerDay } from "../utils/siteTime";
+import ThemeSwitch from "../components/shared/ThemeSwitch.vue";
 import SiteNavigation from "../components/site/SiteNavigation.vue";
 import PageOutlet from "../components/site/PageOutlet.vue";
 import BlogChat from "../components/site/BlogChat.vue";
@@ -33,16 +34,15 @@ const accessibleVisible = computed(() => metaVisible.value && scrollY.value >= 4
 const blurOpacity = computed(() => Math.max(0, Math.min(1, Math.floor((scrollY.value - 60) / 60 * 100) / 100)));
 const totalWords = computed(() => state.page.totalWords ?? 0);
 const year = beijingDateTime().slice(0, 4);
-const started = computed(() => new Date(state.settings.startTime ?? "2024-04-14T00:00:00.000Z"));
+const started = computed(() => new Date(state.settings.startTime ?? defaultSiteStartTime));
 const copyrightYears = computed(() => {
   const startYear = beijingDateTime(started.value).slice(0, 4);
   return startYear === year ? year : `${startYear} - ${year}`;
 });
 const runningDays = computed(() => {
-  const days = Math.floor((Date.now() - started.value.getTime()) / 86400000);
+  const days = Math.floor((Date.now() - started.value.getTime()) / millisecondsPerDay);
   return days < 0 ? "Ops! 网站还没有发布" : `已经运行了 ${days} 天`;
 });
-const drawerItems = [{ name: "首页", url: "/", icon: "icon-pantone" }, { name: "归档", url: "/archives", icon: "icon-archive" }, { name: "项目", url: "/projects", icon: "icon-flask" }, { name: "关于", url: "/about", icon: "icon-ghost" }, { name: "友链", url: "/friends", icon: "icon-hearts" }];
 function closeDrawer() { drawer.value = false; }
 function disableOutgoingPage(element: Element) { (element as HTMLElement).inert = true; }
 watch(() => route.fullPath, async () => {
@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
           <div class="drawer-overlay" @click="closeDrawer"></div>
           <nav ref="drawerElement" class="drawer-panel" role="dialog" aria-modal="true" aria-label="移动端导航" tabindex="-1">
             <ul>
-              <li v-for="(item, index) in drawerItems" :key="item.url" :style="{ animationDelay: (index + 1) * 100 + 'ms' }">
+              <li v-for="(item, index) in siteNavigation" :key="item.url" :style="{ animationDelay: (index + 1) * 100 + 'ms' }">
                 <a :href="item.url" :aria-current="state.path === item.url ? 'page' : undefined" @click="closeDrawer">
                   <i class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ item.name }}</span>
                 </a>
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
           <div v-if="state.settings.footer">{{ state.settings.footer }}</div>
           <div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div>
         </div>
-        <div class="theme-wrap"><ThemeSwitch /></div>
+        <div class="theme-wrap"><ThemeSwitch :preference="theme.preference.value" @change="theme.set" /></div>
       </footer>
       <div class="back-top-wrap"><button class="circle-button back-top" :inert="scrollY <= 100" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>

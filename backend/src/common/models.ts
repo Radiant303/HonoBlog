@@ -24,9 +24,9 @@ export interface ModelConfigInput {
    * 保存配置时必填，可选值为 `auto`、`low`、`medium` 和 `high`。
    */
   reasoning?: ReasoningLevel;
-  /** 上下文窗口的 Token 数，保存配置时默认 131072，必须是正的安全整数。 */
+  /** 上下文窗口的 Token 数，保存配置时默认 131,072，必须是正的安全整数。 */
   contextLength?: number;
-  /** 单次最大输出 Token 数，保存配置时默认 32768，必须是正的安全整数。 */
+  /** 单次最大输出 Token 数，保存配置时默认 32,768，必须是正的安全整数。 */
   maxOutputTokens?: number;
 }
 

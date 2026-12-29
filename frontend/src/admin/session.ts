@@ -21,3 +21,8 @@ export async function restoreSession(force = false) {
   return session;
 }
 export function clearSession() { pending = undefined; session.user = null; session.loaded = true; }
+
+export async function logoutSession() {
+  await authApi.logout();
+  clearSession();
+}

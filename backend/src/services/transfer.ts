@@ -155,6 +155,15 @@ export class TransferService {
     this.audit = new AuthRepository(database);
   }
 
+  private exportPosts(selected: ReadonlySet<string>) {
+    const published = selected.has('published');
+    const drafts = selected.has('drafts');
+    if (published && drafts) return this.archive.posts(null);
+    if (published) return this.archive.posts('published');
+    if (drafts) return this.archive.posts('draft');
+    return [];
+  }
+
   /**
    * 按管理员选择的范围导出同一时刻的内容。省略 include 时导出全部内容。
    * @throws {AppError} 选择了未知的数据类型时抛出。
@@ -164,16 +173,14 @@ export class TransferService {
     for (const key of selected) {
       if (!exportSections.some(section => section === key)) invalid('请选择有效的导出范围。');
     }
-    const published = selected.has('published'), drafts = selected.has('drafts');
     return this.database.transaction(() => {
       const exportedAt = new Date().toISOString();
-      const status = published && drafts ? null : published ? 'published' : 'draft';
-      const posts = published || drafts ? this.archive.posts(status) : [];
+      const posts = this.exportPosts(selected);
       const friends = selected.has('friends') ? this.archive.links('friends') : [];
       const projects = selected.has('projects') ? this.archive.links('projects') : [];
       const about = selected.has('about') ? this.archive.about() : null;
       this.audit.audit(actor, 'data.export', 'content', exportedAt, {
-        posts: posts.length, friends: friends.length, projects: projects.length, about: !!about,
+        posts: posts.length, friends: friends.length, projects: projects.length, about: about !== null,
       });
       return { format: 'honoblog-content', version: 1, exportedAt, posts, friends, projects, about };
     });
@@ -192,16 +199,16 @@ export class TransferService {
     };
   }
 
-  private plan(content: ImportContent) {
-    const skipped: Skipped[] = [];
+  private selectNewPosts(incoming: NormalizedPost[], skipped: Skipped[]) {
     const slugs = new Map(this.archive.reservedSlugs().map(row =>
       [row.slug, row.active ? '地址已存在' : '在回收站中']));
     const existing = this.posts.listTaxonomyOptions();
-    const tags = new TaxonomyIndex(), categories = new TaxonomyIndex();
+    const tags = new TaxonomyIndex();
+    const categories = new TaxonomyIndex();
     tags.add(existing.tags);
     categories.add(existing.categories);
     const posts: NormalizedPost[] = [];
-    for (const item of content.posts) {
+    for (const item of incoming) {
       const { slug: key, title } = item.post;
       const reason = slugs.get(key);
       if (reason) {
@@ -218,32 +225,51 @@ export class TransferService {
       categories.add(item.categories);
       posts.push(item);
     }
+    return posts;
+  }
 
-    const newLinks = (kind: LinkKind) => {
-      const links = new Map(this.archive.reservedLinks(kind).map(row =>
-        [row.link, row.active ? '链接已存在' : '链接已删除']));
-      return content[kind].filter(item => {
-        const reason = links.get(item.link);
-        if (reason) {
-          skipped.push({ kind, key: item.link, title: item.title, reason });
-          return false;
-        }
-        links.set(item.link, '文件内重复');
-        return true;
-      });
-    };
-    const friends = newLinks('friends'), projects = newLinks('projects');
+  private selectNewLinks(kind: LinkKind, incoming: TransferLink[], skipped: Skipped[]) {
+    const reserved = new Map(this.archive.reservedLinks(kind).map(row =>
+      [row.link, row.active ? '链接已存在' : '链接已删除']));
+    const links: TransferLink[] = [];
+    for (const item of incoming) {
+      const reason = reserved.get(item.link);
+      if (reason) {
+        skipped.push({ kind, key: item.link, title: item.title, reason });
+        continue;
+      }
+      reserved.set(item.link, '文件内重复');
+      links.push(item);
+    }
+    return links;
+  }
+
+  private plan(content: ImportContent) {
+    // 跳过记录的顺序会影响预览标识，预览和导入必须按同一顺序检查。
+    const skipped: Skipped[] = [];
+    const posts = this.selectNewPosts(content.posts, skipped);
+    const friends = this.selectNewLinks('friends', content.friends, skipped);
+    const projects = this.selectNewLinks('projects', content.projects, skipped);
     let about = content.about;
     if (about && this.archive.about()) {
       skipped.push({ kind: 'about', key: 'about', title: about.title, reason: '已有关于页' });
       about = null;
     }
     const published = posts.filter(item => item.post.status === 'published').length;
-    const added = { published, drafts: posts.length - published, friends: friends.length,
-      projects: projects.length, about: Number(!!about) };
-    const publicCount = published + added.about + friends.filter(item => item.visible).length +
-      projects.filter(item => item.visible).length;
-    const previewId = createHash('sha256').update(content.fileHash).update(JSON.stringify({ added, skipped })).digest('hex');
+    const added = {
+      published,
+      drafts: posts.length - published,
+      friends: friends.length,
+      projects: projects.length,
+      about: about === null ? 0 : 1,
+    };
+    const publicCount = published + added.about
+      + friends.filter(item => item.visible).length
+      + projects.filter(item => item.visible).length;
+    const previewId = createHash('sha256')
+      .update(content.fileHash)
+      .update(JSON.stringify({ added, skipped }))
+      .digest('hex');
     return { posts, projects, friends, about, report: { added, publicCount, skipped, previewId } };
   }
 

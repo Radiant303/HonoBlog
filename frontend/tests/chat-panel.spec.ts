@@ -3,7 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BlogChat from "../src/components/site/BlogChat.vue";
-import SearchDialog from "../src/components/site/SearchDialog.vue";
+import App from "../src/App.vue";
 import { useChat } from "../src/composables/useChat";
 
 const headers = { "content-type": "application/x-ndjson; charset=utf-8" };
@@ -30,8 +30,8 @@ async function setup(touch = false) {
   const wrapper = mount(defineComponent({ setup() {
     const chat = useChat(() => slug.value);
     return () => [h(BlogChat, { slug: slug.value, turns: chat.turns.value, busy: chat.busy.value,
-      onSend: chat.send, onStop: chat.stop, onReset: chat.reset }), h(SearchDialog)];
-  } }), { attachTo: document.body });
+      onSend: chat.send, onStop: chat.stop, onReset: chat.reset }), h(App)];
+  } }), { attachTo: document.body, global: { stubs: { RouterView: true, ToastHost: true } } });
   wrappers.push(wrapper);
   const launcher = wrapper.get(".bc-launch");
   await launcher.trigger("click");

@@ -48,6 +48,24 @@ test('单个时间确认到秒，Esc 取消后保留原值', async () => {
   wrapper.unmount();
 });
 
+test('时间标签保留秒数，单个时间必填，范围可以只填结束时间', async () => {
+  const wrapper = mount(TimeRange, { global, props: { from: '2026-12-15T09:30', single: true } });
+  const trigger = wrapper.get('.time-range-trigger');
+  expect(trigger.attributes('title')).toBe('2026-12-15 09:30:00');
+  await wrapper.setProps({ from: '' });
+  expect(trigger.attributes('title')).toBe('选择时间');
+  await trigger.trigger('click');
+  await wrapper.get('.time-range-apply').trigger('click');
+  expect(wrapper.get('[role=alert]').text()).toBe('请选择有效的日期和时间');
+  expect(wrapper.emitted('update:from')).toBeUndefined();
+  await wrapper.get('[role=dialog]').trigger('keydown', { key: 'Escape' });
+  await wrapper.setProps({ single: false });
+  expect(trigger.attributes('title')).toBe('时间范围');
+  await wrapper.setProps({ to: '2026-12-15T09:30:17' });
+  expect(trigger.attributes('title')).toBe('- ~ 2026-12-15 09:30:17');
+  wrapper.unmount();
+});
+
 test('时间范围拒绝逆序日期，允许单边筛选', async () => {
   const wrapper = mount(TimeRange, { global, props:{ from:'2026-12-15T10:00:03', to:'2026-12-15T09:59:55' } });
   await wrapper.get('.time-range-trigger').trigger('click');

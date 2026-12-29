@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test, vi } from "vitest";
-import { createBrowserQueries, HttpError, loadSitePage } from "../src/api/public";
+import { createBrowserQueries, createRemoteQueries, HttpError, loadSitePage, requestJson } from "../src/api/public";
 import type { Paged, Post, PostDetail, SiteSettings } from "../src/common/types";
 import { renderSitePage } from "../src/entry-server";
 
@@ -21,6 +21,41 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
+
+test.each([
+  ["浏览器", createBrowserQueries()],
+  ["服务端", createRemoteQueries("https://blog.example")],
+] as const)("%s 区分无效 JSON 和 HTTP 错误，并保留请求标识", async (_, { site }) => {
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response("<html>", { headers: { "x-request-id": "invalid" } }))
+    .mockResolvedValueOnce(new Response("暂时无法访问", { status: 503, headers: { "x-request-id": "unavailable" } }))
+    .mockResolvedValueOnce(Response.json({ code: "OFFLINE", message: "维护中", requestId: "offline" }, { status: 503 }));
+  try {
+    await expect(site.getSettings()).rejects.toMatchObject({
+      status: 200, code: "INVALID_RESPONSE", message: "无法读取服务器返回的数据，请稍后重试。", requestId: "invalid",
+    });
+    await expect(site.getSettings()).rejects.toMatchObject({ status: 503, code: "REQUEST_FAILED", requestId: "unavailable" });
+    await expect(site.getSettings()).rejects.toMatchObject({ status: 503, code: "OFFLINE", message: "维护中", requestId: "offline" });
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+test("解析公开接口响应时取消请求，保留原始取消原因", async () => {
+  const controller = new AbortController();
+  const response = new Response();
+  vi.spyOn(response, "json").mockImplementation(async () => {
+    controller.abort();
+    throw new SyntaxError("响应不完整");
+  });
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+  try {
+    const result = requestJson("/api/public/settings", controller.signal);
+    await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
 
 test("首屏设置未返回时已读取正文与文章列表，首屏内嵌主题且不重复读取列表", async () => {
   const { posts, site } = createBrowserQueries();

@@ -59,9 +59,7 @@ is_placeholder() {
   esac
 }
 
-first_run=0
 if [ ! -f .env ]; then
-  first_run=1
   cp "$tmp_dir/.env.example" .env
   chmod 600 .env
   set_env SESSION_SECRET "$(random_hex)"

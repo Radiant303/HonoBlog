@@ -29,27 +29,43 @@ export function useAbout() {
     return window.confirm('关于内容尚未保存，确认离开？');
   });
 
-  async function persist(shouldSave = false): Promise<void> {
-    const currentDraft = draft.value;
-    if (busy.value || (shouldSave && !currentDraft)) return;
+  function syncSavedPage(response: AboutForm & { contentHtml: string }): void {
+    const { contentHtml, ...page } = response;
+    snapshot.value = { contentMarkdown: page.contentMarkdown, contentHtml };
+    saved.value = JSON.stringify(page);
+    draft.value = page;
+  }
+
+  async function loadAbout(): Promise<void> {
+    if (busy.value) return;
 
     busy.value = true;
     error.value = '';
     try {
-      const response = shouldSave && currentDraft
-        ? await management.saveAbout(currentDraft)
-        : await management.about(controller.signal);
-      const { contentHtml, ...page } = response;
-      snapshot.value = { contentMarkdown: page.contentMarkdown, contentHtml };
-      saved.value = JSON.stringify(page);
-      draft.value = page;
-      if (shouldSave) UI.toast('关于内容已更新');
+      const response = await management.about(controller.signal);
+      syncSavedPage(response);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      if (!shouldSave) {
-        error.value = cause instanceof Error ? cause.message : '关于内容加载失败';
-      }
-      toastError(shouldSave ? '关于内容保存失败' : '关于内容加载失败', cause);
+      error.value = cause instanceof Error ? cause.message : '关于内容加载失败';
+      toastError('关于内容加载失败', cause);
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  async function saveAbout(): Promise<void> {
+    const currentDraft = draft.value;
+    if (busy.value || !currentDraft) return;
+
+    busy.value = true;
+    error.value = '';
+    try {
+      const response = await management.saveAbout(currentDraft);
+      syncSavedPage(response);
+      UI.toast('关于内容已更新');
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      toastError('关于内容保存失败', cause);
     } finally {
       busy.value = false;
     }
@@ -57,12 +73,12 @@ export function useAbout() {
 
   onMounted(() => {
     window.addEventListener('beforeunload', leave);
-    void persist();
+    void loadAbout();
   });
   onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', leave);
     controller.abort();
   });
 
-  return { draft, ...preview, error, busy, persist };
+  return { draft, ...preview, error, busy, loadAbout, saveAbout };
 }

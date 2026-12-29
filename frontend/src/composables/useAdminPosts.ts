@@ -1,7 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { postsApi } from '../admin/api';
 import type { Post, Taxonomy } from '../admin/types';
-import { ApiRequestError } from '../common/api';
 import { UI, toastError } from '../common/ui';
 import { copyText } from '../utils/clipboard';
 import { useAdminTable } from './useAdminTable';
@@ -16,13 +15,7 @@ export function useAdminPosts(trash = false) {
   const table = useAdminTable({
     blank,
     maxPage: 1000,
-    list: async (query, signal) => {
-      try { return await postsApi.list(trash ? { ...query, trash: '1' } : query, signal); }
-      catch (cause) {
-        if (!signal.aborted && cause instanceof ApiRequestError && cause.status === 401) location.assign('/admin/login');
-        throw cause;
-      }
-    },
+    list: (query, signal) => postsApi.list(trash ? { ...query, trash: '1' } : query, signal),
     onLoaded: () => { selected.value = new Set(); },
     errorTitle: trash ? '回收站加载失败' : '文章列表加载失败',
   });
@@ -91,7 +84,7 @@ export function useAdminPosts(trash = false) {
   }
   onMounted(async () => {
     try { categories.value = (await postsApi.taxonomies(lifetime.signal)).categories; }
-    catch { /* 分类筛选稍后重试。 */ }
+    catch { /* 分类加载失败时，用户仍可浏览文章列表。 */ }
   });
   onBeforeUnmount(() => lifetime.abort());
   return { ...table, categories, selected, deleting, busy, selectedPosts, allSelected, toggleAll, toggle, copy, confirmDelete,

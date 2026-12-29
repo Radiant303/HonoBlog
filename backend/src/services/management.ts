@@ -29,7 +29,7 @@ export class ManagementService {
   /**
    * 分页查询未删除的友链或项目。
    * @param kind 链接类型，只接受 friends 或 projects。
-   * @param query 查询参数，page 默认 1 且不超过 10000，pageSize 默认 10 且不超过 100。
+   * @param query 查询参数，page 默认 1 且不超过 10,000，pageSize 默认 10 且不超过 100。
    * @returns 当前页记录、分页信息和总数。
    * @throws {AppError} 分页参数无效时抛出 INVALID_ARGUMENT。
    */

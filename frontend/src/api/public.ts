@@ -1,25 +1,58 @@
-import type { PageContent, PageData, Paged, Post, PublicLink, SiteContentQueries, SiteQueries, SiteSettings } from "../common/types";
+import type { ApiErrorPayload } from "../common/api";
+import type {
+  PageContent, PageData, Paged, Post, PublicLink, SearchResult, SiteContentQueries, SiteQueries, SiteSettings,
+} from "../common/types";
 import { headingsFromHtml } from "../utils/format";
+import { defaultAvatarUrl } from "../common/site";
 
 export function withDefaultAvatar(settings: SiteSettings): SiteSettings {
-  return { ...settings, avatar: settings.avatar || "/images/hanbing.jpg" };
+  return { ...settings, avatar: settings.avatar || defaultAvatarUrl };
 }
 
 export class HttpError extends Error {
-  constructor(public readonly status: number, public readonly code: string, message: string) {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly requestId?: string,
+  ) {
     super(message);
   }
+}
+
+async function readPublicResponse<T>(
+  response: Response,
+  fallbackMessage: string,
+  signal?: AbortSignal,
+  fallbackCode = "REQUEST_FAILED",
+): Promise<T> {
+  const requestId = response.headers?.get("x-request-id") ?? undefined;
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (response.ok) {
+      throw new HttpError(response.status, "INVALID_RESPONSE", "无法读取服务器返回的数据，请稍后重试。", requestId);
+    }
+  }
+  signal?.throwIfAborted();
+  if (response.ok) return body as T;
+
+  const failure = body as ApiErrorPayload | null | undefined;
+  throw new HttpError(
+    response.status,
+    failure?.code ?? fallbackCode,
+    failure?.message ?? fallbackMessage,
+    failure?.requestId ?? requestId,
+  );
 }
 
 export async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   signal?.throwIfAborted();
   const response = await fetch(path, { signal, headers: { accept: "application/json" } });
-  const body = await response.json().catch(() => ({})) as { message?: string; code?: string };
-  signal?.throwIfAborted();
-  if (!response.ok) {
-    throw new HttpError(response.status, body.code ?? "REQUEST_FAILED", body.message ?? "请求失败，请稍后重试。");
-  }
-  return body as T;
+  return readPublicResponse<T>(response, "请求失败，请稍后重试。", signal);
 }
 
 export function queryString(values: object): string {
@@ -30,6 +63,17 @@ export function queryString(values: object): string {
   return params.toString();
 }
 
+function searchPath(query: Parameters<SiteQueries["searchPosts"]>[0]): string {
+  return `/api/public/search?${queryString(query)}`;
+}
+
+export async function searchPublicPosts(term: string, signal: AbortSignal): Promise<SearchResult[]> {
+  const path = searchPath({ query: term, page: 1, pageSize: 10, scope: "all" });
+  const response = await fetch(path, { signal, headers: { accept: "application/json" } });
+  const data = await readPublicResponse<{ items?: SearchResult[] }>(response, "搜索暂时失败。", signal, "SEARCH_FAILED");
+  return data.items ?? [];
+}
+
 export function createBrowserQueries(signal?: AbortSignal) {
   return createQueries(<T>(path: string) => requestJson<T>(path, signal));
 }
@@ -37,11 +81,7 @@ export function createBrowserQueries(signal?: AbortSignal) {
 export function createRemoteQueries(origin: string): { posts: SiteQueries; site: SiteContentQueries } {
   const get = async <T,>(path: string): Promise<T> => {
     const response = await fetch(`${origin}${path}`);
-    const body = await response.json().catch(() => ({})) as { message?: string; code?: string };
-    if (!response.ok) {
-      throw new HttpError(response.status, body.code ?? "REQUEST_FAILED", body.message ?? "数据服务暂不可用。");
-    }
-    return body as T;
+    return readPublicResponse<T>(response, "数据服务暂不可用。");
   };
   return createQueries(get);
 }
@@ -52,7 +92,7 @@ function createQueries(get: <T>(path: string) => Promise<T>): { posts: SiteQueri
       listPosts: (query) => get(`/api/public/posts?${queryString(query)}`),
       getPost: (slug) => get(`/api/public/posts/${encodeURIComponent(slug)}`),
       listTaxonomies: (kind, query) => get(`/api/public/${kind}?${queryString(query)}`),
-      searchPosts: (query) => get(`/api/public/search?${queryString(query)}`),
+      searchPosts: (query) => get(searchPath(query)),
     },
     site: {
       getSettings: async () => withDefaultAvatar(await get<SiteSettings>("/api/public/settings")),
@@ -190,7 +230,7 @@ function errorStatus(error: unknown): unknown {
  * @param site 独立页面、友链和项目查询接口。
  * @param settings 已加载的站点设置或其 Promise。
  * @returns 对应路由类型的页面数据。
- * @throws {HttpError} 上游返回非 400/404 错误或分页元数据无效时抛出。
+ * @throws {HttpError} 响应无法解析为 JSON、分页信息无效或上游返回 400 和 404 以外的错误时抛出。
  */
 export async function loadSitePage(
   path: string,

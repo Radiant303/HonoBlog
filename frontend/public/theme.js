@@ -39,6 +39,7 @@
       .join(' ')
   }
   var random = accents[(Math.random() * accents.length) | 0]
+  var grayDates = ['4-4', '5-12', '7-7', '9-18', '12-13']
   function applyAppearance() {
     var root = document.documentElement, dark = root.dataset.theme === 'dark'
     var pair = accents.find(function (item) { return item[0].toUpperCase() === root.dataset.accent }) || random
@@ -49,7 +50,7 @@
     root.style.setProperty('--color-accent', dark ? window.__darkAccent : window.__lightAccent)
     root.style.setProperty('--color-bg-root', dark ? window.__darkRoot : window.__lightRoot)
     var now = new Date(), day = now.getMonth() + 1 + '-' + now.getDate()
-    root.classList.toggle('gray',root.dataset.grayDays !== 'false' && ['4-4', '5-12', '7-7', '9-18', '12-13'].includes(day))
+    root.classList.toggle('gray', root.dataset.grayDays !== 'false' && grayDates.includes(day))
   }
   applyAppearance()
   window.addEventListener('site-appearance', applyAppearance)

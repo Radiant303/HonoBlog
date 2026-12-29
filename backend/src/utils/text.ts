@@ -124,11 +124,7 @@ export function assertInteger(
   return value;
 }
 
-export function literalSnippet(value: string, query: string): { snippet: string; offset: number } {
-  const offset = literalOffset(value, query);
+export function snippetAtOffset(value: string, offset: number): string {
   const start = Math.max(0, offset - 60);
-  return {
-    snippet: offset < 0 ? truncateCodePoints(value, 160) : sliceCodePoints(value, start, 160),
-    offset,
-  };
+  return sliceCodePoints(value, start, 160);
 }

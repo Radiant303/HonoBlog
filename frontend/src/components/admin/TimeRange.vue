@@ -14,8 +14,15 @@ async function toggle() {
   await nextTick(); popup.value?.querySelector("input")?.focus({preventScroll:true});
 }
 function apply() {
-  if (props.single && (!start.value || !Number.isFinite(+parseBeijingDateTime(start.value)))) { error.value="请选择有效的日期和时间"; return; }
-  if (!props.single && start.value && end.value && parseBeijingDateTime(start.value) > parseBeijingDateTime(end.value)) { error.value="起始时间不能晚于结束时间"; return; }
+  if (props.single) {
+    if (!start.value || !Number.isFinite(parseBeijingDateTime(start.value).getTime())) {
+      error.value = '请选择有效的日期和时间';
+      return;
+    }
+  } else if (start.value && end.value && parseBeijingDateTime(start.value) > parseBeijingDateTime(end.value)) {
+    error.value = '起始时间不能晚于结束时间';
+    return;
+  }
   from.value = start.value;
   if (!props.single) to.value = end.value;
   close(true);
@@ -29,9 +36,15 @@ function preset(label:string) {
   }
   apply();
 }
-const range = computed(() => props.single ? (from.value ? (from.value.length === 16 ? from.value + ":00" : from.value).replace("T"," ") : "选择时间") : from.value || to.value
-  ? [from.value || '-', to.value || '-'].join(' ~ ').replaceAll('T',' ')
-  : '时间范围');
+const range = computed(() => {
+  if (props.single) {
+    if (!from.value) return '选择时间';
+    const timestamp = from.value.length === 16 ? from.value + ':00' : from.value;
+    return timestamp.replace('T', ' ');
+  }
+  if (!from.value && !to.value) return '时间范围';
+  return [from.value || '-', to.value || '-'].join(' ~ ').replaceAll('T', ' ');
+});
 const compactRange = computed(() => {
   if (!from.value || !to.value) return range.value;
   if (from.value.slice(0,10) !== to.value.slice(0,10)) {

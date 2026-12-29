@@ -1,3 +1,5 @@
+import siteDefaults from "../../../shared/site-defaults.json";
+
 export interface SocialLink {
   /** 社交入口名称，去除首尾空白后为 1～40 字，无默认值。 */
   name: string;
@@ -16,14 +18,14 @@ export interface SignaturePath {
   width: number;
   /** 是否填充路径内部区域，无默认值。 */
   filled: boolean;
-  /** 笔迹动画时长，单位为毫秒，范围是 1～600000 的整数。 */
+  /** 笔迹动画时长，单位为毫秒，取值为 1～600,000 的整数。 */
   duration: number;
 }
 
 export interface Signature {
   /** 签名模式；auto 只接受空笔迹列表，draw 和 upload 要求 1～256 条笔迹。 */
   mode: 'auto' | 'draw' | 'upload';
-  /** 签名笔迹列表，JSON 序列化后的字符串长度不能超过 131072，条数不能超过 256。 */
+  /** 签名笔迹最多 256 条，JSON 序列化后的字符串长度上限为 131,072。 */
   paths: SignaturePath[];
 }
 
@@ -34,7 +36,7 @@ export interface ManagedLink extends PublicLink {
   id: number;
   /** 是否在公开页面展示，默认 true。 */
   visible: boolean;
-  /** 排序权重，范围是 -1000000～1000000 的整数，默认 0。 */
+  /** 排序权重，取值为 -1,000,000～1,000,000 的整数，默认 0。 */
   sortOrder: number;
   /** 乐观锁版本号，数据库默认从 1 开始，更新后递增。 */
   version: number;
@@ -97,12 +99,12 @@ export const defaultSiteSettings: PublicSiteSettings = {
   title: "HonoBlog",
   description: "一个关于技术、学习与生活的独立博客。",
   url: null,
-  author: "Hanbing",
+  author: siteDefaults.author,
   pageSize: 10, language: 'zh-CN', twitter: '', grayDays: true, reduceMotion: false, accent: 'random',
   signature: { mode: 'auto', paths: [] },
-  avatar: "/images/hanbing.jpg",
+  avatar: siteDefaults.avatar,
   footer: "用文字记录每一次思考。",
-  startTime: "2024-04-14T00:00:00.000Z",
+  startTime: siteDefaults.startTime,
   social: [],
   heroName: "",
   heroBio: "",
@@ -151,6 +153,6 @@ export interface SiteImportLink {
   image?: string | null;
   /** 是否公开展示，默认 true，只有显式传入 false 才隐藏。 */
   visible?: boolean;
-  /** 排序权重，默认 0，范围是 -1000000～1000000 的整数。 */
+  /** 排序权重，取值为 -1,000,000～1,000,000 的整数，默认 0。 */
   sortOrder?: number;
 }

@@ -4,14 +4,14 @@ import { createMemoryHistory, createRouter, type NavigationGuard } from "vue-rou
 import { afterEach, expect, test, vi } from "vitest";
 import AdminApp from "../src/admin/AdminApp.vue";
 import { postsApi } from "../src/admin/api";
+import { clearSession, session } from "../src/admin/session";
 import { installNavigationProgress } from "../src/admin/navigation-progress";
 import * as overview from "../src/api/overview";
+import { request } from "../src/api/request";
 import { reviewApi } from "../src/api/review";
 import AdminLayout from "../src/layouts/AdminLayout.vue";
 import PostsView from "../src/views/admin/PostsView.vue";
 import UsageLogsView from "../src/views/admin/UsageLogsView.vue";
-
-vi.mock("/images/hanbing.jpg", () => ({ default: "/images/hanbing.jpg" }));
 
 function deferred() {
   let resolve!: () => void;
@@ -207,6 +207,54 @@ test("日志分组等到数据返回后切换，保留已应用的筛选，支�
     expect(readers.attributes("aria-pressed")).toBe("true");
     expect(list.mock.calls.map(([q]) => q.mode)).toEqual(["requests", "requests", "readers", "requests", "requests", "readers"]);
   } finally { view.unmount(); }
+});
+
+test("后台文章请求收到非 JSON 的 401 时只跳转一次，保留登录原因和原地址", async () => {
+  vi.spyOn(reviewApi, "pending").mockResolvedValue({ pending: 0 });
+  vi.spyOn(postsApi, "taxonomies").mockResolvedValue({ categories: [], tags: [] });
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("未登录", { status: 401 }));
+  const assign = vi.spyOn(location, "assign").mockImplementation(() => {});
+  session.user = { role: "admin", id: 1, login: "admin", displayName: "管理员", avatarUrl: null, profileUrl: null };
+  const { router, view } = setup();
+  router.addRoute({ name: "login", path: "/admin/login", component: { render: () => h("main") } });
+  router.addRoute({ path: "/admin", component: AdminLayout, children: [{ path: "posts", component: PostsView }] });
+  try {
+    await router.isReady();
+    const replace = vi.spyOn(router, "replace");
+    const returnTo = "/admin/posts?page=2#posts";
+    await router.push(returnTo);
+    await flushPromises();
+    expect(session.user).toBeNull();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+    expect(router.currentRoute.value).toMatchObject({ name: "login", query: { returnTo, reason: "expired" } });
+  } finally {
+    view.unmount();
+    clearSession();
+    session.loaded = false;
+  }
+});
+
+test("只有后台 401 通知会话失效，其他错误保留状态码和请求标识", async () => {
+  const expired = vi.fn();
+  window.addEventListener("admin-session-expired", expired);
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ code: "FORBIDDEN", message: "没有权限", requestId: "a" }, { status: 403 }))
+    .mockResolvedValueOnce(new Response("", { status: 401, headers: { "x-request-id": "b" } }))
+    .mockResolvedValueOnce(Response.json({ code: "UNAUTHENTICATED", message: "请登录", requestId: "c" }, { status: 401 }));
+  try {
+    await expect(request("/api/admin/posts")).rejects.toMatchObject({
+      status: 403, code: "FORBIDDEN", message: "没有权限", requestId: "a",
+    });
+    await expect(request("/api/auth/me")).rejects.toMatchObject({ status: 401, code: "REQUEST_FAILED", requestId: "b" });
+    expect(expired).not.toHaveBeenCalled();
+    await expect(request("/api/admin/posts")).rejects.toMatchObject({
+      status: 401, code: "UNAUTHENTICATED", message: "请登录", requestId: "c",
+    });
+    expect(expired).toHaveBeenCalledTimes(1);
+  } finally {
+    window.removeEventListener("admin-session-expired", expired);
+  }
 });
 
 test("维护分组中的回收站是独立页面，前进后退触发导航进度且不会混用文章列表", async () => {

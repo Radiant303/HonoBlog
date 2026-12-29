@@ -18,8 +18,8 @@ import { extractHeadings } from "../markdown";
 import {
   assertInteger,
   literalOffset,
-  literalSnippet,
   normalizePostSlug,
+  snippetAtOffset,
   truncateCodePoints,
 } from "../../utils/text";
 
@@ -96,32 +96,33 @@ export class PostQueryService {
 
   searchPosts(query: PostSearchQuery): PagedResult<PublicPostSearchItem> {
     const result = this.posts.searchPublic(query);
+    const { scope, query: term } = query;
+    const searchTitle = scope === "all" || scope === "title";
+    const searchSummary = scope === "all" || scope === "summary";
+    const searchContent = scope === "all" || scope === "content";
     const items = result.posts.map((post) => {
-      const titleOffset = query.scope === "all" || query.scope === "title"
-        ? literalOffset(post.title, query.query)
-        : -1;
-      const summaryOffset = query.scope === "all" || query.scope === "summary"
-        ? post.summary
-          ? literalOffset(post.summary, query.query)
-          : -1
-        : -1;
-      const contentOffset = query.scope === "all" || query.scope === "content"
-        ? literalOffset(post.contentText, query.query)
-        : -1;
+      const titleOffset = searchTitle ? literalOffset(post.title, term) : -1;
+      const summaryOffset = searchSummary && post.summary ? literalOffset(post.summary, term) : -1;
+      const contentOffset = searchContent ? literalOffset(post.contentText, term) : -1;
       const matchedFields: MatchedField[] = [];
       if (titleOffset >= 0) matchedFields.push("title");
       if (summaryOffset >= 0) matchedFields.push("summary");
       if (contentOffset >= 0) matchedFields.push("content");
 
-      const snippetSource = contentOffset >= 0
-        ? post.contentText
-        : titleOffset >= 0
-          ? post.title
-          : (post.summary ?? "");
+      // 命中字段按标题、摘要、正文排列，片段优先展示正文中的上下文。
+      let snippet: string;
+      if (contentOffset >= 0) {
+        snippet = snippetAtOffset(post.contentText, contentOffset);
+      } else if (titleOffset >= 0) {
+        snippet = snippetAtOffset(post.title, titleOffset);
+      } else {
+        const summary = post.summary ?? "";
+        snippet = snippetAtOffset(summary, searchSummary ? summaryOffset : literalOffset(summary, term));
+      }
       return {
         ...toPublicPostItem(post),
         matchedFields,
-        snippet: literalSnippet(snippetSource, query.query).snippet,
+        snippet,
         matchOffset: contentOffset >= 0 ? contentOffset : null,
       };
     });

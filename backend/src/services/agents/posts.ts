@@ -9,13 +9,9 @@ import {
 import type { PostQueryService } from "../posts/query";
 import type {
   AgentPostItem,
-  ListPostsInput,
   ListPostsTool,
-  ListTagsInput,
   ListTagsTool,
-  ReadPostInput,
   ReadPostTool,
-  SearchPostsByTagInput,
   SearchPostsByTagTool,
   SearchPostsInput,
   SearchPostsTool,

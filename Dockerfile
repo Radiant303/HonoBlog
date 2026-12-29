@@ -7,6 +7,7 @@ COPY backend/package.json backend/bun.lock ./backend/
 COPY frontend/package.json frontend/bun.lock ./frontend/
 RUN cd backend && bun install --frozen-lockfile \
     && cd ../frontend && bun install --frozen-lockfile
+COPY shared/site-defaults.json ./shared/site-defaults.json
 COPY backend ./backend
 COPY frontend ./frontend
 RUN cd frontend && bun run build \

@@ -171,9 +171,7 @@ function registerPostAdminRoutes(routes: Hono, posts: AdminPostService): void {
     const body = await readWriteJson(context.req);
     const status = parsePostStatus(body);
     const input = parsePostInput(body);
-    const ip = clientIp(context);
-    const post = status === "draft" ? await posts.write.createDraft(input, ip) : await posts.write.createPublished(input, ip);
-    posts.audit(adminActor(context), `posts.${status === "draft" ? "create_draft" : "publish"}`, post.id, post.version);
+    const post = await posts.write.createPost(input, status, clientIp(context), adminActor(context));
     return context.json({ post }, 201);
   });
   routes.put("/posts/:id", async (context) => {
@@ -182,32 +180,28 @@ function registerPostAdminRoutes(routes: Hono, posts: AdminPostService): void {
     const postId = parsePostId(context);
     const input = parsePostInput(body);
     const version = parseVersion(body);
-    const post = await posts.write.editPost(postId, input, version, status, clientIp(context));
-    posts.audit(adminActor(context), `posts.${status === "draft" ? "save_draft" : "update"}`, post.id, post.version);
+    const post = await posts.write.editPost(postId, input, version, status, clientIp(context), adminActor(context));
     return context.json({ post });
   });
   routes.post("/posts/:id/publish", async (context) => {
     const body = await readWriteJson(context.req);
     const postId = parsePostId(context);
     const version = parseVersion(body);
-    const post = posts.write.publishPost(postId, version, clientIp(context));
-    posts.audit(adminActor(context), "posts.publish", post.id, post.version);
+    const post = posts.write.publishPost(postId, version, clientIp(context), adminActor(context));
     return context.json({ post });
   });
   routes.post("/posts/:id/unpublish", async (context) => {
     const body = await readWriteJson(context.req);
     const postId = parsePostId(context);
     const version = parseVersion(body);
-    const post = posts.write.unpublishPost(postId, version, clientIp(context));
-    posts.audit(adminActor(context), "posts.unpublish", post.id, post.version);
+    const post = posts.write.unpublishPost(postId, version, clientIp(context), adminActor(context));
     return context.json({ post });
   });
   routes.delete("/posts/:id", async (context) => {
     const body = await readWriteJson(context.req);
     const postId = parsePostId(context);
     const version = parseVersion(body);
-    const post = posts.write.softDeletePost(postId, version);
-    posts.audit(adminActor(context), "posts.delete", post.id, post.version);
+    const post = posts.write.softDeletePost(postId, version, adminActor(context));
     return context.json({ post });
   });
   routes.post("/posts/bulk-delete", async (context) => {

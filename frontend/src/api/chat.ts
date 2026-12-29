@@ -122,7 +122,8 @@ export class ChatEventDecoder {
  * @param input 本轮问题、历史消息和可选的当前文章 slug。
  * @param signal 用于取消请求和读取器的 AbortSignal。
  * @returns 依次产出思考、工具、正文、重置和完成事件。
- * @throws {ChatFailure} HTTP 失败、内容类型不符、事件格式非法、流中断或请求取消时抛出。
+ * @throws {ChatFailure} HTTP 错误、内容类型不符、事件无效或流中断时抛出。
+ * @throws 请求取消时传递取消原因。建立连接失败时传递 `fetch` 抛出的错误。
  */
 export async function* streamChat(input: ChatInput, signal: AbortSignal): AsyncGenerator<ChatEvent> {
   const response = await fetch("/api/chat", {

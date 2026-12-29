@@ -1,5 +1,5 @@
 import type { Heading } from "../common/types";
-import { beijingDateTime, parseBeijingDateTime } from "./siteTime";
+import { beijingDateTime, millisecondsPerDay, parseBeijingDateTime } from "./siteTime";
 
 export function formatDate(value: string): string {
   return beijingDateTime(value).slice(0, 10).replaceAll("-", "/");
@@ -42,22 +42,22 @@ export function canonicalUrl(origin: string, path: string): string {
 }
 
 export function isOutdated(date: string, lastMod: string | null, now: Date): boolean {
-  return now.getTime() - Date.parse(lastMod ?? date) > 30 * 24 * 60 * 60 * 1000;
+  return now.getTime() - Date.parse(lastMod ?? date) > 30 * millisecondsPerDay;
 }
 
 export function dateProgress(now: Date) {
   const today = beijingDateTime(now).slice(0, 10);
   const year = Number(today.slice(0, 4));
   const start = Date.UTC(year, 0, 1);
-  const elapsedDays = (Date.parse(today) - start) / 86400000;
-  const days = (Date.UTC(year + 1, 0, 1) - start) / 86400000;
+  const elapsedDays = (Date.parse(today) - start) / millisecondsPerDay;
+  const days = (Date.UTC(year + 1, 0, 1) - start) / millisecondsPerDay;
   const midnight = parseBeijingDateTime(today + "T00:00:00");
   return {
     dayOfYear: elapsedDays,
     days,
     year,
     today: now.toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" }),
-    dayProgress: (now.getTime() - midnight.getTime()) / 86400000 * 100,
+    dayProgress: (now.getTime() - midnight.getTime()) / millisecondsPerDay * 100,
     yearProgress: `${(elapsedDays / days * 100).toFixed(5)}%`,
   };
 }
@@ -98,9 +98,4 @@ export function headingsFromHtml(html: string): Heading[] {
     result.push({ depth: Number(level), id, text });
   }
   return result;
-}
-
-export function isGrayDay(now: Date): boolean {
-  const monthDay = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  return ["04-04", "05-12", "07-07", "09-18", "12-13"].includes(monthDay);
 }

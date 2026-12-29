@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, nextTick, ref } from "vue";
+import { defineComponent, nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { useSearch } from "../src/composables/useSearch";
 import type { SearchResult } from "../src/common/types";
@@ -10,18 +10,26 @@ function result(title: string): SearchResult { return { title, slug: title, url:
 
 describe("ordinary public search", () => {
   beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
   function setup() {
-    const open = ref(false), input = ref<HTMLInputElement | null>(null); let search!: ReturnType<typeof useSearch>;
-    const wrapper = mount(defineComponent({ setup() { search = useSearch(open, input, () => { open.value = false; }); return { open, input }; }, template: '<div />' }));
-    return { open, input, search, wrapper };
+    let search!: ReturnType<typeof useSearch>;
+    const wrapper = mount(defineComponent({
+      setup() {
+        search = useSearch();
+        return () => null;
+      },
+    }));
+    return { open: search.open, search, wrapper };
   }
   it("waits exactly 350ms and sends the public query", async () => {
     const fetchMock = vi.fn().mockResolvedValue(response([result("银杏")])); vi.stubGlobal("fetch", fetchMock);
     const { search, wrapper } = setup(); search.query.value = "银杏"; await nextTick();
     await vi.advanceTimersByTimeAsync(349); expect(fetchMock).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1); expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]![0]).toContain("query=%E9%93%B6%E6%9D%8F");
+    expect(fetchMock).toHaveBeenCalledWith("/api/public/search?query=%E9%93%B6%E6%9D%8F&page=1&pageSize=10&scope=all", {
+      signal: expect.any(AbortSignal),
+      headers: { accept: "application/json" },
+    });
     await vi.runAllTimersAsync(); expect(search.results.value[0]?.title).toBe("银杏"); wrapper.unmount();
   });
   it("limits input to 64 Unicode code points, including emoji", async () => {
@@ -40,13 +48,17 @@ describe("ordinary public search", () => {
     search.query.value = "第二篇"; await nextTick(); await vi.advanceTimersByTimeAsync(350); open.value = true; await nextTick(); open.value = false; await nextTick();
     expect(fetchMock.mock.calls[1]![1].signal.aborted).toBe(true); expect(search.query.value).toBe(""); wrapper.unmount();
   });
-  it("ignores an obsolete response even when its Promise cannot be aborted", async () => {
+  it.each([200, 503])("ignores an obsolete HTTP %i response when its Promise cannot be aborted", async (status) => {
     const first = deferred<Response>(), second = deferred<Response>();
     const fetchMock = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise); vi.stubGlobal("fetch", fetchMock);
     const { search, wrapper } = setup(); search.query.value = "first"; await nextTick(); await vi.advanceTimersByTimeAsync(350);
     search.query.value = "second"; await nextTick(); await vi.advanceTimersByTimeAsync(350);
     second.resolve(response([result("新结果")])); await vi.runAllTimersAsync(); expect(search.results.value[0]?.title).toBe("新结果");
-    first.resolve(response([result("旧结果")])); await vi.runAllTimersAsync(); expect(search.results.value[0]?.title).toBe("新结果"); wrapper.unmount();
+    first.resolve(response([result("旧结果")], status, "旧请求失败"));
+    await vi.runAllTimersAsync();
+    expect(search.results.value[0]?.title).toBe("新结果");
+    expect(search.error.value).toBe("");
+    wrapper.unmount();
   });
   it("separates loading, empty, error and retry states", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(response([], 500, "搜索出错")).mockResolvedValueOnce(response([])); vi.stubGlobal("fetch", fetchMock);
@@ -60,6 +72,29 @@ describe("ordinary public search", () => {
     await vi.advanceTimersByTimeAsync(350); expect(search.loading.value).toBe(true);
     await vi.advanceTimersByTimeAsync(179); expect(search.loading.value).toBe(true); expect(search.results.value).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1); expect(search.loading.value).toBe(false); wrapper.unmount();
+  });
+  it("distinguishes missing results, HTTP errors and unreadable JSON", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({}))
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+      .mockResolvedValueOnce(new Response("<html>代理服务器错误</html>"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { search, wrapper } = setup();
+    search.query.value = "文章";
+    await nextTick();
+    await vi.runAllTimersAsync();
+    expect(search.empty.value).toBe(true);
+
+    search.retry();
+    await vi.runAllTimersAsync();
+    expect(search.empty.value).toBe(false);
+    expect(search.error.value).toBe("搜索暂时失败。");
+
+    search.retry();
+    await vi.runAllTimersAsync();
+    expect(search.empty.value).toBe(false);
+    expect(search.error.value).toBe("无法读取服务器返回的数据，请稍后重试。");
+    wrapper.unmount();
   });
   it("opens with Ctrl/Cmd+K and removes listeners on unmount", async () => {
     const { open, wrapper } = setup(); window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, cancelable: true })); expect(open.value).toBe(true);

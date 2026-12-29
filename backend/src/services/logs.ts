@@ -5,6 +5,10 @@ import { dayMs } from "../utils/site-time";
 import { assertInteger } from "../utils/text";
 import { objectFields } from "../utils/validation";
 
+const cleanupBatchSize = 1000;
+const nextBatchDelayMs = 100;
+const retryDelayMs = 60 * 60 * 1000;
+
 export class LogService {
   private readonly repo: LogRepository;
 
@@ -28,23 +32,31 @@ export class LogService {
     });
   }
 
-  // 一次只处理一批，跨批次重新读取设置。0 表示永久保留。
+  // 每轮重新读取设置，每类日志最多清理一批。保留天数为 0 时永久保留。
   sweep(now = Date.now()) {
     const settings = this.read();
-    let more = false;
+    let hasFullBatch = false;
     for (const key of ["viewsDays", "auditDays", "chatDays"] as const) {
       const days = settings[key];
-      if (days && this.repo.deleteBatch(key, new Date(now - days * dayMs).toISOString()) === 1000) more = true;
+      if (!days) continue;
+      const cutoff = new Date(now - days * dayMs).toISOString();
+      const deleted = this.repo.deleteBatch(key, cutoff);
+      if (deleted === cleanupBatchSize) hasFullBatch = true;
     }
-    return more;
+    return hasFullBatch;
   }
 
   schedule() {
     const run = () => {
-      let delay = dayMs;
-      try { if (this.sweep()) delay = 100; }
-      catch { console.error("[logs] 定期清理失败"); delay = 3600000; }
-      timer = setTimeout(run, delay);
+      let delayMs: number;
+      try {
+        const hasFullBatch = this.sweep();
+        delayMs = hasFullBatch ? nextBatchDelayMs : dayMs;
+      } catch {
+        console.error("[logs] 定期清理失败");
+        delayMs = retryDelayMs;
+      }
+      timer = setTimeout(run, delayMs);
     };
     let timer = setTimeout(run, 60_000);
     return () => clearTimeout(timer);

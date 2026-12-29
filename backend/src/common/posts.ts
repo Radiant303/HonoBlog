@@ -113,9 +113,9 @@ export interface PostListQuery {
 }
 
 export interface AdminPostFilters {
-  /** 页码，从 1 开始的正整数，无默认值。 */
+  /** 页码。管理路由接受 1～1000 的整数，省略时传入 1。 */
   page: number;
-  /** 每页条数，正整数；管理路由将输入限制在 1～100，无默认值。 */
+  /** 每页条数。管理路由接受 1～100 的整数，省略时传入 10。 */
   pageSize: number;
   /** 可选标题搜索词，使用字面匹配，省略或空字符串时不过滤。 */
   title?: string;

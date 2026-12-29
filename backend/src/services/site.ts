@@ -16,24 +16,49 @@ function externalUrl(value: string): string {
 
 export class SiteQueryService {
   constructor(private readonly repository: SiteRepository) {}
+
   getSettings(): PublicSiteSettings {
     const value = this.repository.getSettings();
     if (!value) return { ...defaultSiteSettings };
-    return { ...defaultSiteSettings, title: assertText(value.title, "站点名称", 80),
-      signature: value.signature ?? defaultSiteSettings.signature, twitter: value.twitter ?? '',
-      pageSize: value.pageSize ?? 10, language: value.language ?? 'zh-CN', grayDays: value.grayDays !== false,
-      reduceMotion: value.reduceMotion === true, accent: value.accent ?? 'random',
+
+    // 旧版配置缺少作者、简介等文案时保留空字符串，避免展示新站的示例内容。
+    return {
+      ...defaultSiteSettings,
+      title: assertText(value.title, "站点名称", 80),
+      signature: value.signature ?? defaultSiteSettings.signature,
+      twitter: value.twitter ?? defaultSiteSettings.twitter,
+      pageSize: value.pageSize ?? defaultSiteSettings.pageSize,
+      language: value.language ?? defaultSiteSettings.language,
+      grayDays: value.grayDays !== false,
+      reduceMotion: value.reduceMotion === true,
+      accent: value.accent ?? defaultSiteSettings.accent,
       description: String(value.description ?? ""),
       url: typeof value.url === "string" ? externalUrl(value.url).replace(/\/$/, "") : null,
-      author: String(value.author ?? ""), avatar: value.avatar || defaultSiteSettings.avatar,
-      footer: String(value.footer ?? ""), startTime: String(value.startTime ?? defaultSiteSettings.startTime),
-      social: Array.isArray(value.social) ? value.social.slice(0, 20).map((item) => ({ name: String(item.name ?? ""), url: String(item.url ?? ""),
-        ...(typeof item.icon === "string" ? { icon: item.icon } : {}), ...(typeof item.color === "string" ? { color: item.color } : {}) })) : [],
-      heroName: String(value.heroName ?? ""), heroBio: String(value.heroBio ?? ""), heroDescription: String(value.heroDescription ?? ""), heroQuote: String(value.heroQuote ?? ""),
-      hitokoto: value.hitokoto !== false, reward: { alipay: value.reward?.alipay ?? null, wechat: value.reward?.wechat ?? null },
-      requireLogin: value.requireLogin !== false, moderateComments: value.moderateComments !== false,
-      friendsComments: value.friendsComments !== false, friendsApplication: String(value.friendsApplication ?? "") };
+      author: String(value.author ?? ""),
+      avatar: value.avatar || defaultSiteSettings.avatar,
+      footer: String(value.footer ?? ""),
+      startTime: String(value.startTime ?? defaultSiteSettings.startTime),
+      social: Array.isArray(value.social)
+        ? value.social.slice(0, 20).map((item) => ({
+            name: String(item.name ?? ""),
+            url: String(item.url ?? ""),
+            ...(typeof item.icon === "string" ? { icon: item.icon } : {}),
+            ...(typeof item.color === "string" ? { color: item.color } : {}),
+          }))
+        : [],
+      heroName: String(value.heroName ?? ""),
+      heroBio: String(value.heroBio ?? ""),
+      heroDescription: String(value.heroDescription ?? ""),
+      heroQuote: String(value.heroQuote ?? ""),
+      hitokoto: value.hitokoto !== false,
+      reward: { alipay: value.reward?.alipay ?? null, wechat: value.reward?.wechat ?? null },
+      requireLogin: value.requireLogin !== false,
+      moderateComments: value.moderateComments !== false,
+      friendsComments: value.friendsComments !== false,
+      friendsApplication: String(value.friendsApplication ?? ""),
+    };
   }
+
   getAbout(): PublicPage | null { return this.repository.getPage("about"); }
   listProjects(): PublicLink[] { return this.repository.listLinks("projects"); }
   listFriends(): PublicLink[] { return this.repository.listLinks("friends"); }

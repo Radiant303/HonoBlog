@@ -44,7 +44,13 @@ function safeReturnTo(value: unknown): string {
 }
 function optionalUrl(value: unknown, fallback: string | null): string | null {
   if (typeof value !== "string" || value.trim() === "") return fallback;
-  try { const parsed = new URL(value); if (parsed.protocol === "https:" && parsed.hostname === "github.com" || parsed.protocol === "https:" && parsed.hostname === "avatars.githubusercontent.com") return parsed.href.slice(0, 500); } catch { /* 可选资料地址解析失败时使用回退值。 */ }
+  try {
+    const parsed = new URL(value);
+    const isGitHubHost = parsed.hostname === "github.com" || parsed.hostname === "avatars.githubusercontent.com";
+    if (parsed.protocol === "https:" && isGitHubHost) return parsed.href.slice(0, 500);
+  } catch {
+    // 可选资料的地址无效时，用户仍可登录。
+  }
   return fallback;
 }
 

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { afterEach, expect, test, vi } from 'vitest';
+import { UI } from '../src/common/ui';
 import MarkdownPreview from '../src/components/admin/MarkdownPreview.vue';
 import AboutEditor from '../src/views/admin/AboutEditor.vue';
 
@@ -103,6 +104,47 @@ test('关于内容加载失败后可重试，等待期间离开页面会取消�
     expect(wrapper.text()).toContain('下一页');
     expect(fetch.mock.calls[1]![1].signal.aborted).toBe(true);
   } finally { wrapper.unmount(); }
+});
+
+test('关于内容保存失败后保留草稿，重试成功后以服务端返回的内容为准', async () => {
+  const page = { title: '关于', description: '介绍', comments: true, contentMarkdown: '正文', version: 1 };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ...page, contentHtml: '<p>正文</p>' }))
+    .mockResolvedValueOnce(Response.json({ message: '服务繁忙' }, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ ...page, title: '新标题', version: 2, contentHtml: '<p>保存后的正文</p>' }));
+  vi.stubGlobal('fetch', fetch);
+  vi.stubGlobal('Worker', undefined);
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/admin/pages/about', component: AboutEditor },
+  ] });
+  await router.push('/admin/pages/about');
+  const toast = vi.spyOn(UI, 'toast');
+  const wrapper = mount(RouterView, { global: { plugins: [router] } });
+  try {
+    await flushPromises();
+    const title = wrapper.get<HTMLInputElement>('input[required]');
+    await title.setValue(' 新标题 ');
+    const form = wrapper.get('#about-form');
+    await form.trigger('submit');
+    await flushPromises();
+    expect(toast).toHaveBeenCalledWith('关于内容保存失败', { type: 'error', description: '服务繁忙' });
+    expect(title.element.value).toBe(' 新标题 ');
+    expect(wrapper.get('fieldset').attributes('disabled')).toBeUndefined();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+
+    await form.trigger('submit');
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch.mock.calls[2]![1].method).toBe('PUT');
+    expect(JSON.parse(fetch.mock.calls[2]![1].body)).toEqual({ ...page, title: ' 新标题 ' });
+    expect(title.element.value).toBe('新标题');
+    expect(wrapper.get('.markdown-preview article').text()).toBe('保存后的正文');
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    expect(toast).toHaveBeenLastCalledWith('关于内容已更新');
+  } finally {
+    wrapper.unmount();
+    toast.mockRestore();
+  }
 });
 
 test('相同段落可重复增删，修改正文保留未变动的嵌入节点', async () => {

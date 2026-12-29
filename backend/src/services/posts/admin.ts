@@ -53,7 +53,8 @@ export class AdminPostService {
           throw error;
         }
       } else this.posts.purge(id);
-      this.audit(actor, `posts.${action}`, id, action === "restore" ? version + 1 : version);
+      const savedVersion = action === "restore" ? version + 1 : version;
+      this.auditLog.audit(actor, `posts.${action}`, String(id), new Date().toISOString(), { version: savedVersion });
       return { id, action };
     });
   }
@@ -94,8 +95,5 @@ export class AdminPostService {
       this.auditLog.audit(actorUserId, "posts.bulk_delete", "posts", new Date().toISOString(), { ids: parsed.map((item) => item.id) });
     });
     return { deleted: parsed.length };
-  }
-  audit(actorUserId: number, action: string, id: number, version: number): void {
-    this.auditLog.audit(actorUserId, action, id.toString(), new Date().toISOString(), { version });
   }
 }

@@ -5,6 +5,7 @@ import { reactive } from "vue";
 import { createSiteApp } from "./create-site";
 import { loadSitePage, withDefaultAvatar } from "./api/public";
 import type { SiteContentQueries, SiteQueries, SiteState } from "./common/types";
+import { defaultAvatarUrl } from "./common/site";
 import { escapeAttribute, headFor } from "./utils/seo";
 import themeScript from "../public/theme.js?raw";
 
@@ -29,7 +30,7 @@ interface ManifestEntry {
   css?: string[];
   /** 静态导入的代码块键名列表，未声明时为 undefined。 */
   imports?: string[];
-  /** 是否为入口代码块，未声明时为 false。 */
+  /** 只有明确标记为 `true` 的代码块才能用作客户端入口。 */
   isEntry?: boolean;
 }
 
@@ -93,6 +94,6 @@ export async function renderSitePage(context: RenderContext): Promise<{ html: st
   const json = JSON.stringify(state).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
   // 主题要在首次绘制前生效，直接嵌入静态脚本，避免 HTML 解析等待额外的网络请求。
-  const html = `<!doctype html><html lang="${language}" data-accent="${accent}" data-gray-days="${grayDays}" data-reduce-motion="${reduceMotion}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${title}</title><meta name="description" content="${description}"><meta name="author" content="${author}"><meta name="robots" content="${robots}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="${openGraphType}"><meta property="og:site_name" content="${siteTitle}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="twitter:card" content="${twitterCard}"><meta property="twitter:title" content="${title}"><meta property="twitter:description" content="${description}">${image}<link rel="alternate" type="application/rss+xml" title="${siteTitle} RSS" href="${feedBaseUrl}/rss.xml"><link rel="sitemap" type="application/xml" href="${feedBaseUrl}/sitemap-index.xml"><link rel="icon" type="image/jpeg" href="/images/hanbing.jpg"><script>${themeScript}</script>${styles}</head><body><div id="app">${content}</div><script id="__HONOBLOG_STATE__" type="application/json">${json}</script>${scripts}</body></html>`;
+  const html = `<!doctype html><html lang="${language}" data-accent="${accent}" data-gray-days="${grayDays}" data-reduce-motion="${reduceMotion}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${title}</title><meta name="description" content="${description}"><meta name="author" content="${author}"><meta name="robots" content="${robots}"><link rel="canonical" href="${canonical}"><meta property="og:type" content="${openGraphType}"><meta property="og:site_name" content="${siteTitle}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${canonical}"><meta property="twitter:card" content="${twitterCard}"><meta property="twitter:title" content="${title}"><meta property="twitter:description" content="${description}">${image}<link rel="alternate" type="application/rss+xml" title="${siteTitle} RSS" href="${feedBaseUrl}/rss.xml"><link rel="sitemap" type="application/xml" href="${feedBaseUrl}/sitemap-index.xml"><link rel="icon" type="image/jpeg" href="${safe(defaultAvatarUrl)}"><script>${themeScript}</script>${styles}</head><body><div id="app">${content}</div><script id="__HONOBLOG_STATE__" type="application/json">${json}</script>${scripts}</body></html>`;
   return { status, html };
 }

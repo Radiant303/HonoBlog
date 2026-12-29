@@ -56,7 +56,7 @@ test('屏蔽和恢复只更新当前行与直接回复，保留表格、选中�
     { ...row, ip:null, status:'approved' },
     { ...row, id:2, ip:null, parentId:1, parentAuthor:row.author, parentStatus:'approved' },
   ];
-  const fetch = vi.fn(async (path:string, init:RequestInit) => Response.json(
+  const fetch = vi.fn(async (_path:string, init:RequestInit) => Response.json(
     init.method === 'POST' ? {updated:1,pending:1} : {items,total:2,pending:1},
   ));
   vi.stubGlobal('fetch',fetch);

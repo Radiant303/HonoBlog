@@ -6,24 +6,24 @@ import TimeRange from "../../components/admin/TimeRange.vue";
 import MarkdownPreview from "../../components/admin/MarkdownPreview.vue";
 import { useMarkdownPreview } from "../../composables/useMarkdownPreview";
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from "vue-router";
-import { postsApi } from "../../admin/api";
-import { useEditorCategories } from "../../composables/useEditorCategories";
-import type { Post, PostPayload, Taxonomy } from "../../admin/types";
-import { ApiRequestError } from "../../common/api";
-import { beijingDateTime, parseBeijingDateTime } from "../../utils/siteTime";
+import { usePostEditor } from "../../composables/usePostEditor";
 
-const route = useRoute(), router = useRouter(), id = computed(() => route.name === "post-edit" ? Number(route.params.id) : null);
-const form = reactive({ slug: "", title: "", summary: "", cover: "", contentMarkdown: "", date: beijingDateTime(), sticky: false, comments: true, status: "draft" as "draft" | "published", tags: "", category: "" });
-const existing = ref<Post>(), tagOptions = ref<Taxonomy[]>([]), stickyWeight = ref(1), ready = ref(false), saving = ref(false), error = ref(""), markdown = ref<HTMLTextAreaElement>();
-const version = computed(() => existing.value?.version ?? 0);
+const route = useRoute();
+const router = useRouter();
+const id = computed(() => route.name === "post-edit" ? Number(route.params.id) : null);
+const title = computed(() => id.value ? "编辑文章" : "新建文章");
+const saving = ref(false);
+const markdown = ref<HTMLTextAreaElement>();
+const {
+  form, existing, version, ready, error, dirty, load, savePost,
+  categoryKeys, categoryOptions, deletingCategory, removeCategory,
+} = usePostEditor(id);
 const { preview, previewLoading, previewError, wordCount, retryPreview } = useMarkdownPreview(
   () => form.contentMarkdown, () => existing.value,
 );
-let originalDate = "", originalDateInput = "";
-const saved = shallowRef({ ...form });
-const dirty = computed(() => ready.value && (Object.keys(form) as (keyof typeof form)[]).some(key => form[key] !== saved.value[key]));
+
 const showValidation = ref(false), slugInput = ref<HTMLInputElement>(), titleInput = ref<HTMLInputElement>();
 const slugError = computed(() => {
   const slug = form.slug.trim().normalize("NFKC").toLowerCase();
@@ -54,19 +54,7 @@ function validate() {
   });
   return false;
 }
-const { categories, categoryKeys, categoryOptions, deletingCategory, rememberCategories, removeCategory } =
-  useEditorCategories(() => form.category, (removed) => {
-    const post = existing.value;
-    if (post?.categories.some(item => item.id === removed.id)) {
-      // 只合并本次关联变更，保留正在编辑的正文和其他未保存字段。
-      post.categories = post.categories.filter(item => item.id !== removed.id);
-      post.version++;
-      saved.value = { ...saved.value, category: post.categories[0]?.name ?? "" };
-    }
-    if (form.category === removed.name) form.category = saved.value.category;
-  });
-const title = computed(() => id.value ? "编辑文章" : "新建文章");
-function handleError(cause: unknown) { error.value = cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。"; }
+
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) { event.preventDefault(); event.returnValue = ""; }
 }
@@ -86,64 +74,23 @@ onMounted(() => {
   window.addEventListener("beforeunload", beforeUnload);
   void load();
 });
-async function load() {
-  error.value = "";
-  try {
-    const [taxonomy, result] = await Promise.all([postsApi.taxonomies(), id.value ? postsApi.get(id.value) : null]);
-    if (result) {
-      const { post } = result;
-      existing.value = post;
-      originalDate = post.date; originalDateInput = beijingDateTime(post.date);
-      stickyWeight.value = post.sticky > 0 ? post.sticky : 1;
-      Object.assign(form, { slug: post.slug, title: post.title, summary: post.summary ?? "", cover: post.cover ?? "", contentMarkdown: post.contentMarkdown,
-        date: originalDateInput, sticky: post.sticky > 0, comments: post.comments, status: post.status,
-        tags: post.tags.map((tag) => tag.name).join("，"), category: post.categories[0]?.name ?? "" });
-    }
-    categories.value = taxonomy.categories;
-    tagOptions.value = taxonomy.tags;
-    saved.value = { ...form };
-    ready.value = true;
-  } catch (cause) {
-    handleError(cause);
-    toastError("文章加载失败", cause);
-  }
-}
 onBeforeUnmount(() => { clearValidationToast(); finishLeave(false); window.removeEventListener("beforeunload", beforeUnload); });
-function taxonomyInput(options: Taxonomy[], value: string): { name: string; slug?: string } {
-  const match = options.find((item) => item.name.toLowerCase() === value.toLowerCase() || item.slug.toLowerCase() === value.toLowerCase());
-  return match ? { name: match.name, slug: match.slug } : { name: value };
-}
-function payload(): PostPayload {
-  const tags = [...new Set(form.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))].map((name) => taxonomyInput(tagOptions.value, name));
-  const category = form.category.trim();
-  const selected = existing.value?.categories;
-  const postCategories = selected?.[0]?.name === category
-    ? selected.map(({ name, slug }) => ({ name, slug }))
-    : category ? [taxonomyInput(categories.value, category)] : [];
-  return { slug: form.slug.trim(), title: form.title.trim(), summary: form.summary.trim() || null, cover: form.cover.trim() || null,
-    contentMarkdown: form.contentMarkdown,
-    date: existing.value && form.date === originalDateInput ? originalDate : parseBeijingDateTime(form.date).toISOString(),
-    sticky: form.sticky ? stickyWeight.value : 0, comments: form.comments, tags, categories: postCategories };
-}
+
 async function save(status: "draft" | "published") {
   if (saving.value || deletingCategory.value || !ready.value || !validate()) return;
-  error.value = ""; saving.value = true;
+  saving.value = true;
   try {
-    const data = id.value ? await postsApi.update(id.value, payload(), status, version.value) : await postsApi.create(payload(), status);
-    existing.value = data.post; form.status = data.post.status;
-    rememberCategories(data.post.categories);
-    form.category = data.post.categories[0]?.name ?? "";
-    originalDate = data.post.date; originalDateInput = beijingDateTime(data.post.date); form.date = originalDateInput;
-    if (data.post.sticky > 0) stickyWeight.value = data.post.sticky;
-    form.slug = data.post.slug;
-    form.title = data.post.title;
-    saved.value = { ...form };
+    const post = await savePost(status);
     showValidation.value = false;
     UI.toast(status === "published" ? "文章已发布" : "文章草稿已保存");
-    if (!id.value) { await router.replace(`/admin/posts/${data.post.id}/edit`); return; }
-  } catch (cause) { toastError(status === "published" ? "文章发布失败" : "草稿保存失败", cause); }
-  finally { saving.value = false; }
+    if (!id.value) await router.replace(`/admin/posts/${post.id}/edit`);
+  } catch (cause) {
+    toastError(status === "published" ? "文章发布失败" : "草稿保存失败", cause);
+  } finally {
+    saving.value = false;
+  }
 }
+
 function insert(value: string) {
   const area = markdown.value; if (!area) return;
   const [prefix, suffix = ""] = value.split("|"), start = area.selectionStart, end = area.selectionEnd;

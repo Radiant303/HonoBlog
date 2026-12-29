@@ -18,14 +18,16 @@ export function archiveFiles(data: ContentArchive, limit = maxArchiveBytes): Fil
   const encoder = new TextEncoder();
   for (const kind of ['posts', 'friends', 'projects'] as const) {
     for (const row of data[kind]) {
-      const size = encoder.encode(JSON.stringify(row)).length;
-      if (bytes + size + Number(part[kind].length > 0) > limit) {
+      const rowBytes = encoder.encode(JSON.stringify(row)).length;
+      let commaBytes = part[kind].length > 0 ? 1 : 0;
+      if (bytes + commaBytes + rowBytes > limit) {
         files.push(archiveFile(part, `-${files.length + 1}`));
         part = empty();
         bytes = archiveFile(part).size;
+        commaBytes = 0;
+        if (bytes + rowBytes > limit) throw new Error('单条内容超过导入上限，请缩小内容后再导出。');
       }
-      if (bytes + size > limit) throw new Error('单条内容超过导入上限，请缩小内容后再导出。');
-      bytes += size + Number(part[kind].length > 0);
+      bytes += commaBytes + rowBytes;
       part[kind].push(row);
     }
   }

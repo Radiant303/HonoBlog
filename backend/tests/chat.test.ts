@@ -228,7 +228,7 @@ describe("Pi + SQLite + /api/chat", () => {
 
   test("Q08: withdrawal between read and final answer invalidates every old quote", async () => {
     let site: Site;
-    const script = scripted(([read], i) => {
+    const script = scripted((_results, i) => {
       if (i === 0) return call("read_post", { slug: "video-note", offset: 5000 });
       if (i === 1) {
         const p = site.repository.getPublicBySlug("video-note")!;

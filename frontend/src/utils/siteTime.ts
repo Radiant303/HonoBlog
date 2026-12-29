@@ -1,3 +1,5 @@
+export const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
 // 与后端统计一致，站点的自然日按北京时间（UTC+8）划分。
 const beijingOffset = 8 * 60 * 60 * 1000;
 

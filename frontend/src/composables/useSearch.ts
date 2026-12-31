@@ -1,3 +1,4 @@
+import { browserMessages } from "../common/i18n";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { searchPublicPosts } from "../api/public";
 import type { SearchResult } from "../common/types";
@@ -44,7 +45,7 @@ export function useSearch() {
     } catch (cause) {
       if (current !== sequence || (cause instanceof DOMException && cause.name === "AbortError")) return;
       results.value = [];
-      error.value = cause instanceof Error ? cause.message : "搜索暂时失败，请重试。";
+      error.value = cause instanceof Error ? cause.message : browserMessages().searchRetry;
     } finally {
       if (current === sequence) await minimumLoading;
       // 等待最短加载时间期间序列号可能已变化，结束后必须重新确认请求仍有效。

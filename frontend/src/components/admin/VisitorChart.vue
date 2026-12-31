@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import SegmentedControl from './SegmentedControl.vue';
 import type { Bucket, Overview } from '../../common/overview';
@@ -8,10 +9,10 @@ const metric = ref<'requests' | 'tokens'>('requests');
 const titleId = props.usage ? 'usage-title' : 'visitors-title';
 const valueOf = (item: Bucket) => props.usage ? item[metric.value] ?? 0 : item.visitors;
 const chartLabel = computed(() => {
-  if (!props.usage) return '分时段独立访客数';
-  return metric.value === 'requests' ? '分时段提问次数' : '分时段已上报 Token';
+  if (!props.usage) return t.value.visitorSeries;
+  return metric.value === 'requests' ? t.value.requestSeries : t.value.tokenSeries;
 });
-const tick = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 });
+const tick = new Intl.NumberFormat(t.value.locale, { notation: 'compact', maximumFractionDigits: 1 });
 const bars = defineModel<boolean>('bars', { required: true });
 const active = ref<number>();
 watch(() => props.data?.range, () => { active.value = undefined; });
@@ -45,15 +46,15 @@ const showEmptyState = computed(() => {
 });
 
 function formatUsageDetail(item: Bucket): string {
-  let tokenText = item.tokens?.toLocaleString();
-  if (tokenText === undefined) tokenText = item.requests ? '未上报' : '0';
-  return `${item.requests} 次提问 · ${tokenText} Token`;
+  let tokenText = item.tokens?.toLocaleString(t.value.locale);
+  if (tokenText === undefined) tokenText = item.requests ? t.value.unreported : '0';
+  return t.value.requestStats(item.requests, tokenText);
 }
 
 const points = computed(() => {
   if (!props.data) return [];
   const { timezone, series } = props.data;
-  const format = new Intl.DateTimeFormat('zh-CN', {
+  const format = new Intl.DateTimeFormat(t.value.locale, {
     timeZone: timezone,
     month: '2-digit',
     ...(monthly.value ? { year: 'numeric' } : { day: '2-digit' }),
@@ -63,7 +64,7 @@ const points = computed(() => {
     const end = format.format(new Date(Date.parse(item.end) - 1));
     const detail = props.usage
       ? formatUsageDetail(item)
-      : `${item.visitors} 位访客 · ${item.views} 次访问`;
+      : t.value.visitorStats(item.visitors, item.views);
     const rangeSuffix = label === end ? '' : ' – ' + end;
     const text = `${label}${rangeSuffix} · ${detail}`;
     return { label, text, x: 56 + (index + .5) * slot.value, y: 300 - 66 * valueOf(item) / step.value };
@@ -93,25 +94,25 @@ const line = computed(() => {
   <section class="traffic" :class="{usage}" :aria-labelledby="titleId">
     <header>
       <div class="heading">
-        <h2 :id="titleId">{{ usage ? 'AI 问答用量' : '访客统计' }}</h2>
-        <SegmentedControl v-if="usage" label="用量指标">
-          <button type="button" :aria-pressed="metric==='requests'" @click="metric='requests'">提问次数</button>
-          <button type="button" :aria-pressed="metric==='tokens'" @click="metric='tokens'">Token 用量</button>
+        <h2 :id="titleId">{{ usage ? t.aiUsage : t.visitorStatsTitle }}</h2>
+        <SegmentedControl v-if="usage" :label="t.usageMetric">
+          <button type="button" :aria-pressed="metric==='requests'" @click="metric='requests'">{{ t.requests }}</button>
+          <button type="button" :aria-pressed="metric==='tokens'" @click="metric='tokens'">{{ t.tokenUsage }}</button>
         </SegmentedControl>
-        <span v-else-if="data">访客 {{data.visitors.toLocaleString()}} · 访问 {{data.views.toLocaleString()}}</span>
+        <span v-else-if="data">{{ t.visitors }} {{data.visitors.toLocaleString(t.locale)}} {{ t.views }} {{data.views.toLocaleString(t.locale)}}</span>
         <span v-else class="skeleton-block" aria-hidden="true" />
       </div>
-      <SegmentedControl label="图表类型">
+      <SegmentedControl :label="t.chartType">
         <button type="button" :aria-pressed="bars" @click="bars=true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M9 17v-4M14 17V5M19 17V9"/></svg>柱状图
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M9 17v-4M14 17V5M19 17V9"/></svg>{{ t.bars }}
         </button>
         <button type="button" :aria-pressed="!bars" @click="bars=false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 12l4-4 4 3 5-7v13H7z"/></svg>面积图
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 12l4-4 4 3 5-7v13H7z"/></svg>{{ t.area }}
         </button>
       </SegmentedControl>
     </header>
-    <div v-if="showEmptyState" class="empty" role="status">所选时间内暂无{{ usage ? '提问' : '访问记录' }}</div>
-    <div v-else-if="usage && metric==='tokens' && data?.chat.inputTokens == null" class="empty" role="status">暂未收到模型用量数据</div>
+    <div v-if="showEmptyState" class="empty" role="status">{{ usage ? t.noRequests : t.noVisits }}</div>
+    <div v-else-if="usage && metric==='tokens' && data?.chat.inputTokens == null" class="empty" role="status">{{ t.noUsage }}</div>
     <div v-else class="chart-scroll" @mouseleave="active=undefined">
       <svg ref="chart" :viewBox="`0 0 ${width} 340`" role="group" :aria-hidden="!data" :aria-label="chartLabel" @focusout="active=undefined" @keydown.esc="active=undefined">
         <g v-for="i in 5" :key="i">

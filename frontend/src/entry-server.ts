@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { renderToString } from "vue/server-renderer";
 import { reactive } from "vue";
+import { resolveLocale } from "./common/i18n";
 import { createSiteApp } from "./create-site";
 import { loadSitePage, withDefaultAvatar } from "./api/public";
 import type { SiteContentQueries, SiteQueries, SiteState } from "./common/types";
@@ -78,7 +79,7 @@ export async function renderSitePage(context: RenderContext): Promise<{ html: st
   }
 
   const status = page.kind === "notfound" ? 404 : 200;
-  const language = safe(settings.language ?? "zh-CN");
+  const language = resolveLocale(settings.language);
   const accent = safe(settings.accent ?? "random");
   const grayDays = settings.grayDays !== false;
   const reduceMotion = Boolean(settings.reduceMotion);

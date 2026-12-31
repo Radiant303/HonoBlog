@@ -1,3 +1,5 @@
+import { browserMessages } from "../common/i18n";
+import { apiMessage } from "../common/i18n/errors";
 import { ApiRequestError, type ApiErrorPayload } from '../common/api';
 
 /**
@@ -26,13 +28,13 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     }) as ApiErrorPayload | null;
     throw new ApiRequestError(
       data?.code ?? 'REQUEST_FAILED',
-      data?.message ?? `请求失败（HTTP ${response.status}）。`,
+      apiMessage(data?.code, data?.message ?? browserMessages().httpFailure(response.status)),
       response.status,
       data?.requestId ?? response.headers.get('x-request-id') ?? undefined,
     );
   } catch (error) {
     if (error instanceof ApiRequestError || (error instanceof DOMException && error.name === 'AbortError')) throw error;
-    throw new ApiRequestError('NETWORK_ERROR', '无法连接服务器，请稍后重试。');
+    throw new ApiRequestError('NETWORK_ERROR', browserMessages().networkError);
   }
 }
 

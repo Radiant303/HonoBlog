@@ -1,3 +1,5 @@
+import { apiMessage } from "../common/i18n/errors";
+import { browserMessages, messagesFor } from "../common/i18n";
 import type { ApiErrorPayload } from "../common/api";
 import type {
   PageContent, PageData, Paged, Post, PublicLink, SearchResult, SiteContentQueries, SiteQueries, SiteSettings,
@@ -36,7 +38,7 @@ async function readPublicResponse<T>(
     signal?.throwIfAborted();
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     if (response.ok) {
-      throw new HttpError(response.status, "INVALID_RESPONSE", "无法读取服务器返回的数据，请稍后重试。", requestId);
+      throw new HttpError(response.status, "INVALID_RESPONSE", browserMessages().invalidResponse, requestId);
     }
   }
   signal?.throwIfAborted();
@@ -46,7 +48,7 @@ async function readPublicResponse<T>(
   throw new HttpError(
     response.status,
     failure?.code ?? fallbackCode,
-    failure?.message ?? fallbackMessage,
+    apiMessage(failure?.code, failure?.message ?? fallbackMessage),
     failure?.requestId ?? requestId,
   );
 }
@@ -54,7 +56,7 @@ async function readPublicResponse<T>(
 export async function requestJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   signal?.throwIfAborted();
   const response = await fetch(path, { signal, headers: { accept: "application/json" } });
-  return readPublicResponse<T>(response, "请求失败，请稍后重试。", signal);
+  return readPublicResponse<T>(response, browserMessages().requestFailed, signal);
 }
 
 export function queryString(values: object): string {
@@ -72,7 +74,7 @@ function searchPath(query: Parameters<SiteQueries["searchPosts"]>[0]): string {
 export async function searchPublicPosts(term: string, signal: AbortSignal): Promise<SearchResult[]> {
   const path = searchPath({ query: term, page: 1, pageSize: 10, scope: "all" });
   const response = await fetch(path, { signal, headers: { accept: "application/json" } });
-  const data = await readPublicResponse<{ items?: SearchResult[] }>(response, "搜索暂时失败。", signal, "SEARCH_FAILED");
+  const data = await readPublicResponse<{ items?: SearchResult[] }>(response, browserMessages().searchFailed, signal, "SEARCH_FAILED");
   return data.items ?? [];
 }
 
@@ -83,7 +85,7 @@ export function createBrowserQueries(signal?: AbortSignal) {
 export function createRemoteQueries(origin: string): { posts: SiteQueries; site: SiteContentQueries } {
   const get = async <T,>(path: string): Promise<T> => {
     const response = await fetch(`${origin}${path}`);
-    return readPublicResponse<T>(response, "数据服务暂不可用。");
+    return readPublicResponse<T>(response, browserMessages().serviceUnavailable);
   };
   return createQueries(get);
 }
@@ -115,7 +117,7 @@ function createQueries(get: <T>(path: string) => Promise<T>): { posts: SiteQueri
 }
 
 function missing(): never {
-  throw new HttpError(404, "NOT_FOUND", "页面不存在或内容未公开。");
+  throw new HttpError(404, "NOT_FOUND", browserMessages().notPublic);
 }
 
 function decode(value: string): string {
@@ -136,7 +138,7 @@ async function allPages<T>(read: (page: number) => Paged<T> | Promise<Paged<T>>)
   const first = await read(1);
   const pageCount = Math.ceil(first.total / first.pageSize);
   if (!Number.isSafeInteger(pageCount) || pageCount < 0) {
-    throw new HttpError(502, "INVALID_PAGINATION", "分页信息无效。");
+    throw new HttpError(502, "INVALID_PAGINATION", browserMessages().invalidPagination);
   }
   const items = [...first.items];
   // 根据第一页计算总页数，分批请求并按页码合并，避免响应乱序影响归档和文章上下篇。
@@ -184,6 +186,7 @@ async function loadHomePage(
 async function loadTaxonomyPage(
   kind: "tags" | "categories",
   encodedValue: string,
+  settings: SiteSettings | Promise<SiteSettings>,
   posts: SiteQueries,
 ): Promise<PageData> {
   const value = decode(encodedValue).toLowerCase();
@@ -194,7 +197,7 @@ async function loadTaxonomyPage(
   return {
     kind: "taxonomy",
     title: found.name,
-    description: `${found.name} 下的公开文章。`,
+    description: messagesFor((await settings).language).taxonomyDescription(found.name),
     taxonomy: found,
     posts: filteredPosts,
     totalWords: countWords(latest),
@@ -236,8 +239,8 @@ export async function loadSitePage(
   settings: SiteSettings | Promise<SiteSettings>,
 ): Promise<PageData> {
   const withPosts = async <T>(content: T | Promise<T>) => {
-    const [data, latest] = await Promise.all([content, loadAllPosts(posts)]);
-    return { data, latest, totalWords: countWords(latest) };
+    const [data, latest, config] = await Promise.all([content, loadAllPosts(posts), settings]);
+    return { data, totalWords: countWords(latest), t: messagesFor(config.language) };
   };
 
   try {
@@ -245,43 +248,45 @@ export async function loadSitePage(
     if (pathname === "/") return await loadHomePage(1, posts, settings);
     if (pathname === "/archives") {
       const latest = await loadAllPosts(posts);
-      return { kind: "archives", title: "归档", description: "按时间回顾所有公开文章。", posts: latest, totalWords: countWords(latest) };
+      const t = messagesFor((await settings).language);
+      return { kind: "archives", title: t.archives, description: t.archiveDescription, posts: latest, totalWords: countWords(latest) };
     }
     if (pathname === "/tags") {
-      const { data: tags, totalWords } = await withPosts(loadAllTaxonomies(posts, "tags"));
-      return { kind: "tags", title: "标签", description: "通过标签发现文章。", tags, totalWords };
+      const { data: tags, totalWords, t } = await withPosts(loadAllTaxonomies(posts, "tags"));
+      return { kind: "tags", title: t.tags, description: t.tagsDescription, tags, totalWords };
     }
 
     const [root, section, value, extra] = pathname.split("/", 4);
     if (root === "" && value && extra === undefined) {
       if (section === "page" && isDecimalInteger(value)) return await loadHomePage(Number(value), posts, settings);
-      if (section === "tags" || section === "categories") return await loadTaxonomyPage(section, value, posts);
+      if (section === "tags" || section === "categories") return await loadTaxonomyPage(section, value, settings, posts);
       if (section === "posts") return await loadPostPage(value, posts);
     }
     if (pathname === "/projects") {
-      const { data: items, totalWords } = await withPosts(site.listProjects());
-      return { kind: "projects", title: "项目", description: "这些是我创建或参与的项目，如果你感兴趣不妨去给个 Star。", items, totalWords };
+      const { data: items, totalWords, t } = await withPosts(site.listProjects());
+      return { kind: "projects", title: t.projects, description: t.projectsDescription, items, totalWords };
     }
     if (pathname === "/about") {
-      const { data: page, totalWords } = await withPosts(site.getAbout());
+      const { data: page, totalWords, t } = await withPosts(site.getAbout());
       return {
         kind: "about",
-        title: page?.title ?? "自述",
-        description: page?.description ?? "这是一份站长的自述报告，请查收。",
+        title: page?.title ?? t.aboutTitle,
+        description: page?.description ?? t.aboutDescription,
         page,
         headings: headingsFromHtml(page?.contentHtml ?? ""),
         totalWords,
       };
     }
     if (pathname === "/friends") {
-      const { data: items, totalWords } = await withPosts(site.listFriends());
-      return { kind: "friends", title: "朋友们", description: "我的小伙伴们和一些有趣的站点。", items, applicationHtml: "", totalWords };
+      const { data: items, totalWords, t } = await withPosts(site.listFriends());
+      return { kind: "friends", title: t.friends, description: t.friendsDescription, items, applicationHtml: "", totalWords };
     }
     return missing();
   } catch (error) {
     const status = errorStatus(error);
     if (status === 404 || status === 400) {
-      return { kind: "notfound", title: "404", description: "这里没有你要找的页面。" };
+      const t = messagesFor((await settings).language);
+      return { kind: "notfound", title: "404", description: t.missingPage };
     }
     throw error;
   }

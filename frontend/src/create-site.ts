@@ -1,4 +1,5 @@
-import { createSSRApp } from "vue";
+import { LOCALE_KEY, resolveLocale } from "./common/i18n";
+import { computed, createSSRApp } from "vue";
 import App from "./App.vue";
 import type { SiteState } from "./common/types";
 import { SITE_STATE_KEY, PAGE_TRANSITION_KEY } from "./common/types";
@@ -11,6 +12,7 @@ export function createSiteApp(state: SiteState) {
   const app = createSSRApp(App);
   const pageTransition = createPageTransition();
   app.provide(SITE_STATE_KEY, state);
+  app.provide(LOCALE_KEY, computed(() => resolveLocale(state.settings.language)));
   app.provide(THEME_KEY, createThemeStore());
   app.provide(PAGE_TRANSITION_KEY, pageTransition);
   const router = createSiteRouter(state, (path, settings, signal) => {

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { adminLocale } from '../src/common/i18n/admin';
 import ToastHost from '../src/components/shared/ToastHost.vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
@@ -18,6 +19,45 @@ async function openSettings() {
   const view = mount(SettingsView, { global: { plugins: [router] } });
   return { router, view };
 }
+
+test('切换语言只在保存成功后生效，保留自定义站点名称', async () => {
+  const settings = { ...configuration.settings, language: 'zh-CN' };
+  let fail = true;
+  vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
+    if (path.endsWith('model-config')) return Response.json({ config: null });
+    if (options.method === 'PUT') {
+      if (fail) return Response.json({ code: 'CONFLICT' }, { status: 409 });
+      return Response.json({ settings: JSON.parse(String(options.body)).settings, version: 3 });
+    }
+    return Response.json({ ...configuration, settings });
+  });
+  const { view, router } = await openSettings();
+  try {
+    await flushPromises();
+    const select = view.get('#site-language');
+    await select.trigger('click');
+    await select.trigger('keydown', { key: 'End' });
+    await select.trigger('keydown', { key: 'Enter' });
+    expect(select.text()).toBe('English');
+    const save = view.get('.admin-page-actions button');
+    await save.trigger('click');
+    await flushPromises();
+    expect(view.get('h1').text()).toBe('站点设置');
+    expect(select.text()).toBe('English');
+    fail = false;
+    await save.trigger('click');
+    await flushPromises();
+    expect(view.get('h1').text()).toBe('Site settings');
+    expect(select.attributes('aria-label')).toBe('Language');
+    expect(view.get<HTMLInputElement>('#site-title').element.value).toBe('测试博客');
+    await router.replace('#settings-ai');
+    expect(view.text()).toContain('Reasoning effort');
+    expect(view.text()).toContain('Model default');
+  } finally {
+    view.unmount();
+    adminLocale.value = 'zh-CN';
+  }
+});
 
 test('日志管理复用设置面板，加载时预留表单，切回后保留编辑值', async () => {
   let complete!: (value: Response) => void;

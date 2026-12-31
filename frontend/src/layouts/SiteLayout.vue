@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMessages } from "../common/i18n";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { PAGE_TRANSITION_KEY, SITE_STATE_KEY } from "../common/types";
@@ -11,6 +12,8 @@ import PageOutlet from "../components/site/PageOutlet.vue";
 import BlogChat from "../components/site/BlogChat.vue";
 import { useChat } from "../composables/useChat";
 import { useFocusTrap } from "../composables/useFocusTrap";
+
+const t = useMessages();
 
 const route = useRoute();
 const state = inject(SITE_STATE_KEY)!, theme = inject(THEME_KEY)!;
@@ -41,7 +44,7 @@ const copyrightYears = computed(() => {
 });
 const runningDays = computed(() => {
   const days = Math.floor((Date.now() - started.value.getTime()) / millisecondsPerDay);
-  return days < 0 ? "Ops! 网站还没有发布" : `已经运行了 ${days} 天`;
+  return days < 0 ? t.value.notLaunched : t.value.uptime(days);
 });
 function closeDrawer() { drawer.value = false; }
 function disableOutgoingPage(element: Element) { (element as HTMLElement).inert = true; }
@@ -85,28 +88,28 @@ onBeforeUnmount(() => {
 <template>
   <div class="site-shell">
     <template v-if="!isNotFound">
-      <a class="skip-link" href="#main-content">跳到正文</a>
+      <a class="skip-link" href="#main-content">{{ t.skip }}</a>
       <header class="site-header">
         <div class="header-blur" :style="{ opacity: blurOpacity }" aria-hidden="true"></div>
         <div class="header-grid">
-          <div class="header-cell"><button class="circle-button menu-trigger" type="button" aria-label="打开导航" :aria-expanded="drawer" @click="drawer = true"><i class="iconfont icon-menu" aria-hidden="true"></i></button><a class="logo" href="/" title="返回首页"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="`${state.settings.author}的头像`"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a></div>
+          <div class="header-cell"><button class="circle-button menu-trigger" type="button" :aria-label="t.openNavigation" :aria-expanded="drawer" @click="drawer = true"><i class="iconfont icon-menu" aria-hidden="true"></i></button><a class="logo" href="/" :title="t.backHome"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="t.avatar(state.settings.author)"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a></div>
           <div class="header-cell header-center">
-            <a class="logo mobile-logo" href="/" title="返回首页" :inert="metaVisible" :style="{ opacity: metaVisible ? 0 : 1 }"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="`${state.settings.author}的头像`"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a>
+            <a class="logo mobile-logo" href="/" :title="t.backHome" :inert="metaVisible" :style="{ opacity: metaVisible ? 0 : 1 }"><img v-if="state.settings.avatar" :src="state.settings.avatar" :alt="t.avatar(state.settings.author)"><span v-else class="brand-letter">{{ state.settings.title.slice(0, 1) }}</span></a>
             <SiteNavigation :path="state.path" :pill="atTop" :inert="metaVisible" :style="{ opacity: metaVisible ? 0 : 1, pointerEvents: metaVisible ? 'none' : 'auto' }" />
             <div v-if="headerMeta" class="header-meta" :class="{ show: metaVisible }"><div class="meta-left"><div class="meta-description">{{ headerMeta.description }}</div><h2 class="meta-title">{{ headerMeta.title }}</h2></div><div class="meta-right"><div class="meta-slug">{{ headerMeta.slug }}</div><div class="meta-site">{{ state.settings.title }}</div></div></div>
           </div>
-          <div class="header-cell"><button class="circle-button search-trigger" type="button" aria-label="搜索文章" title="搜索（Ctrl / ⌘ K）" @click="openSearch"><i class="iconfont icon-search" aria-hidden="true"></i></button></div>
+          <div class="header-cell"><button class="circle-button search-trigger" type="button" :aria-label="t.searchPosts" :title="t.searchShortcut" @click="openSearch"><i class="iconfont icon-search" aria-hidden="true"></i></button></div>
         </div>
       </header>
       <div class="accessible-nav" :inert="!accessibleVisible" :class="{ show: accessibleVisible }"><SiteNavigation :path="state.path" /></div>
       <Transition name="drawer" @before-leave="disableOutgoingPage">
         <div v-if="drawer" class="drawer-root">
           <div class="drawer-overlay" @click="closeDrawer"></div>
-          <nav ref="drawerElement" class="drawer-panel" role="dialog" aria-modal="true" aria-label="移动端导航" tabindex="-1">
+          <nav ref="drawerElement" class="drawer-panel" role="dialog" aria-modal="true" :aria-label="t.mobileNavigation" tabindex="-1">
             <ul>
               <li v-for="(item, index) in siteNavigation" :key="item.url" :style="{ animationDelay: (index + 1) * 100 + 'ms' }">
                 <a :href="item.url" :aria-current="state.path === item.url ? 'page' : undefined" @click="closeDrawer">
-                  <i class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ item.name }}</span>
+                  <i class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ t[item.name] }}</span>
                 </a>
               </li>
             </ul>
@@ -128,13 +131,13 @@ onBeforeUnmount(() => {
             <span>Powered by <a href="https://hono.dev/" target="_blank" rel="noopener noreferrer">Hono</a> &amp; <a href="https://vuejs.org/" target="_blank" rel="noopener noreferrer">Vue</a></span>
             <span class="design-credit">Designed by <a href="https://github.com/Radiant303" target="_blank" rel="noopener noreferrer">Radiant303</a> &amp; <a href="https://github.com/lxchapu" target="_blank" rel="noopener noreferrer">lxchapu</a></span>
           </div>
-          <div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> 站点地图</a></div>
+          <div class="footer-line-links"><span>©{{ copyrightYears }} <a href="/">{{ state.settings.author }}</a>.</span><a href="/rss.xml" data-native><i class="iconfont icon-rss" aria-hidden="true"></i> RSS</a><a href="/sitemap-index.xml" data-native><i class="iconfont icon-map" aria-hidden="true"></i> {{ t.sitemap }}</a></div>
           <div v-if="state.settings.footer">{{ state.settings.footer }}</div>
-          <div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>共嘚嘚了 {{ (totalWords / 1000).toFixed(1) }}k 字</span></div>
+          <div><span class="running-days">{{ runningDays }}</span><span class="running-separator">|</span><span>{{ t.totalWords(totalWords) }}</span></div>
         </div>
         <div class="theme-wrap"><ThemeSwitch :preference="theme.preference.value" @change="theme.set" /></div>
       </footer>
-      <div class="back-top-wrap"><button class="circle-button back-top" :inert="scrollY <= 100" :class="{ show: scrollY > 100 }" type="button" aria-label="返回顶部" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
+      <div class="back-top-wrap"><button class="circle-button back-top" :inert="scrollY <= 100" :class="{ show: scrollY > 100 }" type="button" :aria-label="t.backTop" @click="scrollTop"><i class="iconfont icon-rocket" aria-hidden="true"></i></button></div>
     </template>
   </div>
   <BlogChat :slug="articleSlug" :turns="turns" :busy="busy" @send="send" @stop="stop" @reset="reset" />

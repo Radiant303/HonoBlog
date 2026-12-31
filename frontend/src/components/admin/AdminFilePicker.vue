@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { ref, useId } from 'vue';
 
 defineProps<{ accept: string; label?: string; hint?: string; fileName?: string; disabled?: boolean; busyLabel?: string }>();
@@ -24,7 +25,7 @@ function select() {
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 16V3m-5 5 5-5 5 5M3 15v3a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-3"/>
       </svg>
-      {{ busyLabel || (fileName ? '更换文件' : label || '选择文件') }}
+      {{ busyLabel || (fileName ? t.changeFile : label || t.chooseFile) }}
     </button>
     <span v-if="fileName || hint" :id="description" :title="fileName || undefined">{{ fileName || hint }}</span>
   </div>

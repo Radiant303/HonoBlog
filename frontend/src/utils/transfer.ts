@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { maxArchiveBytes, type ContentArchive } from '../common/transfer';
 import { beijingDateTime } from './siteTime';
 
@@ -25,7 +26,7 @@ export function archiveFiles(data: ContentArchive, limit = maxArchiveBytes): Fil
         part = empty();
         bytes = archiveFile(part).size;
         commaBytes = 0;
-        if (bytes + rowBytes > limit) throw new Error('单条内容超过导入上限，请缩小内容后再导出。');
+        if (bytes + rowBytes > limit) throw new Error(t.value.itemLimit);
       }
       bytes += commaBytes + rowBytes;
       part[kind].push(row);

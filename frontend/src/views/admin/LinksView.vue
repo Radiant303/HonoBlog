@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed } from 'vue';
 import AdminImage from '../../components/admin/AdminImage.vue';
 import type { LinkKind, LinkRecord } from '../../common/management';
@@ -7,16 +8,16 @@ import AdminModal from '../../components/admin/AdminModal.vue';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 const props=defineProps<{kind:LinkKind}>();
 const {label,imageLabel,records,page,more,loading,error,editing,id,removing,busy,preview,load,edit,commit}=useLinks(props.kind);
-const add=props.kind==='friends'?'添加友链':'新建项目';
+const add=props.kind==='friends'?t.value.addFriend:t.value.newProject;
 const placeholders = Array<LinkRecord | undefined>(props.kind === 'projects' ? 8 : 6).fill(undefined);
 const cards = computed(() => loading.value && !records.value.length ? placeholders : records.value);
 </script>
 <template>
-  <header class="admin-page-head"><h1>{{label}}管理</h1><div class="admin-page-actions"><button class="btn btn-primary" @click="edit()"><i class="iconfont" :class="kind==='friends'?'icon-hearts':'icon-flask'"/>{{add}}</button></div></header>
+  <header class="admin-page-head"><h1>{{ kind === 'projects' ? t.projects : t.friends }}</h1><div class="admin-page-actions"><button class="btn btn-primary" @click="edit()"><i class="iconfont" :class="kind==='friends'?'icon-hearts':'icon-flask'"/>{{add}}</button></div></header>
   <div class="admin-content">
-    <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="load()">重新加载</button></p>
-    <span v-if="loading" class="sr-only admin-skeleton" role="status">正在读取{{label}}…</span>
-    <p v-if="!cards.length && !error" class="table-empty">还没有{{label}}</p>
+    <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="load()">{{ t.reload }}</button></p>
+    <span v-if="loading" class="sr-only admin-skeleton" role="status">{{ t.loading }}{{label}}…</span>
+    <p v-if="!cards.length && !error" class="table-empty">{{ kind === 'projects' ? t.emptyProjects : t.emptyFriends }}</p>
     <div v-if="cards.length" class="content-card-grid" :class="{ 'project-grid': kind === 'projects' }" :aria-busy="loading">
       <article v-for="(row,index) in cards" :key="index" class="admin-card content-card" :aria-hidden="!row">
         <AdminImage v-if="kind==='projects'" class="project-cover" :src="row ? row.image || null : undefined" />
@@ -36,13 +37,13 @@ const cards = computed(() => loading.value && !records.value.length ? placeholde
         </p>
         <footer class="content-card-footer" :key="row?.id">
           <template v-if="row">
-            <label class="switch" :title="row.visible?'前台展示':'已隐藏'">
-              <input type="checkbox" role="switch" :aria-label="'前台展示 '+row.title" :checked="row.visible" :disabled="busy || loading" @click.prevent="commit(row)">
+            <label class="switch" :title="row.visible?t.visible:t.hidden">
+              <input type="checkbox" role="switch" :aria-label="t.visibility+row.title" :checked="row.visible" :disabled="busy || loading" @click.prevent="commit(row)">
               <span class="switch-track"/>
             </label>
             <div class="card-actions">
-              <button class="icon-button" :disabled="busy || loading" :aria-label="`编辑${label} ${row.title}`" @click="edit(row)"><i class="iconfont icon-pen" /></button>
-              <button class="icon-button danger" :disabled="busy || loading" :aria-label="`删除${label} ${row.title}`" @click="removing=row"><i class="iconfont icon-close" /></button>
+              <button class="icon-button" :disabled="busy || loading" :aria-label="t.editLink(label, row.title)" @click="edit(row)"><i class="iconfont icon-pen" /></button>
+              <button class="icon-button danger" :disabled="busy || loading" :aria-label="t.deleteLink(label, row.title)" @click="removing=row"><i class="iconfont icon-close" /></button>
             </div>
           </template>
           <template v-else>
@@ -52,28 +53,28 @@ const cards = computed(() => loading.value && !records.value.length ? placeholde
         </footer>
       </article>
     </div>
-    <footer v-if="page>1||more" class="pagination"><button :disabled="page===1||loading" @click="load(page-1)">上一页</button>{{page}}<button :disabled="!more||loading" @click="load(page+1)">下一页</button></footer>
+    <footer v-if="page>1||more" class="pagination"><button :disabled="page===1||loading" @click="load(page-1)">{{ t.previous }}</button>{{page}}<button :disabled="!more||loading" @click="load(page+1)">{{ t.next }}</button></footer>
   </div>
-  <AdminModal v-if="editing" class="content-form" :title="id?'编辑'+label:add" :busy="busy" @close="editing=undefined">
+  <AdminModal v-if="editing" class="content-form" :title="id?t.edit+label:add" :busy="busy" @close="editing=undefined">
     <form id="link-form" @submit.prevent="commit()">
       <div class="name-fields">
-        <label><span class="form-label">名称<span class="required">*</span></span><input class="form-control" v-model.trim="editing.title" required maxlength="100" autofocus></label>
-        <label><span class="form-label">排序</span><input class="form-control" v-model.number="editing.sortOrder" required type="number" min="-1000000" max="1000000"></label>
+        <label><span class="form-label">{{ t.name }}<span class="required">*</span></span><input class="form-control" v-model.trim="editing.title" required maxlength="100" autofocus></label>
+        <label><span class="form-label">{{ t.sort }}</span><input class="form-control" v-model.number="editing.sortOrder" required type="number" min="-1000000" max="1000000"></label>
       </div>
-      <label><span class="form-label">链接<span class="required">*</span></span><input class="form-control" type="url" v-model.trim="editing.link" required maxlength="2048"></label>
-      <label><span class="form-label">简介<span class="required">*</span></span><textarea class="form-textarea" v-model="editing.description" required maxlength="500" /></label>
+      <label><span class="form-label">{{ t.link }}<span class="required">*</span></span><input class="form-control" type="url" v-model.trim="editing.link" required maxlength="2048"></label>
+      <label><span class="form-label">{{ t.introduction }}<span class="required">*</span></span><textarea class="form-textarea" v-model="editing.description" required maxlength="500" /></label>
       <label><span class="form-label">{{imageLabel}} URL<span class="required">*</span></span><input class="form-control" v-model.trim="editing.image" required maxlength="2048"></label>
       <div class="visual">
         <div class="cover-preview" :class="{'project-preview':kind==='projects'}">
-          <img v-if="preview" :key="preview" :src="preview" :alt="imageLabel+'预览'" referrerpolicy="no-referrer">
-          <span v-else>{{imageLabel}}预览</span>
+          <img v-if="preview" :key="preview" :src="preview" :alt="imageLabel+t.preview" referrerpolicy="no-referrer">
+          <span v-else>{{imageLabel}}{{ t.preview }}</span>
         </div>
-        <label class="switch-field"><strong>前台展示</strong><span class="switch"><input type="checkbox" v-model="editing.visible"><span class="switch-track"/></span></label>
+        <label class="switch-field"><strong>{{ t.visible }}</strong><span class="switch"><input type="checkbox" v-model="editing.visible"><span class="switch-track"/></span></label>
       </div>
     </form>
-    <template #footer><button class="btn" :disabled="busy" @click="editing=undefined">取消</button><button form="link-form" class="btn btn-primary" :disabled="busy">保存{{label}}</button></template>
+    <template #footer><button class="btn" :disabled="busy" @click="editing=undefined">{{ t.cancel }}</button><button form="link-form" class="btn btn-primary" :disabled="busy">{{ t.save }}{{label}}</button></template>
   </AdminModal>
-  <ConfirmDialog v-if="removing" :title="`删除${label}？`" :text="`确认删除「${removing.title}」？如需稍后恢复，请使用隐藏开关。`" :busy="busy" @cancel="removing=undefined" @confirm="commit(removing,true)" />
+  <ConfirmDialog v-if="removing" :title="t.removeLink(label)" :text="t.confirmRemove(removing.title)" :busy="busy" @cancel="removing=undefined" @confirm="commit(removing,true)" />
 </template>
 <style scoped>
 .admin-content { scrollbar-gutter: stable; }

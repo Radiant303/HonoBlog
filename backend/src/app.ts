@@ -71,9 +71,14 @@ export function createApp(options: CreateAppOptions): Hono {
 
   if (options.authService) {
     const auth = options.authService, html = options.adminHtml;
-    const adminResponse = (context: Context) => html ? new Response(html, { headers: {
-      "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow",
-      "referrer-policy": "same-origin" } }) : errorResponse(context, "ADMIN_UNAVAILABLE", "后台资源尚未构建。", 503);
+    const adminResponse = (context: Context) => {
+      if (!html) return errorResponse(context, "ADMIN_UNAVAILABLE", "后台资源尚未构建。", 503);
+      const page = site?.getSettings().language === "en-US" ? html.replace('lang="zh-CN"', 'lang="en-US"') : html;
+      return new Response(page, { headers: {
+        "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow",
+        "referrer-policy": "same-origin",
+      } });
+    };
     app.get("/admin/login", (context) => {
       const user = auth.userFromCookies(context.req.header("cookie"));
       if (user?.role === "admin" && !context.req.query("reason")) return context.redirect("/admin", 302);

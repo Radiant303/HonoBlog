@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, ref, watch } from 'vue';
 import AdminModal from '../../components/admin/AdminModal.vue';
 import { transferLabels, type ImportReport, type SkippedItem } from '../../common/transfer';
@@ -6,18 +7,18 @@ import { transferLabels, type ImportReport, type SkippedItem } from '../../commo
 const props = defineProps<{ report: ImportReport; total: number; fileName: string; busy: boolean; error: string }>();
 defineEmits<{ close: []; confirm: [] }>();
 
-const types = { posts: '文章', friends: '友链', projects: '项目', about: '关于页' };
+const types = { posts: t.value.post, friends: t.value.friend, projects: t.value.project, about: t.value.aboutPage };
 const icons = { posts: 'icon-file-list', friends: 'icon-hearts', projects: 'icon-flask', about: 'icon-ghost' };
-const units = { published: '篇', drafts: '篇', friends: '条', projects: '个', about: '个' };
+const units = { published: t.value.unitPost, drafts: t.value.unitPost, friends: t.value.unitLink, projects: t.value.unitItem, about: t.value.unitItem };
 const additions = computed(() => (Object.keys(transferLabels) as (keyof typeof transferLabels)[]).flatMap(key => {
   const count = props.report.added[key];
-  return count ? [{ label: transferLabels[key], unit: units[key], count }] : [];
+  return count ? [{ label: t.value[transferLabels[key]], unit: units[key], count }] : [];
 }));
 const addedTitle = computed(() => {
   const [only] = additions.value;
   return only && additions.value.length === 1
-    ? `新增 ${only.count} ${only.unit}${only.label}`
-    : `新增 ${props.total} 项`;
+    ? t.value.addSingle(only.count, only.unit, only.label)
+    : t.value.addCount(props.total);
 });
 
 function address(item: SkippedItem) {
@@ -26,9 +27,9 @@ function address(item: SkippedItem) {
 }
 
 function comparison({ kind, existing, incoming }: NonNullable<SkippedItem['conflict']>) {
-  const label = kind === 'tags' ? '标签' : '分类';
+  const label = kind === 'tags' ? t.value.tags : t.value.category;
   const sameAddress = existing.slug === incoming.slug;
-  const field = sameAddress ? label : '地址';
+  const field = sameAddress ? label : t.value.address;
   const path = '/' + kind + '/';
   const before = Array.from(sameAddress ? existing.name : path + existing.slug);
   const after = Array.from(sameAddress ? incoming.name : path + incoming.slug);
@@ -45,9 +46,9 @@ function comparison({ kind, existing, incoming }: NonNullable<SkippedItem['confl
     suffix: text.slice(text.length - end).join(''),
   });
   return {
-    sharedLabel: sameAddress ? label + '地址' : label + '名称',
+    sharedLabel: sameAddress ? t.value.fieldAddress(label) : t.value.fieldName(label),
     sharedValue: sameAddress ? path + existing.slug : existing.name,
-    values: [parts(before, '已有' + field), parts(after, '导入' + field)],
+    values: [parts(before, t.value.existing + field), parts(after, t.value.incoming + field)],
     sameAddress,
   };
 }
@@ -55,6 +56,10 @@ function comparison({ kind, existing, incoming }: NonNullable<SkippedItem['confl
 function revealItem(event: Event) {
   const item = event.currentTarget as HTMLDetailsElement;
   if (item.open) item.scrollIntoView?.({ block: 'nearest' });
+}
+
+function reason(item: SkippedItem) {
+  return t.value.skippedReasons.get(item.reason) ?? item.reason;
 }
 
 const query = ref('');
@@ -65,7 +70,7 @@ const matches = computed(() => {
   const keyword = query.value.trim().toLowerCase();
   if (!keyword) return props.report.skipped;
   return props.report.skipped.filter(item => {
-    const fields = [item.title, address(item), types[item.kind], item.reason];
+    const fields = [item.title, address(item), types[item.kind], reason(item)];
     if (item.conflict) {
       const { kind, existing, incoming } = item.conflict;
       for (const term of [existing, incoming]) fields.push(term.name, '/' + kind + '/' + term.slug);
@@ -79,18 +84,18 @@ const visible = computed(() => matches.value.slice(0, limit.value).map(item => (
 </script>
 
 <template>
-  <AdminModal class="import-preview" title="导入预览" :busy="busy" @close="$emit('close')">
+  <AdminModal class="import-preview" :title="t.importPreview" :busy="busy" @close="$emit('close')">
     <div class="source">
       <i class="iconfont icon-archive" aria-hidden="true"/>
       <span class="file" :title="fileName">{{ fileName }}</span>
-      <span v-if="total && report.skipped.length">共 {{ total + report.skipped.length }} 项</span>
+      <span v-if="total && report.skipped.length">{{ t.totalItems(total + report.skipped.length) }}</span>
     </div>
 
-    <section v-if="total" aria-label="新增内容">
+    <section v-if="total" :aria-label="t.added">
       <div class="heading">
         <h3>{{ addedTitle }}</h3>
         <span v-if="report.publicCount" class="public-count">
-          {{ report.publicCount === total ? '立即公开' : report.publicCount + ' 项将立即公开' }}
+          {{ report.publicCount === total ? t.public : t.immediateCount(report.publicCount) }}
         </span>
       </div>
       <dl v-if="additions.length > 1" class="additions">
@@ -101,18 +106,18 @@ const visible = computed(() => matches.value.slice(0, limit.value).map(item => (
       </dl>
     </section>
 
-    <section v-if="report.skipped.length" aria-label="跳过的内容">
+    <section v-if="report.skipped.length" :aria-label="t.skipped">
       <div class="heading">
-        <h3>{{ total ? '跳过' : '全部跳过' }} {{ report.skipped.length }} 项</h3>
+        <h3>{{ t.skipCount(report.skipped.length, !total) }}</h3>
         <input v-if="report.skipped.length > 6" v-model="query" class="form-control" type="search"
-          aria-label="搜索跳过的内容" placeholder="搜索标题或地址">
+          :aria-label="t.searchSkipped" :placeholder="t.searchAddress">
       </div>
       <div class="skipped">
         <details v-for="({ item, diff }, index) in visible" :key="index + ':' + item.kind + ':' + item.key" @toggle="revealItem">
           <summary>
             <i class="iconfont" :class="icons[item.kind]" :title="types[item.kind]" aria-hidden="true"/>
             <span class="name" :title="item.title"><span class="sr-only">{{ types[item.kind] }}</span>{{ item.title }}</span>
-            <span class="reason">{{ item.reason }}</span>
+            <span class="reason">{{ reason(item) }}</span>
             <i class="iconfont icon-right" aria-hidden="true"/>
           </summary>
           <dl class="detail">
@@ -123,19 +128,19 @@ const visible = computed(() => matches.value.slice(0, limit.value).map(item => (
               </div>
               <div><dt>{{ diff.sharedLabel }}</dt><dd>{{ diff.sharedValue }}</dd></div>
             </template>
-            <div><dt>{{ types[item.kind] }}地址</dt><dd>{{ address(item) }}</dd></div>
+            <div><dt>{{ t.fieldAddress(types[item.kind]) }}</dt><dd>{{ address(item) }}</dd></div>
           </dl>
         </details>
-        <button v-if="matches.length > limit" type="button" class="btn" @click="limit += batchSize">显示更多</button>
-        <p v-if="!matches.length" class="empty" role="status">没有匹配的记录</p>
+        <button v-if="matches.length > limit" type="button" class="btn" @click="limit += batchSize">{{ t.more }}</button>
+        <p v-if="!matches.length" class="empty" role="status">{{ t.noMatches }}</p>
       </div>
     </section>
-    <p v-else-if="!total" class="empty">没有可新增的内容</p>
+    <p v-else-if="!total" class="empty">{{ t.noAdditions }}</p>
     <p v-if="error" class="invalid" role="alert">{{ error }}</p>
     <template v-if="total" #footer>
-      <button type="button" class="btn" autofocus :disabled="busy" @click="$emit('close')">取消</button>
+      <button type="button" class="btn" autofocus :disabled="busy" @click="$emit('close')">{{ t.cancel }}</button>
       <button type="button" class="btn btn-primary" :disabled="busy" @click="$emit('confirm')">
-        {{ busy ? '正在导入…' : '确认导入' }}
+        {{ busy ? t.importing : t.confirmImport }}
       </button>
     </template>
   </AdminModal>

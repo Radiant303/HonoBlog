@@ -1,11 +1,11 @@
 import { ApiRequestError } from "./api";
 
 export const toolLabels = {
-  list_posts: "查看文章列表",
-  list_tags: "查看标签",
-  search_posts_by_tag: "按标签查找",
-  search_posts: "搜索文章",
-  read_post: "阅读原文",
+  list_posts: "listPosts",
+  list_tags: "listTags",
+  search_posts_by_tag: "searchByTag",
+  search_posts: "searchPosts",
+  read_post: "readPost",
 } as const;
 
 export interface ChatInput {

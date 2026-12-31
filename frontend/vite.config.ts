@@ -15,7 +15,10 @@ function siteRenderer(backendOrigin: string): Plugin {
       try {
         const target = new URL(request.url!, `http://${request.headers.host ?? "localhost"}`);
         if (target.pathname === "/admin" || target.pathname.startsWith("/admin/")) {
-          const authResponse = await fetch(`${backendOrigin}/api/auth/me`, { headers: { cookie: request.headers.cookie ?? "", accept: "application/json" }, cache: "no-store" });
+          const [authResponse, settings] = await Promise.all([
+            fetch(`${backendOrigin}/api/auth/me`, { headers: { cookie: request.headers.cookie ?? "", accept: "application/json" }, cache: "no-store" }),
+            fetch(`${backendOrigin}/api/public/settings`).then(response => response.json() as Promise<{ language?: string }>).catch(() => null),
+          ]);
           const auth = await authResponse.json() as { user: { role: string } | null };
           if (target.pathname === "/admin/login") {
             if (auth.user?.role === "admin" && !target.searchParams.has("reason")) { response.statusCode = 302; response.setHeader("location", "/admin/posts"); response.end(); return; }
@@ -26,7 +29,10 @@ function siteRenderer(backendOrigin: string): Plugin {
           }
           const html = await server.transformIndexHtml(request.url!, await readFile(resolve(import.meta.dirname, "admin.html"), "utf8"));
           response.statusCode = 200; response.setHeader("content-type", "text/html; charset=utf-8");
-          response.setHeader("cache-control", "no-store"); response.setHeader("x-robots-tag", "noindex, nofollow"); response.end(html); return;
+          response.setHeader("cache-control", "no-store");
+          response.setHeader("x-robots-tag", "noindex, nofollow");
+          response.end(settings?.language === "en-US" ? html.replace('lang="zh-CN"', 'lang="en-US"') : html);
+          return;
         }
         const [{ renderSitePage }, { createRemoteQueries }] = await Promise.all([server.ssrLoadModule("/src/entry-server.ts"), server.ssrLoadModule("/src/api/public.ts")]);
         const queries = createRemoteQueries(backendOrigin);

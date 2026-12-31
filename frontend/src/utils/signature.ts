@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import type { Stroke } from '../common/types';
 import { isAsciiDigit } from '@honoblog/markdown/characters';
 
@@ -68,25 +69,25 @@ function hasExternalDeclarations(xml: string): boolean {
 
 export function signaturePaths(xml: string): Stroke[] {
   if (xml.length > 131072 || hasExternalDeclarations(xml)) {
-    throw Error('请使用不含外部声明、最多 128 KB 的 SVG。');
+    throw Error(t.value.svgSize);
   }
   const root = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement;
-  if (root?.localName !== 'svg') throw Error('SVG 格式无效。');
+  if (root?.localName !== 'svg') throw Error(t.value.invalidSvg);
   const paths: Stroke[] = [];
   function visit(node: Element, fill: string, weight: number) {
     if (!['svg','g','path'].includes(node.localName) || Array.from(node.attributes).some(a=>!attributes.has(a.name) || hasPaintReference(a.value))) {
-      throw Error('仅支持纯路径 SVG，请移除样式、变换、脚本和外部引用。');
+      throw Error(t.value.svgPaths);
     }
     const color = node.getAttribute('fill') ?? fill;
     const width = Number(node.getAttribute('stroke-width') ?? weight);
     if (node.localName === 'path') {
       const d = node.getAttribute('d')?.trim() || '';
-      if (!pathValid(d) || !(width>0 && width<=100)) throw Error('签名路径或线宽无效。');
+      if (!pathValid(d) || !(width>0 && width<=100)) throw Error(t.value.invalidPath);
       paths.push({ d, width, filled: color !== 'none', duration: Math.min(d.length,600000) });
     }
     for (const child of node.children) visit(child, color, width);
   }
   visit(root, 'black', 2);
-  if (!paths.length || paths.length>256 || JSON.stringify(paths).length>131072) throw Error('签名需包含 1–256 条路径，数据最多 128 KB。');
+  if (!paths.length || paths.length>256 || JSON.stringify(paths).length>131072) throw Error(t.value.pathLimit);
   return paths;
 }

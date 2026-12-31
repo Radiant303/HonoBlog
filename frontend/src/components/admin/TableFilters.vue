@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { ref, watch } from 'vue';
 
 const props = defineProps<{ label: string; inlineMore?: boolean; labels: Record<string, string>; loading: boolean }>();
@@ -28,22 +29,22 @@ function leave(event: FocusEvent) {
       <slot />
       <slot v-if="inlineMore" name="more" />
       <button v-else-if="$slots.more" class="expand" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
-        {{ expanded ? '收起' : '展开' }}
+        {{ expanded ? t.collapse : t.expand }}
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
       </button>
     </div>
     <div v-if="$slots.more && !inlineMore && expanded" class="filter-main-grid extra"><slot name="more" /></div>
     <div class="filter-footer" :class="{ 'with-actions': $slots.actions }">
       <slot name="stats" />
-      <button class="btn" data-reset-filters type="button" @click="reset">重置</button>
+      <button class="btn" data-reset-filters type="button" @click="reset">{{ t.reset }}</button>
       <button class="btn btn-primary" data-apply-filters type="submit" :disabled="searching" :aria-busy="searching">
-        <span v-if="searching" class="admin-loader" aria-hidden="true" />搜索
+        <span v-if="searching" class="admin-loader" aria-hidden="true" />{{ t.search }}
       </button>
       <slot name="actions" />
       <div class="view-options" @keydown.esc="viewOpen = false" @focusout="leave">
-        <button class="btn filter-outline" data-view-options type="button" :aria-expanded="viewOpen" @click="viewOpen = !viewOpen">查看</button>
-        <div class="popover-menu view-menu" :class="{ open: viewOpen }" role="group" aria-label="显示列">
-          <div class="popover-menu-label">显示列</div>
+        <button class="btn filter-outline" data-view-options type="button" :aria-expanded="viewOpen" @click="viewOpen = !viewOpen">{{ t.view }}</button>
+        <div class="popover-menu view-menu" :class="{ open: viewOpen }" role="group" :aria-label="t.columns">
+          <div class="popover-menu-label">{{ t.columns }}</div>
           <label v-for="(name, key) in labels" :key="key" @mousedown.prevent>
             <input type="checkbox" :checked="columns[key]" @change="columns = { ...columns, [key]: !columns[key] }">{{ name }}
           </label>

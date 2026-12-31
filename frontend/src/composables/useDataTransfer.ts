@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { transfer } from '../api/transfer';
 import { ApiRequestError } from '../common/api';
@@ -27,7 +28,7 @@ export function useDataTransfer() {
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    UI.toast('已开始下载数据文件');
+    UI.toast(t.value.downloadStarted);
   }
 
   async function download() {
@@ -58,16 +59,16 @@ export function useDataTransfer() {
     fileName.value = file.name;
     action.value = 'preview';
     try {
-      if (file.size > maxArchiveBytes) throw new Error('文件不能超过 32 MB。');
+      if (file.size > maxArchiveBytes) throw new Error(t.value.largeFile);
       const text = await file.text();
       if (signal.aborted) return;
-      if (JSON.parse(text)?.format !== 'honoblog-content') throw new Error('请选择 HonoBlog 导出的 JSON 文件。');
+      if (JSON.parse(text)?.format !== 'honoblog-content') throw new Error(t.value.invalidExport);
       const result = await transfer.preview(text, signal);
       if (signal.aborted) return;
       report.value = result;
       if (total.value) content = text;
     } catch (cause) {
-      if (!signal.aborted) error.value = cause instanceof SyntaxError ? '文件不是有效的 JSON。' : (cause as Error).message;
+      if (!signal.aborted) error.value = cause instanceof SyntaxError ? t.value.invalidJson : (cause as Error).message;
     } finally { action.value = undefined; }
   }
 
@@ -79,7 +80,7 @@ export function useDataTransfer() {
       const result = await transfer.apply(content, report.value.previewId, signal);
       if (signal.aborted) return;
       report.value = result;
-      UI.toast(`导入完成，新增 ${total.value} 项，跳过 ${result.skipped.length} 项`);
+      UI.toast(t.value.imported(total.value, result.skipped.length));
       clear();
     } catch (cause) {
       if (cause instanceof ApiRequestError && cause.code === 'IMPORT_CHANGED') {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, ref } from 'vue';
 import AdminModal from '../../components/admin/AdminModal.vue';
 import AdminSelect from '../../components/admin/AdminSelect.vue';
@@ -20,14 +21,14 @@ const statusBadges: Record<string, string> = {
 };
 const columns = ref({ ip: true, actor: true, model: true, tokens: true, calls: true, duration: true });
 const labels = computed(() => ({
-  ...(!grouped.value && { ip: 'IP 地址' }), actor: '提问者', model: grouped.value ? '提问次数' : '模型',
-  tokens: '输入 / 输出', calls: '调用次数', duration: grouped.value ? '累计耗时' : '耗时',
+  ...(!grouped.value && { ip: t.value.ip }), actor: t.value.reader, model: grouped.value ? t.value.requests : t.value.model,
+  tokens: t.value.io, calls: t.value.calls, duration: grouped.value ? t.value.totalTime : t.value.duration,
 }));
 const visible = computed(() => ({ time: true, ...columns.value, ip: !grouped.value && columns.value.ip }));
 function cache(value: number, input: number | null) {
   return format(value) + (input ? ' (' + (100 * value / input).toFixed(1) + '%)' : '');
 }
-const format = (n: number | null) => n?.toLocaleString('zh-CN') ?? '—';
+const format = (n: number | null) => n?.toLocaleString(t.value.locale) ?? '—';
 const elapsed = (n: number) => n < 1000 ? n+' ms' : (n/1000).toFixed(2)+' s';
 const tokens = computed(() => {
   const s = summary.value;
@@ -38,53 +39,53 @@ const tokens = computed(() => {
 <template>
   <div class="table-page logs" :class="{ paging }">
     <div class="admin-page-head">
-      <h1>使用日志</h1>
-      <SegmentedControl class="modes" label="日志视图">
-        <button type="button" :aria-pressed="!grouped" :disabled="loading" @click="changeMode('requests')">请求明细</button>
-        <button type="button" :aria-pressed="grouped" :disabled="loading" @click="changeMode('readers')">按用户汇总</button>
+      <h1>{{ t.usageLogs }}</h1>
+      <SegmentedControl class="modes" :label="t.logView">
+        <button type="button" :aria-pressed="!grouped" :disabled="loading" @click="changeMode('requests')">{{ t.details }}</button>
+        <button type="button" :aria-pressed="grouped" :disabled="loading" @click="changeMode('readers')">{{ t.byReader }}</button>
       </SegmentedControl>
     </div>
     <div class="admin-content"><section class="admin-card">
-      <TableFilters v-model:columns="columns" label="筛选使用日志" :labels="labels" :loading="loading" @search="search">
-        <TimeRange v-model:from="filters.from" v-model:to="filters.to" label="提问时间" />
+      <TableFilters v-model:columns="columns" :label="t.usageFilters" :labels="labels" :loading="loading" @search="search">
+        <TimeRange v-model:from="filters.from" v-model:to="filters.to" :label="t.questionTime" />
         <label class="search-box grow">
-          <input v-model.trim="filters.model" class="form-control" placeholder="模型名称" aria-label="模型名称" maxlength="200">
+          <input v-model.trim="filters.model" class="form-control" :placeholder="t.modelName" :aria-label="t.modelName" maxlength="200">
         </label>
         <label class="search-box grow">
-          <input v-model.trim="filters.reader" type="search" class="form-control" placeholder="提问者" aria-label="提问者"
-            title="账号登录名或游客编号" maxlength="200">
+          <input v-model.trim="filters.reader" type="search" class="form-control" :placeholder="t.reader" :aria-label="t.reader"
+            :title="t.readerHint" maxlength="200">
         </label>
-        <AdminSelect id="log-status" v-model="filters.status" faceted label="请求状态" search-label="搜索请求状态" :options="statuses" />
+        <AdminSelect id="log-status" v-model="filters.status" faceted :label="t.requestStatus" :search-label="t.searchRequest" :options="statuses" />
         <template #more>
-          <AdminSelect id="reader-kind" v-model="filters.kind" label="提问者类型"
-            :options="{'':'全部提问者',guest:'游客',account:'登录账号',legacy:'历史记录'}" />
-          <input v-model.trim="filters.ip" class="form-control" placeholder="IP 地址" aria-label="IP 地址" maxlength="45">
-          <input v-model.trim="filters.requestId" class="form-control" placeholder="请求编号" aria-label="请求编号" maxlength="200">
+          <AdminSelect id="reader-kind" v-model="filters.kind" :label="t.readerType"
+            :options="{'':t.allReaders,guest:t.guest,account:t.account,legacy:t.legacy}" />
+          <input v-model.trim="filters.ip" class="form-control" :placeholder="t.ip" :aria-label="t.ip" maxlength="45">
+          <input v-model.trim="filters.requestId" class="form-control" :placeholder="t.requestId" :aria-label="t.requestId" maxlength="200">
         </template>
         <template #stats>
           <div class="totals" v-if="summary" aria-live="polite">
-            <span>提问 <b>{{format(summary.requests)}}</b></span>
-            <span :title="`游客 ${summary.guests}，账号 ${summary.accounts}，未关联身份的历史提问 ${summary.unattributed} 次`">独立用户 <b>{{format(summary.accounts+summary.guests)}}</b></span>
-            <span :title="summary.incomplete?'仅统计已上报的用量':'输入与输出合计'">Token <b>{{tokens}}</b></span>
+            <span>{{ t.questions }} <b>{{format(summary.requests)}}</b></span>
+            <span :title="t.readerStats(summary.guests, summary.accounts, summary.unattributed)">{{ t.unique }} <b>{{format(summary.accounts+summary.guests)}}</b></span>
+            <span :title="summary.incomplete?t.reported:t.combined">Token <b>{{tokens}}</b></span>
           </div>
         </template>
         <template #actions>
-          <button class="btn filter-outline" type="button" aria-label="导出本页" title="导出本页" :disabled="loading || !result.items.length" @click="exportPage">导出</button>
+          <button class="btn filter-outline" type="button" :aria-label="t.exportPage" :title="t.exportPage" :disabled="loading || !result.items.length" @click="exportPage">{{ t.export }}</button>
         </template>
       </TableFilters>
-      <TableContent :label="grouped ? '用户用量汇总' : '问答请求明细'" :columns="visible" :action-count="1"
+      <TableContent :label="grouped ? t.readerSummary : t.requestDetails" :columns="visible" :action-count="1"
         :page-size="result.pageSize" :loading="loading" :initial-loading="initialLoading" :first-result="firstResult"
         :empty="!result.items.length" :error="error" @retry="retry">
         <template #head>
           <thead><tr>
-            <th style="--column-width:164px">{{ grouped ? '最后提问' : '时间' }}</th>
-            <th v-if="visible.ip" style="--column-width:136px">IP 地址</th>
-            <th v-if="visible.actor" style="--column-width:144px">提问者</th>
+            <th style="--column-width:164px">{{ grouped ? t.lastRequest : t.time }}</th>
+            <th v-if="visible.ip" style="--column-width:136px">{{ t.ip }}</th>
+            <th v-if="visible.actor" style="--column-width:144px">{{ t.reader }}</th>
             <th v-if="visible.model" :style="{ '--column-width': grouped ? '108px' : '184px' }">{{ labels.model }}</th>
-            <th v-if="visible.tokens" style="--column-width:210px">输入 / 输出</th>
-            <th v-if="visible.calls" style="--column-width:120px">调用次数</th>
+            <th v-if="visible.tokens" style="--column-width:210px">{{ t.io }}</th>
+            <th v-if="visible.calls" style="--column-width:120px">{{ t.calls }}</th>
             <th v-if="visible.duration" style="--column-width:98px">{{ labels.duration }}</th>
-            <th style="--column-width:78px">详情</th>
+            <th style="--column-width:78px">{{ t.detail }}</th>
           </tr></thead>
         </template>
         <tr v-for="(row, index) in result.items" :key="row.requestId ?? readerName(row)" :style="{ '--item': index }">
@@ -96,39 +97,39 @@ const tokens = computed(() => {
           <td v-if="visible.actor" class="actor"><span :title="readerName(row)">{{ readerName(row) }}</span></td>
           <td v-if="visible.model" class="model">
             <ModelBadge v-if="row.model" :model="row.model" :protocol="row.protocol" />
-            <span v-else>{{ format(row.requests) }} 次提问</span>
+            <span v-else>{{ t.requestCount(format(row.requests)) }}</span>
           </td>
           <td v-if="visible.tokens" class="tokens">
-            <div><span>输入</span> {{ format(row.inputTokens) }}<span class="output">输出</span> {{ format(row.outputTokens) }}</div>
-            <div v-if="row.cacheRead" class="cache">缓存输入 {{ cache(row.cacheRead, row.inputTokens) }}</div>
-            <div v-if="row.cacheWrite" class="cache">缓存写入 {{ cache(row.cacheWrite, row.inputTokens) }}</div>
+            <div><span>{{ t.input }}</span> {{ format(row.inputTokens) }}<span class="output">{{ t.outputLabel }}</span> {{ format(row.outputTokens) }}</div>
+            <div v-if="row.cacheRead" class="cache">{{ t.cachedInput }} {{ cache(row.cacheRead, row.inputTokens) }}</div>
+            <div v-if="row.cacheWrite" class="cache">{{ t.cacheWrite }} {{ cache(row.cacheWrite, row.inputTokens) }}</div>
           </td>
-          <td v-if="visible.calls" class="calls"><span>模型</span> {{ format(row.modelCalls) }}　<span>工具</span> {{ format(row.toolCalls) }}</td>
-          <td v-if="visible.duration" class="duration"><span :class="{ slow: row.elapsedMs > 15000 && !grouped }">{{ row.status === 'running' ? '进行中' : elapsed(row.elapsedMs) }}</span></td>
-          <td class="details"><button class="btn" type="button" @click="detail = row">查看</button></td>
+          <td v-if="visible.calls" class="calls"><span>{{ t.model }}</span> {{ format(row.modelCalls) }}　<span>{{ t.tool }}</span> {{ format(row.toolCalls) }}</td>
+          <td v-if="visible.duration" class="duration"><span :class="{ slow: row.elapsedMs > 15000 && !grouped }">{{ row.status === 'running' ? t.running : elapsed(row.elapsedMs) }}</span></td>
+          <td class="details"><button class="btn" type="button" @click="detail = row">{{ t.view }}</button></td>
         </tr>
       </TableContent>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing && !paging"
       @change="paginate" />
-    <AdminModal v-if="detail" :title="detail.requestId ? '请求详情' : '用户用量汇总'" @close="detail=undefined">
+    <AdminModal v-if="detail" :title="detail.requestId ? t.requestDetail : t.readerSummary" @close="detail=undefined">
       <dl>
-        <dt>提问者</dt><dd>{{readerName(detail)}}</dd>
-        <dt>{{grouped?'最后提问':'提问时间'}}</dt><dd>{{showTime(detail.createdAt)}}</dd>
+        <dt>{{ t.reader }}</dt><dd>{{readerName(detail)}}</dd>
+        <dt>{{grouped?t.lastRequest:t.questionTime}}</dt><dd>{{showTime(detail.createdAt)}}</dd>
         <template v-if="detail.requestId">
-          <dt>IP 地址</dt><dd>{{detail.ip ?? '—'}}</dd>
-          <dt>请求编号</dt><dd>{{detail.requestId}}</dd>
-          <dt>模型</dt><dd><ModelBadge v-if="detail.model" :model="detail.model" :protocol="detail.protocol" /></dd>
-          <dt v-if="detail.status">状态</dt>
+          <dt>{{ t.ip }}</dt><dd>{{detail.ip ?? '—'}}</dd>
+          <dt>{{ t.requestId }}</dt><dd>{{detail.requestId}}</dd>
+          <dt>{{ t.model }}</dt><dd><ModelBadge v-if="detail.model" :model="detail.model" :protocol="detail.protocol" /></dd>
+          <dt v-if="detail.status">{{ t.status }}</dt>
           <dd v-if="detail.status"><span class="badge" :class="statusBadges[detail.status]">{{statuses[detail.status]}}</span> {{detail.errorCode}}</dd>
         </template>
-        <template v-else><dt>提问次数</dt><dd>{{format(detail.requests)}}</dd></template>
-        <dt>输入 / 输出</dt><dd>{{format(detail.inputTokens)}} / {{format(detail.outputTokens)}} Token</dd>
-        <dt>缓存读取 / 写入</dt><dd>{{format(detail.cacheRead)}} / {{format(detail.cacheWrite)}} Token</dd>
-        <dt>模型 / 工具调用</dt><dd>{{format(detail.modelCalls)}} / {{format(detail.toolCalls)}} 次</dd>
-        <dt>耗时</dt><dd>{{detail.status==='running'?'进行中':elapsed(detail.elapsedMs)}}</dd>
+        <template v-else><dt>{{ t.requests }}</dt><dd>{{format(detail.requests)}}</dd></template>
+        <dt>{{ t.io }}</dt><dd>{{format(detail.inputTokens)}} / {{format(detail.outputTokens)}} Token</dd>
+        <dt>{{ t.cache }}</dt><dd>{{format(detail.cacheRead)}} / {{format(detail.cacheWrite)}} Token</dd>
+        <dt>{{ t.callsDetail }}</dt><dd>{{format(detail.modelCalls)}} / {{format(detail.toolCalls)}} {{ t.times }}</dd>
+        <dt>{{ t.duration }}</dt><dd>{{detail.status==='running'?t.running:elapsed(detail.elapsedMs)}}</dd>
       </dl>
-      <p v-if="detail.incomplete" class="note">部分调用未上报用量。</p>
+      <p v-if="detail.incomplete" class="note">{{ t.partial }}</p>
     </AdminModal>
   </div>
 </template>

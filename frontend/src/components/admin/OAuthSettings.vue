@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import type { OAuthForm, OAuthStatus } from '../../common/management';
 const props = defineProps<{ oauth?: OAuthStatus; saving: boolean }>();
 const form = defineModel<OAuthForm>({ required: true });
@@ -6,21 +7,21 @@ const emit = defineEmits<{ save: [] }>();
 </script>
 <template>
   <section class="settings-section oauth-settings">
-    <h2>GitHub 登录</h2>
-    <span class="oauth-status">状态：<template v-if="oauth">{{ oauth.configured ? '已配置' : '未配置' }}</template><span v-else class="skeleton-block" /></span>
+    <h2>{{ t.github }}</h2>
+    <span class="oauth-status">{{ t.statusLabel }}<template v-if="oauth">{{ oauth.configured ? t.configured : t.notConfigured }}</template><span v-else class="skeleton-block" /></span>
     <label class="form-group" for="oauth-client-id">Client ID
       <span v-if="!oauth" class="skeleton-block control" />
       <input v-else id="oauth-client-id" v-model="form.clientId" class="form-control" autocomplete="off" spellcheck="false" maxlength="200" placeholder="GitHub OAuth App Client ID">
     </label>
     <label class="form-group" for="oauth-client-secret">Client Secret
       <span v-if="!oauth" class="skeleton-block control" />
-      <input v-else id="oauth-client-secret" v-model="form.clientSecret" class="form-control" type="password" autocomplete="new-password" spellcheck="false" maxlength="500" :placeholder="props.oauth?.hasClientSecret ? '已保存密钥；留空则沿用' : '请输入 Client Secret'">
+      <input v-else id="oauth-client-secret" v-model="form.clientSecret" class="form-control" type="password" autocomplete="new-password" spellcheck="false" maxlength="500" :placeholder="props.oauth?.hasClientSecret ? t.savedKey : t.secret">
     </label>
-    <label class="form-group" for="oauth-callback-url">回调地址
+    <label class="form-group" for="oauth-callback-url">{{ t.callback }}
       <span v-if="!oauth" class="skeleton-block control" />
-      <input v-else id="oauth-callback-url" v-model="form.callbackUrl" class="form-control" type="url" spellcheck="false" maxlength="2048" placeholder="https://你的域名/api/auth/github/callback">
+      <input v-else id="oauth-callback-url" v-model="form.callbackUrl" class="form-control" type="url" spellcheck="false" maxlength="2048" :placeholder="t.callbackPlaceholder">
     </label>
-    <div><button id="save-oauth" class="btn btn-primary" type="button" :disabled="!oauth || props.saving" @click="emit('save')">{{ props.saving ? '正在保存…' : '保存 GitHub 登录配置' }}</button></div>
+    <div><button id="save-oauth" class="btn btn-primary" type="button" :disabled="!oauth || props.saving" @click="emit('save')">{{ props.saving ? t.saving : t.saveLogin }}</button></div>
   </section>
 </template>
 <style scoped>

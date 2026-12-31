@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { PreviewResult } from "../workers/markdown";
 
@@ -15,7 +16,7 @@ export function useMarkdownPreview(source: () => string, saved: () => SavedConte
 
   function show(result: PreviewResult) {
     previewLoading.value = false;
-    previewError.value = result ? "" : "预览暂时不可用，请重试。";
+    previewError.value = result ? "" : t.value.previewFailed;
     if (result) {
       preview.value = result.html;
       wordCount.value = result.wordCount;

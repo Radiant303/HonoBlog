@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, ref } from "vue";
 import { postsApi } from "../admin/api";
 import type { Taxonomy } from "../admin/types";
@@ -27,9 +28,9 @@ export function useEditorCategories(current: () => string, onRemoved: (category:
       await postsApi.deleteCategory(category.id);
       categories.value = categories.value.filter(item => item.id !== category.id);
       onRemoved(category);
-      UI.toast("分类已删除");
+      UI.toast(t.value.categoryDeleted);
     } catch (cause) {
-      toastError("分类删除失败", cause);
+      toastError(t.value.categoryDeleteFailed, cause);
     } finally {
       deletingCategory.value = false;
     }

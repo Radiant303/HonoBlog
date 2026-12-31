@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { inject, onMounted, onBeforeUnmount, ref, type Ref } from 'vue';
 const props = defineProps<{title:string; busy?:boolean; alert?:boolean}>();
 const emit = defineEmits<{ close:[] }>();
@@ -22,7 +23,7 @@ function close() { if (!props.busy) emit('close'); }
 <template>
   <dialog ref="dialog" class="operation-dialog" :role="alert?'alertdialog':'dialog'" :aria-label="title" @cancel.prevent="close" @click.self="close">
     <section class="operation-dialog-panel">
-      <header class="admin-modal-head"><h2>{{title}}</h2><button class="icon-button" type="button" :disabled="busy" aria-label="关闭" @click="close"><i class="iconfont icon-close" aria-hidden="true"/></button></header>
+      <header class="admin-modal-head"><h2>{{title}}</h2><button class="icon-button" type="button" :disabled="busy" :aria-label="t.close" @click="close"><i class="iconfont icon-close" aria-hidden="true"/></button></header>
       <div class="admin-modal-body"><slot /></div><footer v-if="$slots.footer" class="admin-modal-footer"><slot name="footer" /></footer>
     </section>
   </dialog>

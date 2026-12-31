@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { UI, toastError } from "../common/ui";
 import { modelsApi } from "../admin/api";
@@ -14,7 +15,7 @@ const defaultContextLength = 131_072;
 const defaultMaxOutputTokens = 32_768;
 
 function formatRequestErrorMessage(cause: unknown): string {
-  return cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。";
+  return cause instanceof ApiRequestError ? cause.message : t.value.requestFailed;
 }
 
 function createConnectionPayload(protocol: Protocol, baseUrl: string, apiKey: string) {
@@ -102,7 +103,7 @@ export function useModelConfig() {
       hasApiKey.value = config.hasApiKey;
       ready.value = true;
     } catch (cause) {
-      toastError("模型配置加载失败", formatRequestErrorMessage(cause));
+      toastError(t.value.modelLoadFailed, formatRequestErrorMessage(cause));
       ready.value = true;
     }
   }
@@ -110,11 +111,11 @@ export function useModelConfig() {
   async function fetchModels(): Promise<void> {
     if (loading.value) return;
     if (apiKey.value.trim() === "" && !hasApiKey.value) {
-      UI.toast("缺少 API Key", { type: "warning" });
+      UI.toast(t.value.noKey, { type: "warning" });
       return;
     }
     if (baseUrl.value.trim() === "") {
-      UI.toast("缺少 Base URL", { type: "warning" });
+      UI.toast(t.value.noUrl, { type: "warning" });
       return;
     }
 
@@ -136,13 +137,13 @@ export function useModelConfig() {
       const stillAvailable = result.items.some((model) => model.id === previousModelId);
       modelId.value = stillAvailable ? previousModelId : "";
       if (result.items.length === 0) {
-        UI.toast("暂无可用模型", { type: "warning", description: "请检查接入设置" });
+        UI.toast(t.value.noModels, { type: "warning", description: t.value.checkConnection });
       } else {
-        UI.toast("模型列表已获取", { description: "共 " + result.items.length + " 个模型" });
+        UI.toast(t.value.modelsLoaded, { description: t.value.modelsCount(result.items.length) });
       }
     } catch (cause) {
       if (currentSequence !== sequence) return;
-      toastError("模型列表获取失败", activeController.signal.aborted ? "获取超过 15 秒，请重试" : formatRequestErrorMessage(cause));
+      toastError(t.value.modelsFailed, activeController.signal.aborted ? t.value.modelsTimeout : formatRequestErrorMessage(cause));
     } finally {
       if (currentSequence === sequence) {
         if (timer !== undefined) clearTimeout(timer);
@@ -158,16 +159,16 @@ export function useModelConfig() {
   }
 
   function buildValidationErrorMessage(): string {
-    if (!validOutput.value) return "最大输出长度必须是正整数。";
+    if (!validOutput.value) return t.value.invalidOutput;
     if (selectedLimit.value !== null && contextLength.value > selectedLimit.value) {
-      return `上下文长度不能超过 ${selectedLimit.value} Tokens。`;
+      return t.value.contextLimit(selectedLimit.value);
     }
-    return "请先获取并选择模型，并填写有效的上下文长度。";
+    return t.value.selectFirst;
   }
 
   async function save(): Promise<boolean> {
     if (!canSave.value) {
-      UI.toast("模型配置不完整", { type: "warning", description: buildValidationErrorMessage() });
+      UI.toast(t.value.incompleteModel, { type: "warning", description: buildValidationErrorMessage() });
       return false;
     }
 
@@ -184,10 +185,10 @@ export function useModelConfig() {
       showKey.value = false;
       hasApiKey.value = result.config.hasApiKey;
       modelId.value = result.config.modelId;
-      UI.toast("模型设置已保存", { description: modelId.value });
+      UI.toast(t.value.modelSaved, { description: modelId.value });
       return true;
     } catch (cause) {
-      toastError("模型设置保存失败", formatRequestErrorMessage(cause));
+      toastError(t.value.modelSaveFailed, formatRequestErrorMessage(cause));
       return false;
     } finally {
       saving.value = false;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import TableActionIcon from './TableActionIcon.vue';
 const props = defineProps<{label:string; copyLabel?:string; disabled?:boolean}>();
@@ -30,15 +31,15 @@ onMounted(() => { document.addEventListener('pointerdown',outside); window.addEv
 onBeforeUnmount(() => { document.removeEventListener('pointerdown',outside); window.removeEventListener('resize',close); document.removeEventListener('scroll',close,true); });
 </script>
 <template>
-  <button ref="trigger" class="icon-button" :disabled="disabled" aria-haspopup="menu" :aria-label="`更多${props.label}操作`" :aria-expanded="open" @click="toggle"><TableActionIcon name="more" /></button>
+  <button ref="trigger" class="icon-button" :disabled="disabled" aria-haspopup="menu" :aria-label="t.moreActions(props.label)" :aria-expanded="open" @click="toggle"><TableActionIcon name="more" /></button>
   <Teleport to="body"><div v-if="open" ref="menu" class="popover-menu operation-menu open" role="menu" @keydown="move" :style="{left:left+'px',top:top+'px'}" @keydown.esc.stop="close" @keydown.tab="close">
     <button role="menuitem" @click="close();emit('copy')">
-      复制{{ copyLabel || label }}
+      {{ t.copy }}{{ copyLabel || label }}
       <TableActionIcon name="copy" />
     </button>
     <div class="separator" role="separator"/>
     <button role="menuitem" @click="close();emit('delete')">
-      删除{{ label }}
+      {{ t.deleteItem(label) }}
       <TableActionIcon name="delete" />
     </button>
   </div></Teleport>

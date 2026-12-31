@@ -1,3 +1,5 @@
+import { apiMessage } from "../common/i18n/errors";
+import { browserMessages } from "../common/i18n";
 import type { ApiErrorPayload } from "../common/api";
 import { ChatFailure, toolLabels, type ChatEvent, type ChatInput, type ChatLink } from "../common/chat";
 import { isPostSlug } from "@honoblog/markdown/characters";
@@ -16,11 +18,11 @@ function isLink(item: unknown): item is ChatLink {
 }
 
 function invalidResponseError(status: number, requestId?: string): ChatFailure {
-  return new ChatFailure("INVALID_RESPONSE", "无法识别回复格式，请重试。", true, status, requestId);
+  return new ChatFailure("INVALID_RESPONSE", browserMessages().invalidReply, true, status, requestId);
 }
 
 function interruptedStreamError(status: number, requestId?: string): ChatFailure {
-  return new ChatFailure("INTERRUPTED", "回复中断，请重试。", true, status, requestId);
+  return new ChatFailure("INTERRUPTED", browserMessages().interrupted, true, status, requestId);
 }
 
 async function createHttpFailure(response: Response): Promise<ChatFailure> {
@@ -28,9 +30,9 @@ async function createHttpFailure(response: Response): Promise<ChatFailure> {
   const isRateLimited = response.status === 429;
   const code = payload?.code ?? (isRateLimited ? "RATE_LIMITED" : "HTTP_ERROR");
   const retryable = payload?.retryable ?? (isRateLimited || (response.status >= 500 && code !== "MODEL_NOT_CONFIGURED"));
-  const fallbackMessage = isRateLimited ? "提问过于频繁，请稍后再试。" : "问答服务暂时不可用。";
+  const fallbackMessage = isRateLimited ? browserMessages().rateLimit : browserMessages().chatUnavailable;
   const requestId = payload?.requestId ?? response.headers.get("x-request-id") ?? undefined;
-  return new ChatFailure(code, payload?.message || fallbackMessage, retryable, response.status, requestId);
+  return new ChatFailure(code, apiMessage(code, payload?.message || fallbackMessage), retryable, response.status, requestId);
 }
 
 /**
@@ -105,7 +107,7 @@ export class ChatEventDecoder {
       }
       case "error": {
         if (typeof code === "string" && typeof message === "string" && typeof retryable === "boolean") {
-          throw new ChatFailure(code, message, retryable, this.context.status, this.context.requestId);
+          throw new ChatFailure(code, apiMessage(code, message), retryable, this.context.status, this.context.requestId);
         }
         throw this.invalid();
       }

@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { postsApi } from '../admin/api';
 import type { Post, Taxonomy } from '../admin/types';
@@ -17,7 +18,7 @@ export function useAdminPosts(trash = false) {
     maxPage: 1000,
     list: (query, signal) => postsApi.list(trash ? { ...query, trash: '1' } : query, signal),
     onLoaded: () => { selected.value = new Set(); },
-    errorTitle: trash ? '回收站加载失败' : '文章列表加载失败',
+    errorTitle: trash ? t.value.trashLoadFailed : t.value.postsLoadFailed,
   });
   const { result, loading, error } = table;
   function openAction(post: Post, kind: 'restore' | 'purge') {
@@ -32,7 +33,7 @@ export function useAdminPosts(trash = false) {
       if (kind === 'restore') await postsApi.restore(post, slug);
       else await postsApi.purge(post);
       if (lifetime.signal.aborted) return;
-      UI.toast(kind === 'restore' ? '文章已恢复为草稿' : '文章已彻底删除', { description: post.title });
+      UI.toast(kind === 'restore' ? t.value.restored : t.value.purged, { description: post.title });
       action.value = undefined;
       result.items = result.items.filter(item => item.id !== post.id);
       result.total--;
@@ -57,8 +58,8 @@ export function useAdminPosts(trash = false) {
       const data = await postsApi.get(post.id, lifetime.signal);
       if (lifetime.signal.aborted) return;
       await copyText(data.post.contentMarkdown);
-      UI.toast('文章正文已复制', { description: post.title });
-    } catch (cause) { if (!lifetime.signal.aborted) toastError('文章复制失败', cause); }
+      UI.toast(t.value.postCopied, { description: post.title });
+    } catch (cause) { if (!lifetime.signal.aborted) toastError(t.value.copyFailed, cause); }
   }
   async function confirmDelete() {
     if (busy.value || loading.value) return;
@@ -69,7 +70,7 @@ export function useAdminPosts(trash = false) {
       if (posts.length === 1) await postsApi.remove(posts[0]!.id, posts[0]!.version);
       else await postsApi.bulkDelete(posts.map(({ id, version }) => ({ id, version })));
       if (lifetime.signal.aborted) return;
-      UI.toast('文章已移入回收站', { description: posts.length === 1 ? posts[0]!.title : `共 ${posts.length} 篇文章` });
+      UI.toast(t.value.trashed, { description: posts.length === 1 ? posts[0]!.title : t.value.postCount(posts.length) });
       deleting.value = [];
       const page = result.items.length === posts.length ? Math.max(1, result.page - 1) : result.page;
       await table.load(page);
@@ -79,7 +80,7 @@ export function useAdminPosts(trash = false) {
         result.total = Math.max(0, result.total - ids.size);
         selected.value.clear();
       }
-    } catch (cause) { toastError('文章删除失败', cause); }
+    } catch (cause) { toastError(t.value.deleteFailed, cause); }
     finally { busy.value = false; }
   }
   onMounted(async () => {

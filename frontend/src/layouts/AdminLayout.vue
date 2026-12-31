@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../common/i18n/admin";
 import { toastError } from "../common/ui";
 import { defaultAvatarUrl } from "../common/site";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -16,21 +17,21 @@ const quickInput = ref<HTMLInputElement|null>(null), quick = ref<HTMLElement|nul
 const narrow = matchMedia('(max-width: 1023px)'), mobile = ref(narrow.matches);
 try { collapsed.value = localStorage.getItem('blog-admin-sidebar') === 'collapsed'; } catch { /* 默认展开 */ }
 const user = computed(()=>session.user);
-const navigation = [
-  { section:'管理', path:'/admin', title:'管理概览', detail:'阅读、评论与访客统计', icon:'icon-pantone' },
-  { path:'/admin/posts', title:'文章管理', detail:'筛选、复制、删除和发布文章', icon:'icon-file-list' },
-  { path:'/admin/comments', title:'评论管理', detail:'审核、屏蔽与恢复评论', icon:'icon-contacts-book' },
-  { path:'/admin/usage-logs', title:'使用日志', detail:'AI 问答记录、Token 用量与用户统计', icon:'icon-timer' },
-  { section:'设置', path:'/admin/friends', title:'友链管理', detail:'添加和排序朋友站点', icon:'icon-hearts' },
-  { path:'/admin/projects', title:'项目管理', detail:'展示和隐藏项目', icon:'icon-flask' },
-  { path:'/admin/pages/about', title:'关于内容', detail:'修改个人介绍', icon:'icon-ghost' },
-  { path:'/admin/settings', title:'站点设置', detail:'基础、Hero、外观、评论与赞赏', icon:'icon-t-box' },
-  { section:'维护', path:'/admin/trash', title:'回收站', detail:'恢复或彻底删除已移除的文章', icon:'trash' },
-];
-const pages = [...navigation, { path:'/admin/posts/new', title:'新建文章', detail:'编辑 Markdown 与发布设置' },
-  { path:'/admin/settings#settings-data', title:'导入与导出', detail:'导出数据与增量导入 JSON 文件' },
-  { path:'/admin/settings#settings-ai', title:'AI 模型', detail:'协议、模型、思考等级和上下文' }];
-const filteredPages = computed(()=>pages.filter(page=>`${page.title} ${page.detail}`.toLowerCase().includes(quickQuery.value.trim().toLowerCase())));
+const navigation = computed(() => [
+  { section:t.value.manage, path:'/admin', title:t.value.overview, detail:t.value.overviewDetail, icon:'icon-pantone' },
+  { path:'/admin/posts', title:t.value.posts, detail:t.value.postsDetail, icon:'icon-file-list' },
+  { path:'/admin/comments', title:t.value.comments, detail:t.value.commentsDetail, icon:'icon-contacts-book' },
+  { path:'/admin/usage-logs', title:t.value.usageLogs, detail:t.value.logsDetail, icon:'icon-timer' },
+  { section:t.value.setup, path:'/admin/friends', title:t.value.friends, detail:t.value.friendsDetail, icon:'icon-hearts' },
+  { path:'/admin/projects', title:t.value.projects, detail:t.value.projectsDetail, icon:'icon-flask' },
+  { path:'/admin/pages/about', title:t.value.about, detail:t.value.aboutDetail, icon:'icon-ghost' },
+  { path:'/admin/settings', title:t.value.settings, detail:t.value.settingsDetail, icon:'icon-t-box' },
+  { section:t.value.maintenance, path:'/admin/trash', title:t.value.trash, detail:t.value.trashDetail, icon:'trash' },
+]);
+const pages = computed(() => [...navigation.value, { path:'/admin/posts/new', title:t.value.newPost, detail:t.value.newPostDetail },
+  { path:'/admin/settings#settings-data', title:t.value.transfer, detail:t.value.transferDetail },
+  { path:'/admin/settings#settings-ai', title:t.value.ai, detail:t.value.aiDetail }]);
+const filteredPages = computed(()=>pages.value.filter(page=>`${page.title} ${page.detail}`.toLowerCase().includes(quickQuery.value.trim().toLowerCase())));
 function resize() { mobile.value=narrow.matches; drawer.value=false; }
 useFocusTrap(drawer,sidebar,()=>drawer.value=false);
 useFocusTrap(quickOpen,quick,()=>quickOpen.value=false,quickInput);
@@ -63,7 +64,7 @@ function goFirst(event: KeyboardEvent) {
 }
 async function logout() {
   try { await logoutSession(); await router.push('/admin/login'); }
-  catch (cause) { toastError('退出登录失败',cause); }
+  catch (cause) { toastError(t.value.logoutFailed,cause); }
 }
 watch(()=>router.currentRoute.value.path,()=>{ drawer.value=false; quickOpen.value=false; });
 onMounted(()=>{
@@ -81,7 +82,7 @@ onBeforeUnmount(()=>{
 <template>
   <div :class="{'admin-sidebar-collapsed':collapsed && !mobile}">
     <div class="admin-sidebar-overlay" :class="{show:drawer}" @click="drawer=false"/>
-    <aside ref="sidebar" class="admin-sidebar" :class="{open:drawer}" :inert="(mobile&&!drawer)||quickOpen" aria-label="后台导航" :role="drawer?'dialog':undefined" :aria-modal="drawer || undefined">
+    <aside ref="sidebar" class="admin-sidebar" :class="{open:drawer}" :inert="(mobile&&!drawer)||quickOpen" :aria-label="t.navigation" :role="drawer?'dialog':undefined" :aria-modal="drawer || undefined">
       <nav class="admin-nav">
         <template v-for="(page,i) in navigation" :key="page.path">
           <div v-if="page.section" class="admin-nav-label" :class="{'admin-nav-label-spaced':i>0}">{{page.section}}</div>
@@ -93,23 +94,23 @@ onBeforeUnmount(()=>{
         </template>
       </nav>
       <div class="admin-sidebar-bottom">
-        <a class="back-blog" href="/" target="_blank" rel="noopener" aria-label="返回博客"><i class="iconfont icon-arrow-left-up"/><span>返回博客</span><i class="iconfont icon-external-link"/></a>
-        <button class="back-blog admin-logout" type="button" aria-label="退出登录" @click="logout"><i class="iconfont icon-close"/><span>退出登录</span></button>
-        <div class="theme-wrap"><ThemeSwitch label="后台主题" :preference="theme" @change="applyTheme" /></div>
+        <a class="back-blog" href="/" target="_blank" rel="noopener" :aria-label="t.back"><i class="iconfont icon-arrow-left-up"/><span>{{ t.back }}</span><i class="iconfont icon-external-link"/></a>
+        <button class="back-blog admin-logout" type="button" :aria-label="t.logout" @click="logout"><i class="iconfont icon-close"/><span>{{ t.logout }}</span></button>
+        <div class="theme-wrap"><ThemeSwitch :label="t.theme" :preference="theme" @change="applyTheme" /></div>
       </div>
     </aside>
     <header class="admin-topbar" :inert="drawer||quickOpen">
-      <div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" aria-label="收起或展开后台导航" :aria-expanded="mobile?drawer:!collapsed" @click="toggleSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><RouterLink class="admin-topbar-brand" to="/admin"><img :src="defaultAvatarUrl" alt="HonoBlog"><strong>Blog Admin</strong></RouterLink></div>
-      <div class="admin-topbar-right"><button class="admin-search-trigger" type="button" aria-label="搜索后台功能（Ctrl K）" @click="openQuick"><i class="iconfont icon-search"/></button><RouterLink class="admin-avatar-link" to="/admin/settings" :aria-label="`${user?.displayName || user?.login || '管理员'}的设置`"><UserAvatar class="admin-avatar" :src="user?.avatarUrl ?? null"/><span class="admin-user-name">{{user?.displayName || user?.login}}</span></RouterLink></div>
+      <div class="admin-topbar-left"><button class="circle-button admin-menu-trigger" type="button" :aria-label="t.toggleNav" :aria-expanded="mobile?drawer:!collapsed" @click="toggleSidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><RouterLink class="admin-topbar-brand" to="/admin"><img :src="defaultAvatarUrl" alt="HonoBlog"><strong>Blog Admin</strong></RouterLink></div>
+      <div class="admin-topbar-right"><button class="admin-search-trigger" type="button" :aria-label="t.searchShortcut" @click="openQuick"><i class="iconfont icon-search"/></button><RouterLink class="admin-avatar-link" to="/admin/settings" :aria-label="t.userSettings(user?.displayName || user?.login || t.administrator)"><UserAvatar class="admin-avatar" :src="user?.avatarUrl ?? null"/><span class="admin-user-name">{{user?.displayName || user?.login}}</span></RouterLink></div>
     </header>
     <main class="admin-main" id="admin-main" :inert="drawer||quickOpen">
       <div class="admin-route" :key="$route.path"><RouterView /></div>
     </main>
     <div v-if="quickOpen" class="admin-modal-root open">
       <div class="admin-modal-overlay" @click="quickOpen=false"/>
-      <section ref="quick" class="admin-modal-content admin-quick" role="dialog" aria-modal="true" aria-label="快速前往">
-        <div class="admin-quick-input"><i class="iconfont icon-search"/><input ref="quickInput" v-model="quickQuery" class="form-control" placeholder="搜索管理页面…" aria-label="搜索管理页面" @keydown.enter="goFirst"></div>
-        <div class="admin-quick-results"><RouterLink v-for="page in filteredPages" :key="page.path" :to="page.path" @click="quickOpen=false"><strong>{{page.title}}</strong><span>{{page.detail}}</span></RouterLink><p v-if="!filteredPages.length">没有匹配的管理页面</p></div>
+      <section ref="quick" class="admin-modal-content admin-quick" role="dialog" aria-modal="true" :aria-label="t.quick">
+        <div class="admin-quick-input"><i class="iconfont icon-search"/><input ref="quickInput" v-model="quickQuery" class="form-control" :placeholder="t.searchPlaceholder" :aria-label="t.searchPages" @keydown.enter="goFirst"></div>
+        <div class="admin-quick-results"><RouterLink v-for="page in filteredPages" :key="page.path" :to="page.path" @click="quickOpen=false"><strong>{{page.title}}</strong><span>{{page.detail}}</span></RouterLink><p v-if="!filteredPages.length">{{ t.noPages }}</p></div>
       </section>
     </div>
   </div>

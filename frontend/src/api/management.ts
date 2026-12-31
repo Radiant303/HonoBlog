@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { request, json } from './request';
 import { ApiRequestError } from '../common/api';
 import type { Paged, SiteSettings } from '../common/types';
@@ -13,7 +14,7 @@ function checkedSettings<T extends Omit<SiteConfiguration, 'oauth'>>(data: T): T
       !settings.reward || typeof settings.reward !== 'object' || Array.isArray(settings.reward) ||
       !signature || !['auto', 'draw', 'upload'].includes(signature.mode) ||
       !Array.isArray(signature.paths) || signature.paths.some(path => typeof path?.d !== 'string')) {
-    throw new ApiRequestError('INVALID_SETTINGS', '站点设置数据不完整，请重新加载。');
+    throw new ApiRequestError('INVALID_SETTINGS', t.value.invalidSettings);
   }
   return data;
 }
@@ -26,7 +27,7 @@ export const management = {
   saveAbout: (form:AboutForm) => request<AboutForm & { contentHtml: string }>('/api/admin/pages/about',json('PUT',form)),
   settings: async (signal:AbortSignal) => {
     const data = checkedSettings(await request<SiteConfiguration>('/api/admin/settings',{signal}));
-    if (typeof data.oauth?.configured !== 'boolean') throw new ApiRequestError('INVALID_SETTINGS', '登录配置不完整，请重新加载。');
+    if (typeof data.oauth?.configured !== 'boolean') throw new ApiRequestError('INVALID_SETTINGS', t.value.invalidLogin);
     return data;
   },
   saveSettings: async (settings:SiteSettings,version:number) =>

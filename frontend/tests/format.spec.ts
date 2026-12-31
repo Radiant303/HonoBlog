@@ -30,11 +30,11 @@ describe("public dates, paths and themes", () => {
   });
   it("uses Beijing calendar boundaries for filter presets", () => {
     const now = new Date("2025-12-31T16:00:00Z");
-    expect(beijingDateRange("今天", now)).toEqual({ from: "2026-01-01T00:00:00", to: "2026-01-01T23:59:59" });
-    expect(beijingDateRange("本周", now)).toEqual({ from: "2025-12-29T00:00:00", to: "2026-01-04T23:59:59" });
-    expect(beijingDateRange("本月", now)).toEqual({ from: "2026-01-01T00:00:00", to: "2026-01-31T23:59:59" });
-    expect(beijingDateRange("7 天", now).from).toBe("2025-12-26T00:00:00");
-    expect(beijingDateRange("30 天", now).from).toBe("2025-12-03T00:00:00");
+    expect(beijingDateRange("today", now)).toEqual({ from: "2026-01-01T00:00:00", to: "2026-01-01T23:59:59" });
+    expect(beijingDateRange("week", now)).toEqual({ from: "2025-12-29T00:00:00", to: "2026-01-04T23:59:59" });
+    expect(beijingDateRange("month", now)).toEqual({ from: "2026-01-01T00:00:00", to: "2026-01-31T23:59:59" });
+    expect(beijingDateRange("sevenDays", now).from).toBe("2025-12-26T00:00:00");
+    expect(beijingDateRange("thirtyDays", now).from).toBe("2025-12-03T00:00:00");
   });
   it("computes Beijing calendar progress with five decimal places", () => {
     const progress = dateProgress(new Date("2026-07-01T12:00:00+08:00"));

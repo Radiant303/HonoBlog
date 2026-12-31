@@ -1,3 +1,4 @@
+import { browserMessages } from "../common/i18n";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { fetchHealth } from "../api/health";
 import { ApiRequestError, type HealthResponse } from "../common/api";
@@ -21,7 +22,7 @@ export function useHealthCheck() {
       if (signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) return;
       error.value = caught instanceof ApiRequestError
         ? caught
-        : new ApiRequestError("UNKNOWN_ERROR", "健康检查发生未知错误。");
+        : new ApiRequestError("UNKNOWN_ERROR", browserMessages().healthError);
     }
   }
 

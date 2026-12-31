@@ -1,17 +1,18 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { management } from '../api/management';
 import type { LinkDraft, LinkKind, LinkRecord } from '../common/management';
 import { UI, toastError } from '../common/ui';
 
 function formatLinkSuccessMessage(label: string, record: LinkRecord | undefined, shouldRemove: boolean, currentId: number): string {
-  if (shouldRemove) return `${label}已删除`;
-  if (record) return `${label}${record.visible ? '已隐藏' : '已展示'}`;
-  return `${label}${currentId !== 0 ? '已更新' : '已添加'}`;
+  if (shouldRemove) return t.value.linkDeleted(label);
+  if (record) return t.value.linkVisibility(label, record.visible);
+  return t.value.linkSaved(label, currentId !== 0);
 }
 
 export function useLinks(kind: LinkKind) {
-  const label = kind === 'projects' ? '项目' : '友链';
-  const imageLabel = kind === 'projects' ? '封面' : '头像';
+  const label = kind === 'projects' ? t.value.project : t.value.friend;
+  const imageLabel = kind === 'projects' ? t.value.cover : t.value.avatar;
   const records = ref<LinkRecord[]>([]);
   const page = ref(1);
   const more = ref(false);
@@ -51,8 +52,8 @@ export function useLinks(kind: LinkKind) {
       more.value = result.hasMore;
     } catch (cause) {
       if (activeRequest.signal.aborted) return;
-      error.value = cause instanceof Error ? cause.message : `${label}列表加载失败`;
-      toastError(`${label}列表加载失败`, cause);
+      error.value = cause instanceof Error ? cause.message : t.value.linksFailed(label);
+      toastError(t.value.linksFailed(label), cause);
     } finally {
       if (activeRequest === requestController) loading.value = false;
     }
@@ -90,7 +91,7 @@ export function useLinks(kind: LinkKind) {
       const targetPage = !record && id.value === 0 ? 1 : page.value;
       await load(targetPage);
     } catch (cause) {
-      toastError(`${label}${shouldRemove ? '删除失败' : '保存失败'}`, cause);
+      toastError(t.value.linkError(label, shouldRemove), cause);
       removing.value = undefined;
     } finally {
       busy.value = false;

@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { ref } from 'vue';
 import { useAdminTable } from './useAdminTable';
 import { reviewApi } from '../api/review';
@@ -23,9 +24,9 @@ const blank = () => ({ author: '', article: '', content: '', status: '', from: '
 type ReviewStatus = ManagedComment['status'] | 'deleted';
 
 function formatReviewSuccessTitle(items: ManagedComment[], status: ReviewStatus): string {
-  if (status === 'deleted') return '评论已删除';
-  if (status === 'spam') return '评论已屏蔽';
-  return items[0]?.status === 'spam' ? '评论已恢复' : '评论已通过';
+  if (status === 'deleted') return t.value.commentDeleted;
+  if (status === 'spam') return t.value.blocked;
+  return items[0]?.status === 'spam' ? t.value.commentRestored : t.value.approved;
 }
 
 export function useReview() {
@@ -50,7 +51,7 @@ export function useReview() {
         : [];
       if (detail.value) detail.value = data.items.find((row) => row.id === detail.value?.id);
     },
-    errorTitle: '评论列表加载失败',
+    errorTitle: t.value.commentsFailed,
   });
   const { applied, result, loading, error } = table;
 
@@ -102,7 +103,7 @@ export function useReview() {
       counterRequest++;
       deleting.value = [];
       UI.toast(formatReviewSuccessTitle(items, status), {
-        description: response.updated > 1 ? '共 ' + response.updated + ' 条评论' : undefined,
+        description: response.updated > 1 ? t.value.commentsCount(response.updated) : undefined,
       });
       if (table.signal()?.aborted) return;
       // 审核期间如已切换筛选或页码，不把旧页的变更套到新结果上。
@@ -110,7 +111,7 @@ export function useReview() {
       else if (loading.value) await table.retry();
       else await table.refresh();
     } catch (cause) {
-      toastError(status === 'deleted' ? '评论删除失败' : '评论审核失败', cause);
+      toastError(status === 'deleted' ? t.value.commentDeleteFailed : t.value.moderationFailed, cause);
       deleting.value = [];
       if (cause instanceof ApiRequestError && cause.status === 409 && !source?.aborted) {
         await table.refresh();
@@ -125,9 +126,9 @@ export function useReview() {
     busy.value = true;
     try {
       await copyText(row.content);
-      UI.toast('评论内容已复制');
+      UI.toast(t.value.commentCopied);
     } catch (cause) {
-      toastError('评论复制失败', cause);
+      toastError(t.value.commentCopyFailed, cause);
     } finally {
       busy.value = false;
     }

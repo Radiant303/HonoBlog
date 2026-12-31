@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useMessages } from "../common/i18n";
 import { computed } from "vue";
 import type { ApiRequestError, HealthResponse } from "../common/api";
+
+const t = useMessages();
 
 const props = defineProps<{ health: HealthResponse | null; error: ApiRequestError | null }>();
 const emit = defineEmits<{ retry: [] }>();
@@ -22,38 +25,38 @@ const state = computed(() => {
     <div class="health-heading">
       <div>
         <p class="card-label">GET /api/health</p>
-        <h2 id="health-title">后端健康状态</h2>
+        <h2 id="health-title">{{ t.health }}</h2>
       </div>
       <span class="status-dot" aria-hidden="true" />
     </div>
 
     <div class="status-content" aria-live="polite">
-      <p v-if="state === 'loading'" class="status-message">正在检查后端与数据库…</p>
+      <p v-if="state === 'loading'" class="status-message">{{ t.checkingHealth }}</p>
 
       <template v-else-if="state === 'success' && health">
-        <p class="status-message">后端连接正常，SQLite 可用。</p>
+        <p class="status-message">{{ t.healthy }}</p>
         <dl class="health-details">
           <div>
-            <dt>迁移版本</dt>
+            <dt>{{ t.migration }}</dt>
             <dd>{{ health.migrationVersion }}</dd>
           </div>
           <div>
-            <dt>请求标识</dt>
+            <dt>{{ t.requestId }}</dt>
             <dd>{{ health.requestId }}</dd>
           </div>
         </dl>
       </template>
 
       <template v-else-if="error">
-        <p class="status-message">后端连接失败。</p>
+        <p class="status-message">{{ t.unhealthy }}</p>
         <p class="error-message">{{ error.message }}</p>
         <dl class="health-details">
           <div>
-            <dt>错误代码</dt>
+            <dt>{{ t.errorCode }}</dt>
             <dd>{{ error.code }}</dd>
           </div>
           <div v-if="error.requestId">
-            <dt>请求标识</dt>
+            <dt>{{ t.requestId }}</dt>
             <dd>{{ error.requestId }}</dd>
           </div>
         </dl>
@@ -61,7 +64,7 @@ const state = computed(() => {
     </div>
 
     <button class="retry-button" type="button" :disabled="state === 'loading'" @click="emit('retry')">
-      {{ state === "loading" ? "检查中…" : "重新检查" }}
+      {{ state === "loading" ? t.checking : t.checkAgain }}
     </button>
   </section>
 </template>

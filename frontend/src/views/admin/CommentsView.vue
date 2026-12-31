@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import AdminSkeleton from "../../components/admin/AdminSkeleton.vue";
 import TableFilters from '../../components/admin/TableFilters.vue';
 import { computed, ref } from 'vue';
@@ -18,9 +19,9 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog.vue';
 import UserAvatar from '../../components/shared/UserAvatar.vue';
 const { filters, result, selected, detail, deleting, busy, loading, initialLoading, refreshing, firstResult,
   error, copy, review, search, paging, paginate, retry } = useReview();
-const labels = { author:'评论者',content:'评论内容',ip:'IP 地址',article:'所属文章',status:'状态',time:'提交时间' };
+const labels = { author:t.value.commenter,content:t.value.content,ip:t.value.ip,article:t.value.parentPost,status:t.value.status,time:t.value.submittedAt };
 const show = ref({author:true,content:true,ip:true,article:true,status:true,time:true});
-const statuses = { pending:'待审核', approved:'已通过', spam:'已屏蔽' };
+const statuses = { pending:t.value.pending, approved:t.value.approvedStatus, spam:t.value.spam };
 const rows = computed(() => result.items.filter(row => selected.value.includes(row.id)));
 
 function openDetail(row: ManagedComment, event: MouseEvent) {
@@ -34,32 +35,32 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
 </script>
 <template>
   <div class="table-page comment-page" :class="{ paging }">
-    <div class="admin-page-head"><h1>评论管理</h1></div>
+    <div class="admin-page-head"><h1>{{ t.comments }}</h1></div>
     <div class="admin-content"><section class="admin-card">
-      <TableFilters v-model:columns="show" label="评论筛选" :labels="labels" :loading="loading" @search="search">
+      <TableFilters v-model:columns="show" :label="t.commentFilters" :labels="labels" :loading="loading" @search="search">
         <TimeRange v-model:from="filters.from" v-model:to="filters.to" />
-        <input class="form-control" v-model="filters.author" aria-label="搜索评论者" placeholder="搜索评论者…" maxlength="200">
-        <input class="form-control" v-model="filters.content" aria-label="搜索评论内容" placeholder="搜索评论内容…" maxlength="200">
-        <input class="form-control" v-model="filters.article" aria-label="搜索文章" placeholder="搜索文章…" maxlength="200">
-        <AdminSelect id="filter-status" v-model="filters.status" faceted label="评论状态" search-label="搜索评论状态" :options="statuses"/>
+        <input class="form-control" v-model="filters.author" :aria-label="t.searchAuthor" :placeholder="t.authorPlaceholder" maxlength="200">
+        <input class="form-control" v-model="filters.content" :aria-label="t.searchComment" :placeholder="t.commentPlaceholder" maxlength="200">
+        <input class="form-control" v-model="filters.article" :aria-label="t.searchPosts" :placeholder="t.postPlaceholder" maxlength="200">
+        <AdminSelect id="filter-status" v-model="filters.status" faceted :label="t.commentStatus" :search-label="t.searchStatus" :options="statuses"/>
       </TableFilters>
-      <div v-if="selected.length" class="bulk-bar show" role="toolbar" aria-label="批量操作" :inert="refreshing">
-        <button class="bulk-clear" aria-label="取消选择" @click="selected=[]"><i class="iconfont icon-close"/></button>
-        <span class="bulk-separator"/><span class="bulk-summary"><strong class="bulk-count">{{selected.length}}</strong>条评论已选择</span>
-        <span class="bulk-separator"/><button class="bulk-action danger" aria-label="删除所选评论" :disabled="loading || busy" @click="deleting=rows"><TableActionIcon name="delete" stroke-width="1.8" /></button>
+      <div v-if="selected.length" class="bulk-bar show" role="toolbar" :aria-label="t.bulk" :inert="refreshing">
+        <button class="bulk-clear" :aria-label="t.deselect" @click="selected=[]"><i class="iconfont icon-close"/></button>
+        <span class="bulk-separator"/><span class="bulk-summary"><strong class="bulk-count">{{selected.length}}</strong>{{ t.commentsSelected(selected.length) }}</span>
+        <span class="bulk-separator"/><button class="bulk-action danger" :aria-label="t.deleteComments" :disabled="loading || busy" @click="deleting=rows"><TableActionIcon name="delete" stroke-width="1.8" /></button>
       </div>
-      <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="retry">重新加载</button></p>
-      <span v-if="refreshing" class="sr-only" role="status">正在更新评论…</span>
+      <p v-if="error" class="admin-error" role="alert">{{error}} <button @click="retry">{{ t.reload }}</button></p>
+      <span v-if="refreshing" class="sr-only" role="status">{{ t.updatingComments }}</span>
       <div class="table-wrap" :class="{ refreshing }" :aria-busy="loading">
         <table class="admin-table review-table" :inert="refreshing">
           <thead><tr>
-          <th class="check-cell" style="--column-width:44px"><input type="checkbox" aria-label="全选" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
-          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="actions-column">操作</th>
+          <th class="check-cell" style="--column-width:44px"><input type="checkbox" :aria-label="t.selectAll" :disabled="loading" :checked="!!rows.length && rows.length===result.items.length" :indeterminate="!!rows.length && rows.length<result.items.length" @change="selected=rows.length===result.items.length?[]:result.items.map(r=>r.id)"></th>
+          <template v-for="(label,key) in labels" :key="key"><th v-if="show[key]" :class="key">{{label}}</th></template><th class="actions-column">{{ t.actions }}</th>
         </tr></thead>
-        <AdminSkeleton v-if="initialLoading" kind="table" label="正在加载评论…" :columns="show" :page-size="result.pageSize" />
+        <AdminSkeleton v-if="initialLoading" kind="table" :label="t.loadingComments" :columns="show" :page-size="result.pageSize" />
         <tbody v-else :class="{ 'enter-rows': firstResult }">
           <tr v-for="(row,index) in result.items" :style="{ '--item': index }" :key="row.id" :class="{selected:selected.includes(row.id)}">
-            <td class="check-cell"><input type="checkbox" v-model="selected" :disabled="loading" :value="row.id" :aria-label="`选择 ${row.author} 的评论`"></td>
+            <td class="check-cell"><input type="checkbox" v-model="selected" :disabled="loading" :value="row.id" :aria-label="t.selectComment(row.author)"></td>
             <td v-if="show.author" class="review-author-cell"><div class="comment-author"><UserAvatar class="comment-avatar" :src="row.avatar" /><div><strong>{{row.author}}</strong><span v-if="row.login">@{{row.login}}</span></div></div></td>
             <td v-if="show.content" class="review-message" @click="openDetail(row, $event)">
               <button type="button" class="comment-content" aria-haspopup="dialog">
@@ -72,20 +73,20 @@ function openDetail(row: ManagedComment, event: MouseEvent) {
             <td v-if="show.status"><span class="badge" :class="{'badge-success':row.status==='approved','badge-warning':row.status==='pending','badge-danger':row.status==='spam'}">{{statuses[row.status]}}</span></td>
             <td v-if="show.time" class="text-secondary">{{formatAdminDate(row.createdAt)}}</td>
             <td class="review-actions"><div class="table-actions">
-              <a class="icon-button" :href="row.path+'#comments'" target="_blank" rel="noopener noreferrer" aria-label="查看文章"><TableActionIcon name="view" /></a>
-              <button class="icon-button" :class="row.status==='approved'?'spam':'approved'" :disabled="busy || loading" :aria-label="row.status==='approved'?'屏蔽评论':'通过评论'" @click="review([row],row.status==='approved'?'spam':'approved')"><TableActionIcon :name="row.status==='approved'?'spam':'approved'" /></button>
-              <RowMenu label="评论" :disabled="loading" @copy="copy(row)" @delete="deleting=[row]" />
+              <a class="icon-button" :href="row.path+'#comments'" target="_blank" rel="noopener noreferrer" :aria-label="t.viewPost"><TableActionIcon name="view" /></a>
+              <button class="icon-button" :class="row.status==='approved'?'spam':'approved'" :disabled="busy || loading" :aria-label="row.status==='approved'?t.block:t.approve" @click="review([row],row.status==='approved'?'spam':'approved')"><TableActionIcon :name="row.status==='approved'?'spam':'approved'" /></button>
+              <RowMenu :label="t.comment" :disabled="loading" @copy="copy(row)" @delete="deleting=[row]" />
             </div></td>
           </tr>
         </tbody></table>
-        <p class="table-empty" v-if="!initialLoading && !result.items.length && !error">没有找到符合筛选条件的评论。</p>
+        <p class="table-empty" v-if="!initialLoading && !result.items.length && !error">{{ t.noComments }}</p>
       </div>
     </section></div>
     <TableFooter :page="result.page" :total="result.total" :page-size="result.pageSize" :loading="initialLoading" :inert="refreshing && !paging"
       @change="paginate" />
     <CommentDetail v-if="detail" :comment="detail" :status-label="statuses[detail.status]"
       :busy="busy" @copy="copy" @close="detail=undefined" />
-    <ConfirmDialog v-if="deleting.length" :title="`删除 ${deleting.length} 条评论？`" text="评论及其回复将在公开页面隐藏。" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />
+    <ConfirmDialog v-if="deleting.length" :title="t.deleteCommentCount(deleting.length)" :text="t.deleteWarning" :busy="busy" @confirm="review(deleting,'deleted')" @cancel="deleting=[]" />
   </div>
 </template>
 <style scoped>

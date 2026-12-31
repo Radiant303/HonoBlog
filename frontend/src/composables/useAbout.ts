@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 import { useMarkdownPreview } from './useMarkdownPreview';
@@ -26,7 +27,7 @@ export function useAbout() {
     if (!draft.value) return true;
     if (busy.value) return false;
     if (!dirty.value) return true;
-    return window.confirm('关于内容尚未保存，确认离开？');
+    return window.confirm(t.value.leaveAbout);
   });
 
   function syncSavedPage(response: AboutForm & { contentHtml: string }): void {
@@ -46,8 +47,8 @@ export function useAbout() {
       syncSavedPage(response);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      error.value = cause instanceof Error ? cause.message : '关于内容加载失败';
-      toastError('关于内容加载失败', cause);
+      error.value = cause instanceof Error ? cause.message : t.value.aboutLoadFailed;
+      toastError(t.value.aboutLoadFailed, cause);
     } finally {
       busy.value = false;
     }
@@ -62,10 +63,10 @@ export function useAbout() {
     try {
       const response = await management.saveAbout(currentDraft);
       syncSavedPage(response);
-      UI.toast('关于内容已更新');
+      UI.toast(t.value.aboutSaved);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      toastError('关于内容保存失败', cause);
+      toastError(t.value.aboutSaveFailed, cause);
     } finally {
       busy.value = false;
     }

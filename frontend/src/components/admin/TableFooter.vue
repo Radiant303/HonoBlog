@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import AdminSelect from './AdminSelect.vue';
 import { computed } from 'vue';
 import { ADMIN_PAGE_SIZES } from '../../common/types';
@@ -19,30 +20,30 @@ const pages = computed<(number | '…')[]>(() => {
 <template>
   <footer class="table-footer">
     <div class="page-summary">
-      <span class="page-total">总计：<strong>{{ total.toLocaleString('zh-CN') }}</strong></span>
+      <span class="page-total">{{ t.total }}<strong>{{ total.toLocaleString(t.locale) }}</strong></span>
       <div class="page-size">
-        <label for="page-size" class="page-size-label">每页行数</label>
-        <AdminSelect compact id="page-size" label="每页行数" :model-value="String(pageSize)" :options="sizeOptions" :disabled="loading" @update:model-value="emit('change', 1, Number($event))" />
+        <label for="page-size" class="page-size-label">{{ t.pageSizeLabel }}</label>
+        <AdminSelect compact id="page-size" :label="t.pageSizeLabel" :model-value="String(pageSize)" :options="sizeOptions" :disabled="loading" @update:model-value="emit('change', 1, Number($event))" />
       </div>
     </div>
-    <nav class="pagination" aria-label="分页">
-      <button type="button" class="page-button page-edge" aria-label="第一页" :disabled="loading || page <= 1" @click="emit('change', 1)">
+    <nav class="pagination" :aria-label="t.pagination">
+      <button type="button" class="page-button page-edge" :aria-label="t.first" :disabled="loading || page <= 1" @click="emit('change', 1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 7-5 5 5 5m7-10-5 5 5 5"/></svg>
       </button>
-      <button type="button" class="page-button" aria-label="上一页" :disabled="loading || page <= 1" @click="emit('change', page-1)">
+      <button type="button" class="page-button" :aria-label="t.previous" :disabled="loading || page <= 1" @click="emit('change', page-1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
       </button>
       <span class="page-position" aria-live="polite">{{ page }} / {{ count }}</span>
       <template v-for="(n, index) in pages" :key="n === '…' ? 'gap-' + index : n">
         <span v-if="n === '…'" class="page-ellipsis" aria-hidden="true">...</span>
         <button v-else type="button" class="page-button page-number" :class="{ active: page === n }"
-          :aria-label="`第 ${n} 页`" :aria-current="page === n ? 'page' : undefined" :disabled="loading"
+          :aria-label="t.page(n)" :aria-current="page === n ? 'page' : undefined" :disabled="loading"
           @click="n !== page && emit('change', n)">{{ n }}</button>
       </template>
-      <button type="button" class="page-button" aria-label="下一页" :disabled="loading || page >= count" @click="emit('change', page+1)">
+      <button type="button" class="page-button" :aria-label="t.next" :disabled="loading || page >= count" @click="emit('change', page+1)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
-      <button type="button" class="page-button page-edge" aria-label="最后一页" :disabled="loading || page >= count" @click="emit('change', count)">
+      <button type="button" class="page-button page-edge" :aria-label="t.last" :disabled="loading || page >= count" @click="emit('change', count)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7 5 5-5 5m7-10 5 5-5 5"/></svg>
       </button>
     </nav>

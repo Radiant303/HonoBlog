@@ -1,3 +1,4 @@
+import type { Locale } from "../common/i18n";
 import type { Heading } from "../common/types";
 import { renderedHeadings, replaceHtmlTags } from "@honoblog/markdown/rendered-html";
 import { siteBaseUrl, withoutTrailingSlashes } from "./sitePath";
@@ -11,20 +12,26 @@ export function formatAdminDate(value: string): string {
   return beijingDateTime(value).slice(0, 16).replace("T", " ");
 }
 
-export function formatCommentDate(value: string): string {
-  return new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
+export function formatCommentDate(value: string, locale: Locale = "zh-CN"): string {
+  return new Date(value).toLocaleString(locale, { timeZone: "Asia/Shanghai" });
 }
 
-export function formatPostDate(value: string): string {
+export function formatPostDate(value: string, locale: Locale = "zh-CN"): string {
   const date = new Date(value);
-  const parts = new Intl.DateTimeFormat("zh-CN", {
+  if (locale === "en-US") {
+    return date.toLocaleDateString(locale, { timeZone: "Asia/Shanghai", dateStyle: "full" });
+  }
+  const parts = new Intl.DateTimeFormat(locale, {
     year: "2-digit", month: "numeric", day: "numeric", weekday: "long", timeZone: "Asia/Shanghai",
   }).formatToParts(date);
   const findPartValue = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
   return `${findPartValue("year")} 年 ${findPartValue("month")} 月 ${findPartValue("day")} 日 ${findPartValue("weekday")}`;
 }
 
-export function formatPublishedDate(value: string): string {
+export function formatPublishedDate(value: string, locale: Locale = "zh-CN"): string {
+  if (locale === "en-US") {
+    return new Date(value).toLocaleString(locale, { timeZone: "Asia/Shanghai", dateStyle: "long", timeStyle: "medium" });
+  }
   const date = beijingDateTime(value);
   return `${date.slice(0, 4)} 年 ${date.slice(5, 7)} 月 ${date.slice(8, 10)} 日 ${date.slice(11)}`;
 }
@@ -47,7 +54,7 @@ export function isOutdated(date: string, lastMod: string | null, now: Date): boo
   return now.getTime() - Date.parse(lastMod ?? date) > 30 * millisecondsPerDay;
 }
 
-export function dateProgress(now: Date) {
+export function dateProgress(now: Date, locale: Locale = "zh-CN") {
   const today = beijingDateTime(now).slice(0, 10);
   const year = Number(today.slice(0, 4));
   const start = Date.UTC(year, 0, 1);
@@ -58,7 +65,7 @@ export function dateProgress(now: Date) {
     dayOfYear: elapsedDays,
     days,
     year,
-    today: now.toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" }),
+    today: now.toLocaleDateString(locale, { timeZone: "Asia/Shanghai" }),
     dayProgress: (now.getTime() - midnight.getTime()) / millisecondsPerDay * 100,
     yearProgress: `${(elapsedDays / days * 100).toFixed(5)}%`,
   };

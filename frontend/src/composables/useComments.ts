@@ -1,3 +1,4 @@
+import { browserMessages } from "../common/i18n";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { UI, toastError } from '../common/ui';
 import { commentsApi } from '../api/comments';
@@ -60,24 +61,24 @@ export function useComments(path: string) {
     } catch (error) {
       if (signal.aborted) return;
       if (error instanceof ApiRequestError && error.status === 404) { data.value = undefined; unavailable.value = true; }
-      if (!unavailable.value) toastError('评论加载失败',error);
+      if (!unavailable.value) toastError(browserMessages().commentsFailed,error);
     } finally {
       if (listRequest.value === request) listRequest.value = undefined;
     }
   }
   async function login() {
     if (authBusy.value || submitting.value || !data.value) return;
-    if (data.value?.needsSetup) { UI.toast('站点尚未初始化',{type:'warning',description:'请联系管理员'}); return; }
+    if (data.value?.needsSetup) { UI.toast(browserMessages().setupRequired,{type:'warning',description:browserMessages().contactAdmin}); return; }
     authBusy.value = true;
     try {
       const { authorizationUrl } = await commentsApi.login(path);
       if (controller.signal.aborted) return;
       if (draft.value || reply.value) {
         try { sessionStorage.setItem(key,JSON.stringify({ value:draft.value, reply:reply.value, time:Date.now() })); }
-        catch { UI.toast('评论草稿暂存失败',{type:'error',description:'请复制内容再登录'}); return; }
+        catch { UI.toast(browserMessages().draftFailed,{type:'error',description:browserMessages().copyFirst}); return; }
       }
       location.assign(authorizationUrl);
-    } catch (error) { toastError('评论登录失败',error); } finally { authBusy.value = false; }
+    } catch (error) { toastError(browserMessages().loginFailed,error); } finally { authBusy.value = false; }
   }
   async function logout() {
     if (authBusy.value || submitting.value) return;
@@ -90,28 +91,28 @@ export function useComments(path: string) {
         for (const item of data.value.items) item.liked = false;
       }
     }
-    catch (error) { toastError('退出登录失败',error); return; }
+    catch (error) { toastError(browserMessages().logoutFailed,error); return; }
     finally { authBusy.value = false; }
     await load();
   }
   async function submit() {
     if (submitting.value || authBusy.value || !data.value) return;
     if (!data.value.viewer && data.value.requireLogin) return login();
-    if (!draft.value.trim()) { UI.toast('评论内容不能为空',{type:'warning'}); input.value?.focus(); return; }
+    if (!draft.value.trim()) { UI.toast(browserMessages().emptyComment,{type:'warning'}); input.value?.focus(); return; }
     submitting.value = true;
     try {
       const { status } = await commentsApi.submit(path,draft.value.trim(),reply.value?.id ?? null);
       if (controller.signal.aborted) return;
       draft.value = ''; preview.value = false; reply.value = undefined;
-      if (status === 'pending') { UI.toast('评论已提交',{type:'warning',description:'等待审核'}); return; }
-      UI.toast('评论已发布');
+      if (status === 'pending') { UI.toast(browserMessages().submitted,{type:'warning',description:browserMessages().pending}); return; }
+      UI.toast(browserMessages().published);
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof ApiRequestError && error.status === 401 && data.value) {
         listRequest.value?.controller.abort();
         data.value.viewer = null; data.value.requireLogin = true;
       }
-      toastError('评论提交失败',error);
+      toastError(browserMessages().submitFailed,error);
       return;
     } finally { submitting.value = false; }
     await load();
@@ -128,7 +129,7 @@ export function useComments(path: string) {
       if (current) Object.assign(current, result);
       listRequest.value?.likes.set(id, result);
     } catch (error) {
-      if (!controller.signal.aborted) toastError(liked ? '评论点赞失败' : '取消点赞失败', error);
+      if (!controller.signal.aborted) toastError(liked ? browserMessages().likeFailed : browserMessages().unlikeFailed, error);
     } finally { likingIds.value.delete(id); }
   }
   function respond(item?: Comment) {

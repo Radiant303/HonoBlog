@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { ref } from 'vue';
 import type { ManagedComment } from '../../common/comments';
 import { formatAdminDate, formatCommentDate } from '../../utils/format';
@@ -15,7 +16,7 @@ const raw = ref(false);
 </script>
 
 <template>
-  <AdminModal class="comment-detail" :title="comment.parentId ? '回复详情' : '评论详情'" @close="$emit('close')">
+  <AdminModal class="comment-detail" :title="comment.parentId ? t.replyDetails : t.commentDetails" @close="$emit('close')">
     <div class="identity">
       <UserAvatar class="comment-avatar" :src="comment.avatar" />
       <div class="author">
@@ -23,7 +24,7 @@ const raw = ref(false);
           <strong>{{ comment.author }}</strong>
           <span v-if="comment.login && comment.login !== comment.author">@{{ comment.login }}</span>
         </div>
-        <time :datetime="comment.createdAt" :title="formatCommentDate(comment.createdAt)">{{ formatAdminDate(comment.createdAt) }}</time>
+        <time :datetime="comment.createdAt" :title="formatCommentDate(comment.createdAt, t.locale)">{{ formatAdminDate(comment.createdAt) }}</time>
       </div>
       <span class="badge" :class="{ 'badge-success': comment.status === 'approved', 'badge-warning': comment.status === 'pending', 'badge-danger': comment.status === 'spam' }">{{ statusLabel }}</span>
     </div>
@@ -32,7 +33,7 @@ const raw = ref(false);
       <ReplyTarget :comment="comment" />
       <p v-if="comment.parentExcerpt">{{ commentSummary(comment.parentExcerpt) }}</p>
     </div>
-    <div class="comment-body" role="region" aria-label="评论正文" tabindex="0">
+    <div class="comment-body" role="region" :aria-label="t.commentBody" tabindex="0">
       <pre v-if="raw" class="original">{{ comment.content }}</pre>
       <CommentText v-else :text="comment.content" />
     </div>
@@ -44,10 +45,10 @@ const raw = ref(false);
       <span class="likes">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M20.5 5.2a5.5 5.5 0 0 0-7.8 0l-.7.7-.7-.7a5.5 5.5 0 0 0-7.8 7.8l8.5 8.3 8.5-8.3a5.5 5.5 0 0 0 0-7.8Z" />
-        </svg>{{ comment.likes }} 个赞
+        </svg>{{ t.likes(comment.likes) }}
       </span>
-      <button class="toggle-source" type="button" @click="raw = !raw">{{ raw ? '查看预览' : '查看原文' }}</button>
-      <button class="icon-button" type="button" aria-label="复制评论原文" title="复制评论原文" :disabled="busy" @click="$emit('copy', comment)">
+      <button class="toggle-source" type="button" @click="raw = !raw">{{ raw ? t.showPreview : t.showSource }}</button>
+      <button class="icon-button" type="button" :aria-label="t.copySource" :title="t.copySource" :disabled="busy" @click="$emit('copy', comment)">
         <TableActionIcon name="copy" />
       </button>
     </div>

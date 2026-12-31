@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../common/i18n/admin";
 import { inject, provide, shallowRef } from "vue";
 import ToastHost from "../components/shared/ToastHost.vue";
 import { RouterView } from "vue-router";
@@ -15,7 +16,7 @@ provide("admin-dialog", dialog);
   <RouterView v-slot="{ Component }">
     <component v-if="Component" :is="Component" />
     <div v-else class="admin-skeleton admin-boot" role="status">
-      <span class="admin-loader" aria-hidden="true" /><span class="sr-only">正在加载后台…</span>
+      <span class="admin-loader" aria-hidden="true" /><span class="sr-only">{{ t.loadingAdmin }}</span>
     </div>
   </RouterView>
   <div v-if="progress.percent" :key="progress.run" class="admin-progress" aria-hidden="true"

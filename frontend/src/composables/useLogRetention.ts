@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { getRetention, saveRetention } from '../api/overview';
 import type { LogRetention } from '../common/overview';
@@ -18,7 +19,7 @@ export function useLogRetention() {
     error.value = '';
     try {
       draft.value = await saveRetention(draft.value);
-      if (!lifetime.signal.aborted) UI.toast('日志保留期限已保存');
+      if (!lifetime.signal.aborted) UI.toast(t.value.retentionSaved);
     } catch (cause) { error.value = (cause as Error).message; }
     finally { saving.value = confirming.value = false; }
   }

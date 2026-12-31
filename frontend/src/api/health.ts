@@ -1,3 +1,5 @@
+import { apiMessage } from "../common/i18n/errors";
+import { browserMessages } from "../common/i18n";
 import {
   ApiRequestError,
   type ApiErrorPayload,
@@ -31,7 +33,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiRequestError("NETWORK_ERROR", "无法连接后端，请确认后端已启动后重试。");
+    throw new ApiRequestError("NETWORK_ERROR", browserMessages().backendOffline);
   }
 
   const payload = (await response.json().catch(() => null)) as
@@ -41,7 +43,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
   if (!response.ok) {
     throw new ApiRequestError(
       payload?.code ?? "HTTP_ERROR",
-      payload?.message ?? `健康检查失败（HTTP ${response.status}）。`,
+      apiMessage(payload?.code, payload?.message ?? browserMessages().healthFailure(response.status)),
       response.status,
       payload?.requestId ?? response.headers.get("x-request-id") ?? undefined,
     );
@@ -50,7 +52,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
   if (!isHealthResponse(payload)) {
     throw new ApiRequestError(
       "INVALID_RESPONSE",
-      "后端返回了无法识别的健康检查数据。",
+      browserMessages().invalidHealth,
       response.status,
     );
   }

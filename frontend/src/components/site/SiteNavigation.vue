@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { ref } from "vue";
 import { siteNavigation } from "../../common/site";
 import { pathWithoutQueryOrHash, withoutTrailingSlashes } from "../../utils/sitePath";
+
+const t = useMessages();
 
 const props = withDefaults(defineProps<{ path: string; pill?: boolean }>(), { pill: true });
 const light = ref<HTMLElement | null>(null);
@@ -21,12 +24,12 @@ function illuminate(event: MouseEvent) {
 </script>
 
 <template>
-  <nav class="main-nav" :class="{ pill: props.pill }" aria-label="主导航" @mousemove="illuminate">
+  <nav class="main-nav" :class="{ pill: props.pill }" :aria-label="t.mainNavigation" @mousemove="illuminate">
     <div ref="light" class="nav-light" aria-hidden="true"></div>
     <div class="nav-items">
       <a v-for="item in siteNavigation" :key="item.url" class="nav-link" :class="{ active: active(item.url) }"
         :href="item.url" :aria-current="active(item.url) ? 'page' : undefined">
-        <div><i v-if="active(item.url)" class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ item.name }}</span></div>
+        <div><i v-if="active(item.url)" class="iconfont" :class="item.icon" aria-hidden="true"></i><span>{{ t[item.name] }}</span></div>
       </a>
     </div>
   </nav>

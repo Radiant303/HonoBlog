@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { toastError } from '../common/ui';
 import { getOverview } from '../api/overview';
@@ -23,7 +24,7 @@ export function useOverview() {
       if (controller.signal.aborted) return;
       if (data.value) range.value = data.value.range;
       else error.value = (cause as Error).message;
-      toastError('统计数据加载失败', cause);
+      toastError(t.value.statsFailed, cause);
     } finally {
       if (!controller.signal.aborted) loading.value = false;
     }

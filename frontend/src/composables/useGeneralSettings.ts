@@ -1,4 +1,6 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { adminLocale, adminMessages as t } from '../common/i18n/admin';
+import { resolveLocale } from '../common/i18n';
 import { management } from '../api/management';
 import { ApiRequestError } from '../common/api';
 import type { OAuthForm, SiteConfiguration } from '../common/management';
@@ -29,9 +31,10 @@ export function useGeneralSettings() {
       syncOAuth(result.oauth);
       version = result.version;
       draft.value = result.settings;
+      adminLocale.value = resolveLocale(result.settings.language);
     } catch (cause) {
       if (controller !== active) return;
-      error.value = active.signal.aborted ? '读取设置超时，请重试。' : (cause as Error).message || '站点设置加载失败，请重试。';
+      error.value = active.signal.aborted ? t.value.settingsTimeout : (cause as Error).message || t.value.settingsLoadFailed;
     } finally {
       clearTimeout(timer);
       if (controller === active) controller = undefined;
@@ -43,9 +46,10 @@ export function useGeneralSettings() {
     try {
       const result = await management.saveSettings(draft.value, version);
       draft.value = result.settings;
+      adminLocale.value = resolveLocale(result.settings.language);
       version = result.version;
-      UI.toast('常规设置已保存');
-    } catch (cause) { toastError('站点设置保存失败', cause); }
+      UI.toast(t.value.settingsSaved);
+    } catch (cause) { toastError(t.value.settingsSaveFailed, cause); }
     finally { saving.value = false; }
   }
   async function saveOAuth() {
@@ -55,8 +59,8 @@ export function useGeneralSettings() {
       const form = oauthForm.value;
       const result = await management.saveOAuth({ clientId: form.clientId, callbackUrl: form.callbackUrl, ...(form.clientSecret ? { clientSecret: form.clientSecret } : {}) });
       syncOAuth(result);
-      UI.toast('GitHub 登录配置已保存');
-    } catch (cause) { toastError('登录配置保存失败', cause); }
+      UI.toast(t.value.oauthSaved);
+    } catch (cause) { toastError(t.value.oauthSaveFailed, cause); }
     finally { oauthSaving.value = false; }
   }
   onMounted(load);

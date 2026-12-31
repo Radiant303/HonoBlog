@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import type { ManagedComment } from '../../common/comments';
 
 defineProps<{ comment: ManagedComment; compact?: boolean }>();
@@ -10,10 +11,10 @@ defineProps<{ comment: ManagedComment; compact?: boolean }>();
          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m9 5-6 6 6 6M3 11h11a7 7 0 0 1 7 7v1" />
     </svg>
-    <span v-if="comment.parentAuthor" class="target-name" :title="comment.parentAuthor">回复 @{{ comment.parentAuthor }}</span>
-    <span v-else-if="comment.parentAuthor === null">回复已删除的评论</span>
-    <span v-else>回复评论 #{{ comment.parentId }}</span>
-    <span v-if="comment.parentStatus === 'spam'" class="blocked">原评论已屏蔽</span>
+    <span v-if="comment.parentAuthor" class="target-name" :title="comment.parentAuthor">{{ t.replyTo }}{{ comment.parentAuthor }}</span>
+    <span v-else-if="comment.parentAuthor === null">{{ t.deletedReply }}</span>
+    <span v-else>{{ t.replyNumber }}{{ comment.parentId }}</span>
+    <span v-if="comment.parentStatus === 'spam'" class="blocked">{{ t.blockedParent }}</span>
   </span>
 </template>
 

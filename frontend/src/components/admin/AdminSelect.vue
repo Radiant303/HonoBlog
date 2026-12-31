@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import TableActionIcon from './TableActionIcon.vue';
 import { usePopup } from './usePopup';
@@ -32,7 +33,7 @@ const keys = computed(() => {
 });
 function optionText(key: T) {
   if (Object.hasOwn(props.options, key)) return props.options[key];
-  return key ? '新增分类「' + key + '」' : '清除分类';
+  return key ? t.value.newCategory(key) : t.value.clearCategory;
 }
 const listId = computed(() => props.id + '-options');
 const activeId = computed(() => open.value && active.value >= 0 ? listId.value + '-' + active.value : undefined);
@@ -145,7 +146,7 @@ watch(query, () => reveal(0));
       :disabled="disabled" :title="current" @click="open ? close() : show()" @keydown="keydown">
       <template v-if="faceted">
         <svg class="select-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8m-4-4v8"/></svg>
-        状态
+        {{ t.status }}
         <template v-if="value"><span class="filter-separator show"/><span class="filter-selected-badge show">{{ current }}</span></template>
       </template>
       <template v-else>
@@ -170,18 +171,18 @@ watch(query, () => reveal(0));
               <span class="select-current">{{ optionText(key) }}</span>
               <svg v-if="!faceted" class="select-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
             </button>
-            <div v-if="!keys.length" class="model-empty" role="status">{{ create ? '暂无分类，输入名称即可新增' : '没有匹配的选项' }}</div>
+            <div v-if="!keys.length" class="model-empty" role="status">{{ create ? t.emptyCategories : t.noOptions }}</div>
           </div>
           <template v-if="faceted && value">
             <div class="faceted-separator show"/>
-            <div class="faceted-clear-group show"><button type="button" class="faceted-clear" @mousedown.prevent @click="choose(value)">清除筛选器</button></div>
+            <div class="faceted-clear-group show"><button type="button" class="faceted-clear" @mousedown.prevent @click="choose(value)">{{ t.clearFilters }}</button></div>
           </template>
         </div>
       </Transition>
       <div v-if="open && target" ref="menu" class="popover-menu open option-actions" role="menu" :aria-label="optionText(target.key)"
         :style="{ left: target.left + 'px', top: target.top + 'px' }" @keydown.stop="menuKeydown" @contextmenu.prevent>
-        <button type="button" role="menuitem" tabindex="-1" @click="choose(target.key)"><TableActionIcon name="approved" />选择</button>
-        <button type="button" role="menuitem" tabindex="-1" class="danger" @click="remove(target.key)"><TableActionIcon name="delete" />删除</button>
+        <button type="button" role="menuitem" tabindex="-1" @click="choose(target.key)"><TableActionIcon name="approved" />{{ t.select }}</button>
+        <button type="button" role="menuitem" tabindex="-1" class="danger" @click="remove(target.key)"><TableActionIcon name="delete" />{{ t.delete }}</button>
       </div>
     </Teleport>
   </div>

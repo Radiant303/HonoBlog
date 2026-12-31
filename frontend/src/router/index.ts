@@ -1,4 +1,5 @@
 import { NavigationFailureType, createMemoryHistory, createRouter, createWebHistory, isNavigationFailure } from "vue-router";
+import { resolveLocale } from "../common/i18n";
 import SiteLayout from "../layouts/SiteLayout.vue";
 import HomeView from "../views/site/HomeView.vue";
 import ArchivesView from "../views/site/ArchivesView.vue";
@@ -48,7 +49,7 @@ export function createSiteRouter(state: SiteState,
         if (settings) {
           state.settings = settings;
           const root = document.documentElement;
-          root.lang = settings.language || 'zh-CN';
+          root.lang = resolveLocale(settings.language);
           root.dataset.grayDays = String(settings.grayDays !== false);
           root.dataset.reduceMotion = String(!!settings.reduceMotion);
           root.dataset.accent = settings.accent ?? 'random';

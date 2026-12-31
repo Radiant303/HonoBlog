@@ -1,7 +1,7 @@
 import type { Taxonomy } from './types';
 
 export const maxArchiveBytes = 32 * 1024 * 1024;
-export const transferLabels = { published: '已发布文章', drafts: '草稿', friends: '友链', projects: '项目', about: '关于页' };
+export const transferLabels = { published: "publishedPosts", drafts: "drafts", friends: "friendLinks", projects: "projectList", about: "aboutPage" } as const;
 
 export interface ContentArchive {
   format: 'honoblog-content';

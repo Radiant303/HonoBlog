@@ -1,5 +1,5 @@
-export const ranges = {week:'近七日',month:'近一月',quarter:'近三月',half:'近半年',year:'近一年'};
-export type Range = keyof typeof ranges;
+export const ranges = ["week", "month", "quarter", "half", "year"] as const;
+export type Range = typeof ranges[number];
 export interface Bucket { start:string; end:string; visitors:number; views:number; requests:number; tokens:number | null }
 interface ChatUsage {
   requests: number;

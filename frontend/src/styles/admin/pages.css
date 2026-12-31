@@ -165,7 +165,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   .table-page .admin-table .tag-chip { flex: none; }
   .table-page .admin-table :is(.article-title, .article-updated, .article-actions, .review-author-cell, .review-article, .review-message, .review-actions) { grid-column: 1 / -1; overflow-wrap: anywhere; }
   .table-page .admin-table td.ip-address { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; font-size: 13px; overflow-wrap: anywhere; }
-  .table-page .admin-table td.ip-address::before { content: "IP 地址"; flex: none; font-size: 12px; }
+  .table-page .admin-table td.ip-address::before { content: attr(data-label); flex: none; font-size: 12px; }
   .article-page .admin-table td:is(.article-category, .article-tags) { display: flex; align-items: center; gap: 8px; }
   .article-page .admin-table td:is(.article-category, .article-tags)::before { content: attr(data-label); flex: none; color: rgb(var(--color-text-secondary)); font-size: 12px; }
   .article-tags, .article-tags .tag-chips { justify-content: flex-end; min-width: 0; }

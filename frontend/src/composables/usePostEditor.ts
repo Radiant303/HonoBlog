@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, type Ref } from "vue";
 import { postsApi } from "../admin/api";
 import type { Post, PostPayload, Taxonomy } from "../admin/types";
@@ -76,8 +77,8 @@ export function usePostEditor(id: Ref<number | null>) {
       ready.value = true;
     } catch (cause) {
       if (signal.aborted) return;
-      error.value = cause instanceof ApiRequestError ? cause.message : "请求失败，请检查网络后重试。";
-      toastError("文章加载失败", cause);
+      error.value = cause instanceof ApiRequestError ? cause.message : t.value.requestFailed;
+      toastError(t.value.postLoadFailed, cause);
     }
   }
 

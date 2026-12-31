@@ -1,3 +1,4 @@
+import { browserMessages } from "../../common/i18n";
 import type { ObjectDirective } from "vue";
 
 function diagramTitle(source: string): string {
@@ -14,7 +15,7 @@ function diagramTitle(source: string): string {
     const title = declaration.slice(1).trimStart() || lines[colonLine + 1];
     if (title) return title;
   }
-  return "Mermaid 图表";
+  return browserMessages().diagram;
 }
 
 async function renderDiagram(block: HTMLElement, source: string) {

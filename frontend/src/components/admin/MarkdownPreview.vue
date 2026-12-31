@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { ref, watchPostEffect } from "vue";
 import { renderMermaidBlocks } from "../shared/mermaid";
 import MarkdownSkeleton from './MarkdownSkeleton.vue';
@@ -33,13 +34,13 @@ watchPostEffect(() => {
 <template>
   <div class="editor-pane">
     <div class="editor-pane-head">
-      <span>实时预览</span>
-      <span v-if="loading" class="preview-loading" role="status">正在渲染…</span>
+      <span>{{ t.livePreview }}</span>
+      <span v-if="loading" class="preview-loading" role="status">{{ t.rendering }}</span>
     </div>
     <div class="markdown-preview" :aria-busy="pending || loading">
       <MarkdownSkeleton v-if="pending || (loading && !html)" />
-      <p v-else-if="error" class="admin-error" role="alert">{{ error }} <button type="button" class="btn" @click="$emit('retry')">重试</button></p>
-      <p v-else-if="!html && !loading" class="preview-empty">输入 Markdown 后显示预览。</p>
+      <p v-else-if="error" class="admin-error" role="alert">{{ error }} <button type="button" class="btn" @click="$emit('retry')">{{ t.retry }}</button></p>
+      <p v-else-if="!html && !loading" class="preview-empty">{{ t.emptyPreview }}</p>
       <article v-show="html" ref="article" class="markdown" />
     </div>
   </div>

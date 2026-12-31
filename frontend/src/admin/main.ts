@@ -1,4 +1,6 @@
-import { createApp } from "vue";
+import { LOCALE_KEY, resolveLocale } from "../common/i18n";
+import { adminLocale, adminMessages } from "../common/i18n/admin";
+import { createApp, watchEffect } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import AdminApp from "./AdminApp.vue";
 import OverviewView from '../views/admin/OverviewView.vue';
@@ -18,6 +20,7 @@ import { unmatchedPath } from "../utils/sitePath";
 import "../styles/admin.css";
 
 initializeTheme();
+adminLocale.value = resolveLocale(document.documentElement.lang);
 const router = createRouter({ history: createWebHistory(), routes: [
   { path: "/admin/login", name: "login", component: LoginView },
   { path: "/admin", component: AdminLayout, children: [
@@ -36,6 +39,7 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: "/" + unmatchedPath, redirect: "/admin" },
 ] });
 const app = createApp(AdminApp);
+app.provide(LOCALE_KEY, adminLocale);
 installNavigationProgress(app, router);
 router.beforeEach(async (to) => {
   if (to.name === "login") return true;
@@ -44,10 +48,15 @@ router.beforeEach(async (to) => {
   if (state.user.role !== "admin") return { name: "login", query: { reason: "forbidden" } };
   return true;
 });
-const titles: Record<string,string> = { overview:'管理概览', login:'登录', posts:'文章管理', 'post-new':'新建文章', 'post-edit':'编辑文章', settings:'站点设置', comments:'评论管理', projects:'项目管理', friends:'友链管理', about:'关于内容' };
-titles['usage-logs'] = '使用日志';
-titles.trash = '文章回收站';
-router.afterEach((to, from, failure) => {
-  if (!failure && to.name !== from.name) document.title = `${titles[String(to.name)]} - HonoBlog 管理后台`;
+watchEffect(() => {
+  document.documentElement.lang = adminLocale.value;
+  const t = adminMessages.value;
+  const titles: Record<string, string> = {
+    overview: t.overview, login: t.login, posts: t.posts, "post-new": t.newPost, "post-edit": t.editPost,
+    settings: t.settings, comments: t.comments, projects: t.projects, friends: t.friends, about: t.about,
+    "usage-logs": t.usageLogs, trash: t.postTrash,
+  };
+  const title = titles[String(router.currentRoute.value.name)];
+  if (title) document.title = title + " - " + t.adminTitle;
 });
 app.use(router).mount("#admin");

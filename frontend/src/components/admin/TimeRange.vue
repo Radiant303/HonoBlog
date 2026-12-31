@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, nextTick, ref } from 'vue';
 import { usePopup } from './usePopup';
-import { beijingDateRange, beijingDateTime, parseBeijingDateTime } from '../../utils/siteTime';
+import { type DatePreset, beijingDateRange, beijingDateTime, parseBeijingDateTime } from '../../utils/siteTime';
 const props = defineProps<{ single?: boolean; label?: string; id?: string }>();
 const from = defineModel<string>('from',{required:true}), to = defineModel<string>('to',{default:''});
 const start = ref(''), end = ref(''), error = ref('');
@@ -16,21 +17,24 @@ async function toggle() {
 function apply() {
   if (props.single) {
     if (!start.value || !Number.isFinite(parseBeijingDateTime(start.value).getTime())) {
-      error.value = '请选择有效的日期和时间';
+      error.value = t.value.invalidDate;
       return;
     }
   } else if (start.value && end.value && parseBeijingDateTime(start.value) > parseBeijingDateTime(end.value)) {
-    error.value = '起始时间不能晚于结束时间';
+    error.value = t.value.invalidRange;
     return;
   }
   from.value = start.value;
   if (!props.single) to.value = end.value;
   close(true);
 }
-function preset(label:string) {
-  if (label === '现在') start.value = beijingDateTime();
+const presets = computed(() => props.single
+  ? { now: t.value.now, today: t.value.today }
+  : { today: t.value.today, sevenDays: t.value.sevenDays, week: t.value.thisWeek, thirtyDays: t.value.thirtyDays, month: t.value.thisMonth });
+function preset(key: 'now' | DatePreset) {
+  if (key === 'now') start.value = beijingDateTime();
   else {
-    const range = beijingDateRange(label);
+    const range = beijingDateRange(key);
     start.value = range.from;
     end.value = range.to;
   }
@@ -38,11 +42,11 @@ function preset(label:string) {
 }
 const range = computed(() => {
   if (props.single) {
-    if (!from.value) return '选择时间';
+    if (!from.value) return t.value.pickTime;
     const timestamp = from.value.length === 16 ? from.value + ':00' : from.value;
     return timestamp.replace('T', ' ');
   }
-  if (!from.value && !to.value) return '时间范围';
+  if (!from.value && !to.value) return t.value.range;
   return [from.value || '-', to.value || '-'].join(' ~ ').replaceAll('T', ' ');
 });
 const compactRange = computed(() => {
@@ -67,17 +71,17 @@ const compactRange = computed(() => {
       <span class="time-range-label time-range-label-mobile">{{compactRange}}</span>
     </button>
     <Teleport to="body">
-    <div v-if="open" ref="popup" role="dialog" class="popover-menu time-range-menu open" :style="position" :aria-label="label || '时间范围'" @keydown.esc.stop.prevent="close(true)">
+    <div v-if="open" ref="popup" role="dialog" class="popover-menu time-range-menu open" :style="position" :aria-label="label || t.range" @keydown.esc.stop.prevent="close(true)">
       <div class="time-range-fields" :class="{ single }" @keydown.enter.stop.prevent="apply">
-        <label class="time-range-field"><span>{{label || '起始时间'}}</span><input class="form-control" v-model="start" type="datetime-local" step="1"></label>
+        <label class="time-range-field"><span>{{label || t.from}}</span><input class="form-control" v-model="start" type="datetime-local" step="1"></label>
         <span v-if="!single" class="time-range-separator">~</span>
-        <label v-if="!single" class="time-range-field"><span>结束时间</span><input class="form-control" v-model="end" type="datetime-local" step="1"></label>
+        <label v-if="!single" class="time-range-field"><span>{{ t.to }}</span><input class="form-control" v-model="end" type="datetime-local" step="1"></label>
       </div>
       <p v-if="error" class="time-range-error" role="alert">{{ error }}</p>
       <div class="time-range-presets">
-        <button type="button" v-for="name in single ? ['现在','今天'] : ['今天','7 天','本周','30 天','本月']" :key="name" class="btn time-preset" @click="preset(name)">{{ name }}</button>
+        <button type="button" v-for="(name, key) in presets" :key="key" class="btn time-preset" @click="preset(key)">{{ name }}</button>
       </div>
-      <div class="time-range-footer"><button type="button" class="btn btn-primary time-range-apply" @click="apply">确认</button></div>
+      <div class="time-range-footer"><button type="button" class="btn btn-primary time-range-apply" @click="apply">{{ t.confirm }}</button></div>
     </div>
     </Teleport>
   </div>

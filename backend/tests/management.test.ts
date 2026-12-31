@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { operationsFixture } from './operations-fixture';
 import { inputFromPost, postInput } from './helpers';
 let f: Awaited<ReturnType<typeof operationsFixture>>;
-beforeEach(async () => { f = await operationsFixture(); });
+beforeEach(async () => { f = await operationsFixture({ adminHtml: '<html lang="zh-CN"><body>admin</body></html>' }); });
 afterEach(() => f.cleanup());
 
 test('删除分类仅解除对应关联，保留文章、草稿、标签和其他分类', async () => {
@@ -67,6 +67,20 @@ test('关于单例、Markdown 与目录来源、版本冲突及检索隔离',asy
   expect((await call(`/api/public/search?query=${word}`)).data.total).toBe(0);
   expect(tools.searchPosts.execute({query:word},runtime)).toMatchObject({total:0});
   expect((await call('/api/comments?path=/about')).status).toBe(404);
+});
+
+test('保存语言后，后台登录页、管理页和公开设置使用同一语言', async () => {
+  const { app, admin, call } = f;
+  const url = '/api/admin/settings';
+  const { settings, version } = (await call(url, admin)).data;
+  const loginPage = async () => (await app.request('/admin/login')).text();
+  expect(await loginPage()).toContain('lang="zh-CN"');
+  settings.language = 'en-US';
+  expect((await call(url, admin, { settings, version }, 'PUT')).status).toBe(200);
+  expect((await call('/api/public/settings')).data.language).toBe('en-US');
+  expect(await loginPage()).toContain('lang="en-US"');
+  const page = await app.request('/admin/settings', { headers: { cookie: admin } });
+  expect(await page.text()).toContain('lang="en-US"');
 });
 
 test('旧站点的副标题和关键词不再返回，重新保存时仅移除废弃字段', async () => {

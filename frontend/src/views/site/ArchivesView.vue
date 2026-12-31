@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { SITE_STATE_KEY } from "../../common/types";
 import PageHeader from "../../components/shared/PageHeader.vue";
 import PostTimeline from "../../components/site/PostTimeline.vue";
 import EmptyState from "../../components/shared/EmptyState.vue";
 import { dateProgress } from "../../utils/format";
+
+const t = useMessages();
 const state = inject(SITE_STATE_KEY)!;
 const page = computed(() => state.page.kind === "archives" ? state.page : null);
 const now = ref(new Date());
-const progress = computed(() => dateProgress(now.value));
+const progress = computed(() => dateProgress(now.value, t.value.locale));
 const displayed = ref({ day: 0, year: 0, dayPercent: 0 });
 let timer: ReturnType<typeof setInterval> | undefined, frame = 0;
 function animate() {
@@ -32,5 +35,5 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer); cancelAnimationFrame(fr
 </script>
 
 <template>
-  <div v-if="page" class="standard-page"><PageHeader title="归档" :description="`共产出 ${page.posts.length} 篇文章，再接再厉。`" rule /><div class="time-progress"><p>今天是 <span>{{ progress.year }}</span> 年的第 <span>{{ displayed.day }}</span> 天</p><p>今年已过 <span>{{ displayed.year.toFixed(5) }}</span>%</p><p>今天已过 <span>{{ displayed.dayPercent.toFixed(5) }}</span>%</p></div><div class="archive-spacer"></div><PostTimeline :posts="page.posts" /><EmptyState v-if="page.posts.length === 0" message="这里还很安静，等待第一篇文章。" /></div>
+  <div v-if="page" class="standard-page"><PageHeader :title="t.archives" :description="t.archiveCount(page.posts.length)" rule /><div class="time-progress"><p>{{ t.currentYear }} <span>{{ progress.year }}</span> {{ t.dayOfYear }} <span>{{ displayed.day }}</span> {{ t.daySuffix }}</p><p>{{ t.yearProgress }} <span>{{ displayed.year.toFixed(5) }}</span>%</p><p>{{ t.dayProgress }} <span>{{ displayed.dayPercent.toFixed(5) }}</span>%</p></div><div class="archive-spacer"></div><PostTimeline :posts="page.posts" /><EmptyState v-if="page.posts.length === 0" :message="t.emptyArchive" /></div>
 </template>

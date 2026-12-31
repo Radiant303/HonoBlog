@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, shallowReactive, shallowRef } from 'vue';
 import { onBeforeRouteUpdate, routerKey, type LocationQuery, type LocationQueryRaw } from 'vue-router';
 import { ADMIN_PAGE_SIZES, type Paged } from '../common/types';
@@ -110,7 +111,7 @@ export function useAdminTable<F extends { from: string; to: string }, D extends 
       return true;
     } catch (cause) {
       if (request.signal.aborted) return false;
-      error.value = cause instanceof Error ? cause.message : '加载失败，请重试。';
+      error.value = cause instanceof Error ? cause.message : t.value.loadFailed;
       toastError(options.errorTitle, cause);
       return false;
     } finally {

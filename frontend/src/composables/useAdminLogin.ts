@@ -1,3 +1,4 @@
+import { adminMessages as t } from "../common/i18n/admin";
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { authApi } from "../admin/api";
@@ -5,12 +6,14 @@ import { clearSession, logoutSession, restoreSession, session } from "../admin/s
 import { ApiRequestError } from "../common/api";
 import { toastError } from "../common/ui";
 
-const messages: Record<string, string> = {
-  expired: "登录已过期，请重新登录。",
-  forbidden: "当前 GitHub 账号已登录，但没有后台管理权限。",
-  oauth: "GitHub 授权已失效或资料读取失败，请重新登录。",
-  cancelled: "已取消 GitHub 授权，未创建账号或会话。",
-};
+function loginMessages(): Record<string, string> {
+  return {
+    expired: t.value.expired,
+    forbidden: t.value.forbidden,
+    oauth: t.value.oauthFailed,
+    cancelled: t.value.cancelled,
+  };
+}
 
 export function useAdminLogin() {
   const route = useRoute();
@@ -31,9 +34,9 @@ export function useAdminLogin() {
       oauthConfigured.value = status?.configured ?? true;
       if (needsOAuthSetup.value) oauthForm.callbackUrl = `${location.origin}/api/auth/github/callback`;
       const reason = route.query.reason;
-      error.value = typeof reason === "string" ? messages[reason] ?? "" : "";
+      error.value = typeof reason === "string" ? loginMessages()[reason] ?? "" : "";
     } catch {
-      error.value = "无法读取登录状态，请重试。";
+      error.value = t.value.sessionFailed;
     } finally {
       initializing.value = false;
     }
@@ -53,8 +56,8 @@ export function useAdminLogin() {
       oauthForm.clientSecret = "";
       location.assign(result.authorizationUrl);
     } catch (cause) {
-      toastError("登录请求失败", cause);
-      error.value = cause instanceof ApiRequestError ? cause.message : "无法发起 GitHub 登录，请重试。";
+      toastError(t.value.loginFailed, cause);
+      error.value = cause instanceof ApiRequestError ? cause.message : t.value.githubFailed;
       loading.value = false;
     }
   }

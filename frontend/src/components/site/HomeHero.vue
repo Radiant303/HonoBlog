@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { computed } from "vue";
 import { heroDefaults, type HomeQuote } from "../../common/site";
 import type { SiteSettings } from "../../common/types";
+
+const t = useMessages();
 
 const props = defineProps<{ settings: SiteSettings; quote?: HomeQuote | null }>();
 const socials = computed(() => props.settings.social.map((item) => ({
@@ -21,10 +24,10 @@ const socials = computed(() => props.settings.social.map((item) => ({
           <li v-for="social in socials" :key="social.url"><a class="social-link" :href="social.url" :title="social.name" target="_blank" rel="noopener noreferrer"><span class="social-bg" :style="{ background: social.color }"></span><i class="iconfont" :class="social.icon" aria-hidden="true"></i><span class="sr-only">{{ social.name }}</span></a></li>
         </ul>
       </div>
-      <div class="hero-avatar"><div><img v-if="settings.avatar" :src="settings.avatar" :alt="`${settings.author}的头像`" loading="lazy"><span v-else class="avatar-fallback" aria-hidden="true">{{ settings.author.slice(0, 1) }}</span></div></div>
+      <div class="hero-avatar"><div><img v-if="settings.avatar" :src="settings.avatar" :alt="t.avatar(settings.author)" loading="lazy"><span v-else class="avatar-fallback" aria-hidden="true">{{ settings.author.slice(0, 1) }}</span></div></div>
       <div class="hero-quote">
-        <p>{{ settings.heroQuote || quote?.text || heroDefaults.quote }}<span v-if="quote?.source">——{{ quote.source }}</span></p>
-        <a class="hero-down" href="#latest-posts" aria-label="阅读最新文章"><i class="iconfont icon-down" aria-hidden="true"></i></a>
+        <p>{{ settings.heroQuote || quote?.text || t.defaultQuote }}<span v-if="quote?.source">——{{ quote.source }}</span></p>
+        <a class="hero-down" href="#latest-posts" :aria-label="t.readLatest"><i class="iconfont icon-down" aria-hidden="true"></i></a>
       </div>
     </div>
   </section>

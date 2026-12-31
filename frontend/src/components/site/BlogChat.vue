@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { UI } from "../../common/ui";
 import type { ChatTurn } from "../../common/chat";
 import { copyText } from "../../utils/clipboard";
 import ChatReply from "./ChatReply.vue";
+
+const t = useMessages();
 
 const props = defineProps<{ slug?: string; turns: ChatTurn[]; busy: boolean }>();
 const emit = defineEmits<{ send: [question: string]; stop: []; reset: [] }>();
@@ -13,7 +16,7 @@ const open = ref(false), draft = ref(""), composing = ref(false);
 const tooLong = computed(() => Array.from(draft.value.trim()).length > 2000);
 const atLimit = computed(() => props.turns.at(-1)?.failure?.code === "CONTEXT_EXCEEDED");
 const canSend = computed(() => !atLimit.value && !composing.value && !tooLong.value && !!draft.value.trim() && !props.busy);
-const sendLabel = computed(() => props.busy ? "停止生成" : "发送消息");
+const sendLabel = computed(() => props.busy ? t.value.stop : t.value.send);
 const speaking = ref<number>();
 let utterance: SpeechSynthesisUtterance | undefined;
 let action = 0;
@@ -22,9 +25,9 @@ async function copy(text: string) {
   const id = ++action;
   try {
     await copyText(text);
-    if (id === action) UI.toast("回复已复制");
+    if (id === action) UI.toast(t.value.copiedReply);
   } catch {
-    if (id === action) UI.toast("回复复制失败", {type:"error",description:"请选中文字手动复制"});
+    if (id === action) UI.toast(t.value.copyReplyFailed, {type:"error",description:t.value.copyManually});
   }
 }
 function silence() {
@@ -37,19 +40,19 @@ function speak(turn: ChatTurn, text: string) {
   const playing = speaking.value === turn.id;
   silence();
   if (playing) return;
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return UI.toast("浏览器不支持朗读", {type:"warning"});
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return UI.toast(t.value.unsupportedSpeech, {type:"warning"});
   const voice = new SpeechSynthesisUtterance(text);
   voice.lang = document.documentElement.lang || "zh-CN";
   voice.onend = voice.onerror = (event: SpeechSynthesisEvent) => {
     if (utterance !== voice) return;
     speaking.value = undefined;
     utterance = undefined;
-    if (event.type === "error") UI.toast("回复朗读失败", {type:"error",description:"请检查系统语音设置"});
+    if (event.type === "error") UI.toast(t.value.speechFailed, {type:"error",description:t.value.checkVoice});
   };
   utterance = voice;
   speaking.value = turn.id;
   try { window.speechSynthesis.speak(voice); }
-  catch { silence(); UI.toast("回复朗读失败", {type:"error",description:"请检查系统语音设置"}); }
+  catch { silence(); UI.toast(t.value.speechFailed, {type:"error",description:t.value.checkVoice}); }
 }
 function clearActions() { action++; silence(); }
 
@@ -153,7 +156,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" id="ai-assistant" class="blog-chat" data-ai-mount :data-post-slug="slug">
-    <button ref="launcher" class="bc-launch" type="button" :aria-label="open ? '收起 AI 对话' : '打开 AI 对话'"
+    <button ref="launcher" class="bc-launch" type="button" :aria-label="open ? t.collapseChat : t.openChat"
       :aria-expanded="open" aria-controls="bc-panel" aria-haspopup="dialog" @click="open ? close() : show()">
       <svg class="bc-launch-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path class="bc-launch-bubble" d="M12 3H8a6 6 0 0 0-6 6v4a6 6 0 0 0 4 5.66V22l5-3h5a6 6 0 0 0 6-6v-1"/>
@@ -167,11 +170,11 @@ onBeforeUnmount(() => {
     <Transition>
     <section v-show="open" id="bc-panel" class="bc-panel" role="dialog" aria-labelledby="bc-title" :inert="!open">
       <div class="bc-head">
-        <h2 id="bc-title">博客助手</h2>
-        <button type="button" class="bc-icon bc-new" aria-label="新对话" title="新对话" :disabled="!turns.length && !draft" @click="reset">
+        <h2 id="bc-title">{{ t.assistant }}</h2>
+        <button type="button" class="bc-icon bc-new" :aria-label="t.newChat" :title="t.newChat" :disabled="!turns.length && !draft" @click="reset">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/><path d="m16.5 4.5 3 3M10 14l.8-3.8L18 3a2.1 2.1 0 0 1 3 3l-7.2 7.2Z"/></svg>
         </button>
-        <button ref="closeButton" type="button" class="bc-icon bc-close" aria-label="关闭 AI 对话" title="关闭" @click="close()">
+        <button ref="closeButton" type="button" class="bc-icon bc-close" :aria-label="t.closeChat" :title="t.close" @click="close()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
@@ -183,9 +186,9 @@ onBeforeUnmount(() => {
             <path d="M26 16q-3 3-3 8m12-12q-4 4-4 9m15-9q4 4 4 9m5-5q3 3 3 8M30 34v3m21-3v3m-14 1q3.5 4 7 0"/>
             <path class="bc-glint" d="M68 3c.8 6 2 7.2 8 8-6 .8-7.2 2-8 8-.8-6-2-7.2-8-8 6-.8 7.2-2 8-8ZM8 17v8m-4-4h8m58 32v9m-4.5-4.5h9"/>
           </svg>
-          <h3>想了解些什么？</h3>
+          <h3>{{ t.prompt }}</h3>
         </div>
-        <div class="bc-log" role="log" aria-label="对话记录" aria-live="polite" aria-relevant="additions text">
+        <div class="bc-log" role="log" :aria-label="t.history" aria-live="polite" aria-relevant="additions text">
           <template v-for="turn in turns" :key="turn.id">
             <div class="bc-user">{{ turn.question }}</div>
             <ChatReply :turn="turn" :busy="busy || atLimit" :speaking="speaking === turn.id" @copy="copy(turn.text)" @new-chat="newChat(turn.question)"
@@ -194,17 +197,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="bc-foot">
-        <div class="bc-note" role="status">{{ tooLong ? '问题最多 2000 字，请缩短后再发送。' : '' }}</div>
+        <div class="bc-note" role="status">{{ tooLong ? t.questionLimit : '' }}</div>
         <form class="bc-composer" @submit.prevent="send()">
-          <textarea ref="input" v-model="draft" aria-label="输入消息" rows="1" :readonly="atLimit"
-            :placeholder="atLimit ? '请新建会话' : '输入消息…'" autocomplete="off"
+          <textarea ref="input" v-model="draft" :aria-label="t.message" rows="1" :readonly="atLimit"
+            :placeholder="atLimit ? t.startNew : t.placeholder" autocomplete="off"
             :aria-invalid="tooLong" @keydown.enter="enter" @compositionstart="composing = true" @compositionend="composing = false"></textarea>
           <button class="bc-send" :class="{ 'bc-busy': busy }" type="button" :aria-label="sendLabel" :title="sendLabel"
             :disabled="!busy && !canSend" @click="$event.detail < 2 && (busy ? emit('stop') : send())">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
           </button>
         </form>
-        <p>AI 回答仅供参考，请勿输入敏感信息</p>
+        <p>{{ t.disclaimer }}</p>
       </div>
     </section>
     </Transition>

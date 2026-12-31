@@ -20,6 +20,32 @@ afterAll(async () => { await vite?.close(); ctx?.cleanup(); });
 async function page(path: string) { const response = await app.request(path); return { response, html: await response.text() }; }
 
 describe("public first-screen HTML", () => {
+  test("concurrent renders isolate interface language and keep author content", async () => {
+    const english = await createTestContext(false, true);
+    try {
+      english.siteImport.saveSettings({ ...english.site.getSettings(), language: "en-US", title: "我的博客" });
+      const renderer = await vite.ssrLoadModule("/src/entry-server.ts");
+      const render = (url: string) => renderer.renderSitePage({
+        url, origin: "http://localhost", posts: ctx.query, site: english.site, development: true,
+      });
+      const [home, chinese, archives, post, missing] = await Promise.all([
+        render("/"), page("/"), render("/archives"), render("/posts/markdown-sample"), render("/missing"),
+      ]);
+      expect(home.html).toContain('<html lang="en-US"');
+      expect(home.html).toContain("Latest posts");
+      expect(home.html).toContain('aria-label="Search posts"');
+      expect(home.html).not.toContain("最新发布");
+      expect(chinese.html).toContain('<html lang="zh-CN"');
+      expect(chinese.html).toContain("最新发布");
+      expect(chinese.html).not.toContain("Latest posts");
+      expect(archives.html).toContain("<title>Archives - 我的博客</title>");
+      expect(archives.html).toContain("Browse all public posts by date.");
+      expect(post.html).toContain("Markdown 排版示例");
+      expect(post.html).toContain("Table of contents");
+      expect(missing.status).toBe(404);
+      expect(missing.html).toContain("Take me home");
+    } finally { english.cleanup(); }
+  });
   test("static assets never replace SSR with the empty SPA shell", async () => {
     writeFileSync(join(ctx.directory, "index.html"), "<html><body>client-only</body></html>");
     writeFileSync(join(ctx.directory, "favicon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>");

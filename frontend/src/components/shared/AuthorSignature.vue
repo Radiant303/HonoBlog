@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
 import type { Signature } from '../../common/types';
+
+const t = useMessages();
 const props = defineProps<{ name: string; signature?: Signature; preview?: boolean; play?: boolean }>();
 const container = ref<HTMLElement | null>(null);
 const animations: Animation[] = [];
@@ -16,7 +19,7 @@ function svgElement(tag: string, attributes: Record<string, string | number> = {
 onMounted(() => {
   if (!container.value) return;
   const name = props.name.trim() || "HonoBlog", chars = Array.from(name);
-  const drawing = svgElement("svg", { role: "img", "aria-label": `${name} 的签名`, height: 50, stroke: "currentColor", fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" });
+  const drawing = svgElement("svg", { role: "img", "aria-label": t.value.signature(name), height: 50, stroke: "currentColor", fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" });
   let elements: SVGElement[] = [];
   const paths = props.signature?.paths ?? [];
   if (paths.length) {

@@ -1,3 +1,4 @@
+import { browserMessages } from "../common/i18n";
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from "vue";
 import { streamChat } from "../api/chat";
 import { ChatFailure, type ChatInput, type ChatTurn } from "../common/chat";
@@ -64,7 +65,7 @@ export function useChat(pageSlug: () => string | undefined) {
   }
 
   function stop(): void {
-    cancel(new ChatFailure("CANCELLED", "已停止生成。", true));
+    cancel(new ChatFailure("CANCELLED", browserMessages().stopped, true));
   }
 
   function reset(): void {
@@ -91,7 +92,7 @@ export function useChat(pageSlug: () => string | undefined) {
     turns.value.push(turn);
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      cancel(new ChatFailure("TIMEOUT", "等待回复超时，请重试。", true));
+      cancel(new ChatFailure("TIMEOUT", browserMessages().chatTimeout, true));
     }, 90_000);
     active.value = { controller, turn, timer };
 
@@ -123,7 +124,7 @@ export function useChat(pageSlug: () => string | undefined) {
       }
     } catch (error) {
       if (active.value?.controller !== controller) return;
-      fail(turn, error instanceof ChatFailure ? error : new ChatFailure("NETWORK_ERROR", "无法连接问答服务，请检查网络。", true));
+      fail(turn, error instanceof ChatFailure ? error : new ChatFailure("NETWORK_ERROR", browserMessages().chatNetwork, true));
     } finally {
       clearTimeout(timer);
       if (active.value?.controller === controller) active.value = undefined;

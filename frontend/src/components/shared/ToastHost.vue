@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useMessages } from "../../common/i18n";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { UI, type ToastMessage } from '../../common/ui';
+
+const t = useMessages();
 
 interface Item extends ToastMessage {
   height: number;
@@ -113,7 +116,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="stack" class="toast-region" aria-live="polite" aria-label="消息提示" aria-keyshortcuts="Alt+T" tabindex="-1" :style="{ height: height+'px' }"
+  <div ref="stack" class="toast-region" aria-live="polite" :aria-label="t.notifications" aria-keyshortcuts="Alt+T" tabindex="-1" :style="{ height: height+'px' }"
     @mouseenter="hovering=true" @mouseleave="hovering=false" @focusin="focused=true" @focusout="updateFocus">
     <TransitionGroup name="message" @before-leave="el => ((el as HTMLElement).inert=true)">
       <div v-for="(item,i) in visible" :key="item.id" :data-toast-id="item.id" :data-kind="item.type"
@@ -141,7 +144,7 @@ onBeforeUnmount(() => {
             <div v-if="item.description" class="toast-description">{{ item.description }}</div>
           </div>
         </div>
-        <button v-if="item.type!=='loading'" type="button" :tabindex="expanded || !i ? 0 : -1" aria-label="关闭提示" @click="dismiss(item.id)">
+        <button v-if="item.type!=='loading'" type="button" :tabindex="expanded || !i ? 0 : -1" :aria-label="t.dismiss" @click="dismiss(item.id)">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m6 6 12 12m0-12L6 18"/></svg>
         </button>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { adminMessages as t } from "../../common/i18n/admin";
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useOverview } from '../../composables/useOverview';
@@ -9,10 +10,10 @@ import { ranges } from '../../common/overview';
 const {data,range,error,loading,load} = useOverview();
 const iconPath = (name: string) => `/images/geeker-admin/${name}.png`;
 const metrics = {
-  postReads: { title: '文章阅读', icon: 'add_person' },
-  interactions: { title: '评论互动', icon: 'add_team' },
-  today: { title: '今日访问', icon: 'today' },
-  yesterday: { title: '昨日访问', icon: 'book_sum' },
+  postReads: { title: t.value.postReads, icon: 'add_person' },
+  interactions: { title: t.value.interactions, icon: 'add_team' },
+  today: { title: t.value.visitsToday, icon: 'today' },
+  yesterday: { title: t.value.visitsYesterday, icon: 'book_sum' },
 };
 const ratio = computed(()=>{
   if (!data.value) return null;
@@ -23,29 +24,29 @@ const shares = computed(() => {
   if (ratio.value === null) return [];
   const percent = Math.round(ratio.value * 10) / 10;
   return [
-    { label: '内容阅读', value: percent, offset: 0, color: 'ratio-orange' },
-    { label: '评论互动', value: 100 - percent, offset: percent, color: 'ratio-purple' },
+    { label: t.value.reads, value: percent, offset: 0, color: 'ratio-orange' },
+    { label: t.value.interactions, value: 100 - percent, offset: percent, color: 'ratio-purple' },
   ];
 });
 const bars=ref(false);
 const usageBars = ref(false);
-const format = (value:number)=>value.toLocaleString('zh-CN');
+const format = (value:number)=>value.toLocaleString(t.value.locale);
 </script>
 <template>
-  <header class="admin-page-head"><h1>管理概览</h1><div class="admin-page-actions"><RouterLink class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen"/>撰写文章</RouterLink></div></header>
+  <header class="admin-page-head"><h1>{{ t.overview }}</h1><div class="admin-page-actions"><RouterLink class="btn btn-primary" to="/admin/posts/new"><i class="iconfont icon-pen"/>{{ t.write }}</RouterLink></div></header>
   <div class="admin-content overview" :aria-busy="loading">
     <div class="period">
-      <SegmentedControl label="统计范围" divided>
-        <button v-for="(label,id) in ranges" :key="id" type="button" :aria-pressed="id===range"
-          :aria-busy="!!data && loading && id===range" @click="range=id">{{label}}</button>
+      <SegmentedControl :label="t.period" divided>
+        <button v-for="id in ranges" :key="id" type="button" :aria-pressed="id===range"
+          :aria-busy="!!data && loading && id===range" @click="range=id">{{ t[id] }}</button>
       </SegmentedControl>
     </div>
-    <p v-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">重试</button></p>
+    <p v-if="error" class="admin-error" role="alert">{{error}} <button class="btn" @click="load">{{ t.retry }}</button></p>
     <template v-else>
-      <span v-if="!data" class="sr-only admin-skeleton" role="status">正在统计访问与互动…</span>
+      <span v-if="!data" class="sr-only admin-skeleton" role="status">{{ t.calculating }}</span>
       <div class="metrics">
         <section class="total-card">
-          <h2>累计内容阅读</h2>
+          <h2>{{ t.totalReads }}</h2>
           <div class="metric-icon"><img :src="iconPath('book_sum')" alt=""></div>
           <strong class="ref-main-number"><template v-if="data">{{format(data.reads)}}</template><span v-else class="skeleton-block" /></strong>
         </section>
@@ -57,9 +58,9 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
           </section>
         </div>
         <section class="breakdown">
-          <h2>阅读 / 评论互动占比</h2>
+          <h2>{{ t.ratio }}</h2>
           <div class="distribution">
-            <svg viewBox="0 0 340 280" role="img" :aria-hidden="!data" :aria-label="!data ? undefined : ratio===null?'暂无互动和阅读':`阅读占 ${ratio.toFixed(1)}%`">
+            <svg viewBox="0 0 340 280" role="img" :aria-hidden="!data" :aria-label="!data ? undefined : ratio===null?t.noActivity:t.readRatio(ratio.toFixed(1))">
               <defs>
                 <linearGradient id="ratio-orange" x1="0" y1="0" x2="0" y2="1">
                   <stop stop-color="#feb791"/><stop offset="1" stop-color="#fe8b4c"/>
@@ -76,15 +77,15 @@ const format = (value:number)=>value.toLocaleString('zh-CN');
                 </circle>
               </g>
               <g text-anchor="middle" fill="rgb(var(--color-text-secondary))">
-                <text x="205" y="145" fill="rgb(var(--color-text-primary))" font-weight="600">阅读 / 评论</text>
-                <text v-if="data" x="205" y="169" class="ratio-caption">{{ratio===null?'暂无数据':'互动占比'}}</text>
+                <text x="205" y="145" fill="rgb(var(--color-text-primary))" font-weight="600">{{ t.readComments }}</text>
+                <text v-if="data" x="205" y="169" class="ratio-caption">{{ratio===null?t.noData:t.interactionRatio}}</text>
                 <rect v-else class="skeleton-mark" x="172" y="158" width="66" height="12" rx="6" fill-opacity=".15" />
                 <text v-for="(part,i) in shares" :key="part.color" x="205" :y="i===0 ? 51 : 261">{{+part.value.toFixed(1)}}%</text>
               </g>
             </svg>
             <div class="legend">
-              <span>内容阅读 <template v-if="data">{{format(data.reads)}}</template><i v-else class="skeleton-block" /></span>
-              <span>评论互动 <template v-if="data">{{format(data.interactions)}}</template><i v-else class="skeleton-block" /></span>
+              <span>{{ t.reads }} <template v-if="data">{{format(data.reads)}}</template><i v-else class="skeleton-block" /></span>
+              <span>{{ t.interactions }} <template v-if="data">{{format(data.interactions)}}</template><i v-else class="skeleton-block" /></span>
             </div>
           </div>
         </section>

@@ -35,7 +35,7 @@ export function renderRss(posts: PostQueryService, site: SiteQueryService, reque
     <description>${escapeXml(post.summary ?? "")}</description></item>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>
     <title>${escapeXml(settings.title)}</title><link>${escapeXml(origin)}</link>
-    <description>${escapeXml(settings.description)}</description><language>zh-CN</language>
+    <description>${escapeXml(settings.description)}</description><language>${settings.language === "en-US" ? "en-US" : "zh-CN"}</language>
     ${items}</channel></rss>`;
 }
 
